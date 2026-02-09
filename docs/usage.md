@@ -26,11 +26,28 @@ swift build
 
 The build script produces `Aidente.app` in the `build/` directory and optionally a `.dmg` installer.
 
-### Install
+### Run (development)
 
-1. Drag `Aidente.app` into `/Applications`.
-2. Launch Aidente — it appears as a battery icon in the menu bar (no Dock icon).
-3. On first launch, go to **Settings > Advanced** and click **Install Helper** to install the privileged background daemon. macOS will show a "Background Items Added" notification — this is expected.
+The quickest way to test during development — run the binary directly:
+
+```bash
+swift build
+.build/debug/Aidente
+```
+
+### Install (release)
+
+1. Run `./scripts/build.sh` to create the `.app` bundle in `.build/bundle/`.
+2. Drag `Aidente.app` into `/Applications`.
+3. Launch Aidente.
+
+> **Important:** Aidente is a **menu bar-only app**. It does **not** show a Dock icon or open a window. After launching, look for a **small battery icon in the menu bar** (top-right of your screen, near Wi-Fi and clock icons). If you don't see it, it may be hidden behind the notch on newer MacBooks — try holding Cmd and dragging other menu bar icons to make room.
+
+### First launch
+
+1. **Click the battery icon** in the menu bar to open the popover.
+2. Click the **gear icon** ("Settings") at the bottom of the popover, or press **Cmd+,**.
+3. Go to **Advanced** tab and click **Install Helper** to install the privileged background daemon. macOS will show a "Background Items Added" notification — this is expected.
 
 ---
 

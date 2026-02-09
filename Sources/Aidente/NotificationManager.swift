@@ -7,13 +7,18 @@ final class NotificationManager: @unchecked Sendable {
 
     static let shared = NotificationManager()
 
-    private let center = UNUserNotificationCenter.current()
+    /// Lazily initialized — UNUserNotificationCenter.current() requires a valid app bundle.
+    /// Returns nil when running outside a .app bundle (e.g. swift build debug binary).
+    private lazy var center: UNUserNotificationCenter? = {
+        guard Bundle.main.bundleIdentifier != nil else { return nil }
+        return UNUserNotificationCenter.current()
+    }()
 
     private init() {}
 
     /// Request notification authorization for alerts and sounds.
     func requestAuthorization() {
-        center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        center?.requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
     /// Whether notifications are enabled in user preferences.
@@ -146,6 +151,6 @@ final class NotificationManager: @unchecked Sendable {
             content: content,
             trigger: nil // Deliver immediately
         )
-        center.add(request) { _ in }
+        center?.add(request) { _ in }
     }
 }
