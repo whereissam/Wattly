@@ -578,6 +578,10 @@ final class AppViewModel: ObservableObject {
                 helperInstalled = false
                 helperClient.disconnect()
                 isConnected = false
+            }
+            // Allow launchd time to fully tear down the daemon before re-registering.
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            await MainActor.run {
                 confirmInstallHelper()
             }
         }
