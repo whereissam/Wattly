@@ -117,9 +117,11 @@ final class AppViewModel: ObservableObject {
             try? await helperClient.prepareForUninstall()
             let service = SMAppService.daemon(plistName: "com.aidente.helper.plist")
             try? await service.unregister()
-            helperInstalled = false
-            helperClient.disconnect()
-            isConnected = false
+            await MainActor.run {
+                helperInstalled = false
+                helperClient.disconnect()
+                isConnected = false
+            }
         }
     }
 
@@ -147,9 +149,13 @@ final class AppViewModel: ObservableObject {
         Task {
             do {
                 let entries = try await helperClient.getAuditLog(count: count)
-                auditLogEntries = entries
+                await MainActor.run {
+                    auditLogEntries = entries
+                }
             } catch {
-                auditLogEntries = ["Error fetching audit log: \(error.localizedDescription)"]
+                await MainActor.run {
+                    auditLogEntries = ["Error fetching audit log: \(error.localizedDescription)"]
+                }
             }
         }
     }
@@ -158,9 +164,13 @@ final class AppViewModel: ObservableObject {
         Task {
             do {
                 let values = try await helperClient.readSMCKeyValues()
-                smcKeyValues = values
+                await MainActor.run {
+                    smcKeyValues = values
+                }
             } catch {
-                smcKeyValues = ["error": error.localizedDescription]
+                await MainActor.run {
+                    smcKeyValues = ["error": error.localizedDescription]
+                }
             }
         }
     }
@@ -170,7 +180,9 @@ final class AppViewModel: ObservableObject {
     func resetChargingToDefault() {
         Task {
             try? await helperClient.resetToDefault()
-            refreshBattery()
+            await MainActor.run {
+                refreshBattery()
+            }
         }
     }
 

@@ -227,7 +227,11 @@ final class HelperService: NSObject, AidenteHelperProtocol {
 
     func prepareForUninstall(reply: @escaping (NSError?) -> Void) {
         // Reset charging keys first
-        resetToDefault { (_: NSError?) in
+        resetToDefault { (error: NSError?) in
+            if let error = error {
+                reply(error)
+                return
+            }
             // Delete audit log directory
             let logDir = AuditLog.shared.directoryURL
             try? FileManager.default.removeItem(at: logDir)
