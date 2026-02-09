@@ -6,7 +6,7 @@ import Foundation
 public let kAidenteHelperMachServiceName = "com.aidente.helper"
 
 /// Current helper protocol version. App and helper must agree on this.
-public let kAidenteHelperProtocolVersion: Int = 3
+public let kAidenteHelperProtocolVersion: Int = 4
 
 /// XPC protocol exposed by the privileged helper daemon.
 /// Both the app (client) and helper (server) must see this definition.
@@ -19,6 +19,9 @@ public let kAidenteHelperProtocolVersion: Int = 3
 
     /// Enable or disable charging inhibition while AC is connected.
     func setInhibitCharging(enabled: Bool, reply: @escaping (NSError?) -> Void)
+
+    /// Enable or disable force discharge (CH0I) while AC is connected.
+    func setForceDischarge(enabled: Bool, reply: @escaping (NSError?) -> Void)
 
     /// Reset all charging controls to factory default.
     func resetToDefault(reply: @escaping (NSError?) -> Void)

@@ -531,3 +531,289 @@
 - Cross-device features
 - Social features or sharing
 - Anything that requires a network connection to function
+
+---
+
+## Step 12: Discharge Control
+
+> Allow the Mac to actively drain its battery to a target level even while plugged in, using the existing `CH0I` force-discharge SMC key.
+
+* [ ] **Add `setForceDischarge(enabled:)` XPC method**
+  * Extend `AidenteHelperProtocol` with `func setForceDischarge(enabled: Bool, reply: @escaping (NSError?) -> Void)`
+  * Bump `kAidenteHelperProtocolVersion` to 4
+  * In `HelperService.swift`, write `CH0I` → `0x01` (enable) or `0x00` (disable)
+  * Validation: Apple Silicon only (Intel lacks force-discharge support)
+  * Rate-limited like other SMC writes (5s minimum)
+
+* [ ] **Implement automatic discharge in `ChargeLimitController`**
+  * When the battery is above `limitPercent` and AC is connected, activate force-discharge via `setForceDischarge(enabled: true)`
+  * Deactivate when battery reaches `limitPercent` (or `lowerLimit` if sailing mode is on)
+  * Respect `hardFloor` — never discharge below this value
+  * New `InhibitReason` case: `.activeDischarge`
+  * New `ChargeControlState` case: `.discharging` for UI indication
+
+* [ ] **Add manual discharge UI**
+  * "Discharge to Limit" button in popover (visible when battery > limit and AC connected)
+  * Progress indication showing current % → target %
+  * Cancel button to stop discharge immediately (resets `CH0I` to `0x00`)
+  * Disabled when hardware doesn't support `CH0I` or helper not installed
+
+* [ ] **Safety: auto-stop discharge on AC disconnect**
+  * If power source changes to battery during active discharge, immediately disable `CH0I`
+  * Log: "Force discharge stopped: AC disconnected"
+
+* [ ] **Safety: always reset `CH0I` in `resetToDefault()`**
+  * Already done (line 180 of `HelperService.swift` resets `CH0I` → `0x00`)
+  * Verify watchdog timeout and signal handlers also clear `CH0I`
+
+---
+
+## Step 13: Hardware Battery Percentage
+
+> Show the real SMC-reported battery percentage alongside the macOS-smoothed value, so power users can see the unfiltered truth.
+
+* [ ] **Add `getRawBatteryPercent()` XPC method**
+  * Read `B0FC` (Full Charge Capacity) and `B0RM` (Remaining Capacity) SMC keys
+  * Return `rawPercent = (B0RM / B0FC) × 100`
+  * Alternatively, compute from `AppleRawCurrentCapacity / AppleRawMaxCapacity` already in `BatteryReader`
+
+* [ ] **Add raw percent to `BatteryStatus` model**
+  * New field: `rawPercent: Int?` (nil when unavailable)
+  * `BatteryReader.readStatus()` populates from `AppleRawCurrentCapacity / AppleRawMaxCapacity`
+
+* [ ] **Toggle in preferences: "Show hardware battery percentage"**
+  * New `@AppStorage("showHardwarePercent")` in `AppViewModel`
+  * When enabled, popover shows both percentages: "82% (HW: 83%)"
+  * Menu bar can optionally show hardware % instead of macOS %
+
+* [ ] **Display in popover stats section**
+  * Show macOS % vs hardware % side by side
+  * Tooltip explaining the difference: "macOS smooths the battery percentage for consistency. Hardware % is the raw value from the battery controller."
+
+---
+
+## Step 14: Top-Up Charge
+
+> Allow the battery to charge to 100% temporarily and auto-revert when unplugged, covering the "I need a full charge for my flight" use case without forgetting to re-enable the limit.
+
+* [ ] **Extend `ChargeOverride` with an "until unplug" mode**
+  * New override type: `.untilUnplug` (in addition to existing timed overrides)
+  * When AC disconnects, automatically revert to the user's normal charge limit
+  * Persisted to disk so it survives app restart
+
+* [ ] **"Top Up" button in popover**
+  * Visible when charge limit < 100% and AC is connected
+  * One tap: sets limit to 100% with `.untilUnplug` override
+  * Shows "Charging to 100% — will revert on unplug" status text
+  * Cancel button to revert immediately
+
+* [ ] **Power source monitoring for auto-revert**
+  * `PowerSourceMonitor` `.acDisconnected` event triggers override expiry
+  * Small delay (5s) before reverting to handle brief AC fluctuations
+  * Log: "Top-up override reverted: AC disconnected"
+
+* [ ] **App Intent: `TopUpIntent`**
+  * "Charge to full until I unplug" shortcut
+  * Returns confirmation with current battery % and estimated time to full
+
+---
+
+## Step 15: Sleep & Quit Charging Behavior
+
+> Give users fine-grained control over what happens to charging when the Mac sleeps or the app exits.
+
+* [ ] **Stop charging when sleeping**
+  * New `@AppStorage("inhibitChargingOnSleep")` toggle in preferences
+  * When enabled, `SleepWakeHandler.onSleep` calls `setInhibitCharging(enabled: true)` preemptively
+  * On wake, re-evaluate normally (existing wake re-verification at 0s/5s/7s handles this)
+  * Prevents the common issue: Mac charges to 100% overnight while sleeping
+
+* [ ] **Persist charging state across app quit (Apple Silicon)**
+  * Apple Silicon `CH0C` key persists after app exit — document this behavior
+  * New `@AppStorage("persistOnQuit")` toggle (default: false)
+  * When enabled, do NOT reset `CH0C` on quit — charging stays inhibited
+  * When disabled (default), existing `autoResetOnQuit` behavior applies
+  * Warning text: "Charging will remain paused even after quitting Aidente"
+
+* [ ] **Disable sleep until charge limit reached**
+  * New `@AppStorage("preventSleepUntilLimit")` toggle
+  * Uses `IOPMAssertionCreateWithName` with `kIOPMAssertionTypePreventUserIdleSystemSleep` (same pattern as `CalibrationController`)
+  * Acquire assertion when charging toward limit, release when limit reached
+  * Auto-release after 4 hours maximum (safety timeout)
+  * Show active assertion in popover: "Preventing sleep until 80%"
+
+* [ ] **UI in preferences**
+  * New "Sleep & Quit" section in General preferences tab
+  * Three toggles with explanatory subtitles
+  * Warn about energy impact of sleep prevention
+
+---
+
+## Step 16: MagSafe LED Control
+
+> Control the MagSafe charging indicator LED color to reflect Aidente's charging state.
+
+* [ ] **Research MagSafe LED SMC keys**
+  * Known candidates: `APTS`, `ALSC`, `ACLT` — need hardware testing
+  * Test on M1/M2/M3/M4 MacBooks with MagSafe to find the controlling key
+  * Document findings in `HardwareDetector.swift` key mapping
+
+* [ ] **Add `setMagSafeLED(color:)` XPC method (if feasible)**
+  * Colors: `.green` (limit reached), `.orange` (charging), `.off` (discharged)
+  * Map to SMC key value (likely a single byte)
+  * Only available when MagSafe hardware detected
+
+* [ ] **Automatic LED behavior**
+  * Green: charge limit reached, charging inhibited
+  * Orange: actively charging toward limit
+  * Default macOS behavior when Aidente control is disabled
+  * Toggle in preferences: "Control MagSafe LED color"
+
+* [ ] **Graceful fallback**
+  * If LED control key not found, silently disable the feature
+  * Log: "MagSafe LED control unavailable: SMC key not found"
+  * Hide toggle from preferences on unsupported hardware
+
+---
+
+## Step 17: Power Flow Visualization
+
+> Show a real-time Sankey-style diagram of power flowing through the system — from AC adapter to system and battery.
+
+* [ ] **Build `PowerFlowModel`**
+  * Data sources (all already available in `BatteryReader`):
+    * AC adapter wattage: `Voltage × InstantAmperage` (when AC connected)
+    * Battery charge/discharge rate: `Voltage × |InstantAmperage|` (when on battery)
+    * System draw: inferred as `AC wattage - battery charge rate` (when charging)
+  * Refresh rate: match `menuBarUpdateInterval` (default 30s)
+  * Struct with `adapterWatts`, `systemWatts`, `batteryWatts`, `direction` (charging/discharging/idle)
+
+* [ ] **Build `PowerFlowView` (SwiftUI Canvas or Shape-based)**
+  * Three nodes: AC Adapter → System → Battery
+  * Animated flow lines with width proportional to wattage
+  * Color coding: green (charging), orange (discharging), gray (idle)
+  * Wattage labels on each flow path
+  * Compact enough to fit in popover (≈200pt height)
+
+* [ ] **Integrate into popover**
+  * New section below battery stats, collapsible via DisclosureGroup
+  * Toggle in preferences: "Show power flow diagram"
+  * `@AppStorage("showPowerFlow")` default false
+
+* [ ] **Historical power data (optional enhancement)**
+  * Log power samples to Application Support (hourly averages)
+  * Mini sparkline showing last 24h of power consumption
+  * Useful for identifying power-hungry apps/behaviors
+
+---
+
+## Step 18: Charge Scheduling
+
+> Let users define time-based rules for when charging should be active, covering "charge to 100% by 8am" and "never charge between 10pm and 6am" use cases.
+
+* [ ] **Build `ChargeSchedule` model**
+  * Stored in Application Support JSON (not UserDefaults — too complex)
+  * Schedule entry:
+    ```swift
+    struct ScheduleEntry: Codable {
+        var id: UUID
+        var name: String
+        var enabled: Bool
+        var days: Set<Weekday>          // Mon-Sun
+        var startTime: DateComponents    // hour + minute
+        var endTime: DateComponents      // hour + minute
+        var targetPercent: Int           // charge to this level during window
+        var outsidePercent: Int          // limit to this level outside window
+    }
+    ```
+  * Multiple schedules supported (e.g., weekday vs. weekend)
+  * Conflict resolution: most restrictive schedule wins
+
+* [ ] **Build `ScheduleController`**
+  * Timer-based evaluation: checks every 60s which schedule is active
+  * On schedule transition, updates `ChargeLimitController.limitPercent`
+  * Integrates with existing control loop — schedule just changes the target
+  * Persists active schedule ID so it survives app restart
+
+* [ ] **"Ready by" mode**
+  * User sets "I need 100% by 8:00 AM"
+  * Controller calculates: given current %, charging speed, and time remaining → starts charging at the latest possible moment
+  * Uses historical charge rate data (from `PowerFlowModel`) for prediction
+  * Keeps battery at normal limit until the calculated start time
+
+* [ ] **Schedule UI**
+  * New "Schedule" tab in preferences
+  * List of schedule entries with enable/disable toggles
+  * Add/edit sheet with day picker, time pickers, and percent sliders
+  * "Ready by" quick-add: just pick a time and target percent
+  * Active schedule shown in popover: "Charging to 100% (scheduled until 8:00 AM)"
+
+* [ ] **App Intent: `SetScheduleIntent`**
+  * "Set Aidente to charge to 100% by 8 AM tomorrow"
+  * Creates a one-time schedule entry that auto-deletes after execution
+
+---
+
+## Step 19: Extended Shortcuts & Automation
+
+> Expand the App Intents surface to cover every controllable feature, enabling full automation via Shortcuts, Siri, and Focus modes.
+
+* [ ] **New App Intents**
+  * `SetSailingModeIntent` — Enable/disable sailing mode with optional spread parameter
+  * `SetHeatProtectionIntent` — Enable/disable with optional threshold parameter
+  * `GetPowerFlowIntent` — Returns current AC watts, system watts, battery watts
+  * `SetDischargeIntent` — Start/stop active discharge to a target percent
+  * `GetHealthReportIntent` — Returns health %, cycle count, capacity, temperature trend
+  * `SetScheduleActiveIntent` — Enable/disable a named schedule
+  * `TopUpIntent` — Charge to 100% until unplug (from Step 14)
+
+* [ ] **Shortcuts `AppShortcutsProvider` expansion**
+  * Register all new intents with suggested phrases
+  * Group into categories: "Charging", "Protection", "Information", "Automation"
+  * Provide parameter summaries for Shortcuts UI
+
+* [ ] **Focus mode integration**
+  * `AppIntentDonation` for automatic suggestions:
+    * "Work" focus: suggest enabling charge limit
+    * "Sleep" focus: suggest inhibiting charging overnight
+    * "Travel" focus: suggest top-up to 100%
+  * Users configure via Shortcuts automations tied to Focus activation
+
+* [ ] **Automator action (legacy support)**
+  * CLI tool (`aidente-cli`) already exists — add missing subcommands:
+    * `aidente-cli discharge --to 60`
+    * `aidente-cli schedule --enable "weekday"`
+    * `aidente-cli power-flow`
+  * Enables scripting for users who prefer shell automation over Shortcuts
+
+---
+
+## Step 20: Multi-Session & Enterprise Considerations
+
+> Ensure the helper correctly serves multiple user sessions and handle edge cases around fast user switching and managed environments.
+
+* [ ] **Fast user switching support**
+  * Helper already runs as root daemon serving all sessions
+  * Add per-session tracking: `connectionAuditSessionID` in XPC delegate
+  * Last-writer-wins policy: most recently connected app session controls the limit
+  * Log session switches: "Session switched: user A → user B, limit preserved at 80%"
+
+* [ ] **Multi-session conflict resolution UI**
+  * If another session has a different limit, show warning in popover:
+    "Another user session has set a different charge limit (70%)"
+  * Option to "Take control" (override) or "Follow" (adopt other session's limit)
+
+* [ ] **MDM / managed preferences support**
+  * Read from managed preferences domain (`com.aidente.managed`):
+    * `maxChargeLimit` — IT-enforced ceiling
+    * `minChargeLimit` — IT-enforced floor
+    * `disableCalibration` — prevent calibration mode
+    * `disableDischarge` — prevent force discharge
+  * When managed, show lock icon on restricted controls: "Managed by your organization"
+  * Log: "Managed policy applied: maxChargeLimit = 80"
+
+* [ ] **Helper protocol versioning for rolling upgrades**
+  * When app sends an unknown XPC method to an older helper, helper returns `.versionMismatch`
+  * App detects mismatch and prompts: "Please update the helper to use this feature"
+  * Backward-compatible: new app works with old helper (new features just disabled)
+  * Forward-compatible: old app works with new helper (extra methods ignored)

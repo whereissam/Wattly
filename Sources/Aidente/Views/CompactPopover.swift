@@ -92,7 +92,11 @@ struct CompactPopover: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
-                    if viewModel.batteryStatus?.isCharging == true {
+                    if viewModel.controlState?.isDischarging == true {
+                        Text("Discharging")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    } else if viewModel.batteryStatus?.isCharging == true {
                         Text("Charging")
                             .font(.caption)
                             .foregroundStyle(.green)
@@ -201,10 +205,22 @@ struct CompactPopover: View {
             }
 
             if let state = viewModel.controlState {
-                Text(state.statusDescription)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if state.isDischarging {
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(.orange)
+                            .frame(width: 6, height: 6)
+                        Text(state.statusDescription)
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Text(state.statusDescription)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
 
                 if state.confidence == .degraded {
                     HStack(spacing: 4) {

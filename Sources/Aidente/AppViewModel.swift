@@ -49,6 +49,9 @@ final class AppViewModel: ObservableObject {
     @AppStorage("heatProtectionEnabled") var heatProtectionEnabled: Bool = false
     @AppStorage("heatThresholdCelsius") var heatThresholdCelsius: Double = 35.0
 
+    // Discharge control
+    @AppStorage("dischargeEnabled") var dischargeEnabled: Bool = false
+
     // Menu bar display
     @AppStorage("showPercentInMenuBar") var showPercentInMenuBar: Bool = false
     @AppStorage("showWattsInMenuBar") var showWattsInMenuBar: Bool = false
@@ -156,6 +159,7 @@ final class AppViewModel: ObservableObject {
         ctrl.sailingSpread = sailingSpread
         ctrl.heatProtectionEnabled = heatProtectionEnabled
         ctrl.heatThresholdCelsius = heatThresholdCelsius
+        ctrl.dischargeEnabled = dischargeEnabled
         ctrl.onStateChange = { [weak self] state in
             Task { @MainActor in
                 self?.controlState = state
@@ -218,6 +222,13 @@ final class AppViewModel: ObservableObject {
     func updateHeatThreshold(_ celsius: Double) {
         heatThresholdCelsius = celsius
         controller?.heatThresholdCelsius = celsius
+    }
+
+    // MARK: - Discharge Control
+
+    func updateDischargeEnabled(_ enabled: Bool) {
+        dischargeEnabled = enabled
+        controller?.dischargeEnabled = enabled
     }
 
     // MARK: - Recommended Mode
@@ -383,13 +394,34 @@ final class AppViewModel: ObservableObject {
             try service.register()
             helperInstalled = true
 
-            // Auto-start charge control if experimental mode was already enabled
+            // Auto-start charge control if experimental mode was already enabled.
+            // The daemon may not be running immediately after registration, so
+            // verify reachability before starting charge control.
             if experimentalEnabled && !chargeControlEnabled {
-                startChargeControl()
+                startChargeControlWhenReady()
             }
         } catch {
             helperInstalled = false
             helperInstallError = error.localizedDescription
+        }
+    }
+
+    /// Wait for the newly-installed helper daemon to become reachable,
+    /// then start charge control. Retries a few times to allow launchd
+    /// to launch the daemon after registration.
+    private func startChargeControlWhenReady() {
+        Task { @MainActor in
+            for _ in 0..<5 {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                helperClient.disconnect()
+                helperClient.connect()
+                if let version = try? await helperClient.getVersion() {
+                    isConnected = true
+                    helperVersion = "v\(version.version) (\(version.build))"
+                    startChargeControl()
+                    return
+                }
+            }
         }
     }
 

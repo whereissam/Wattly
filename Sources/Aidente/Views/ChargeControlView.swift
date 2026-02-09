@@ -140,6 +140,27 @@ struct ChargeControlView: View {
                         }
                     }
 
+                    Section("Discharge") {
+                        Toggle("Enable Automatic Discharge", isOn: Binding(
+                            get: { viewModel.dischargeEnabled },
+                            set: { viewModel.updateDischargeEnabled($0) }
+                        ))
+                        Text("Actively drain the battery to the charge limit while plugged in using force discharge.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+
+                        if viewModel.controlState?.isDischarging == true {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(.orange)
+                                    .frame(width: 8, height: 8)
+                                Text("Discharging to \(viewModel.chargeLimitPercent)%")
+                                    .font(.caption)
+                                    .foregroundStyle(.orange)
+                            }
+                        }
+                    }
+
                     Section("Temporary Override") {
                         if let override = viewModel.chargeOverride {
                             HStack {

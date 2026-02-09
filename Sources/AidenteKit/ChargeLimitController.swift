@@ -36,6 +36,7 @@ public final class ChargeLimitController: @unchecked Sendable {
         case heatProtection
         case heatProtectionCleared
         case calibration
+        case activeDischarge
     }
 
     // MARK: - Configuration
@@ -78,6 +79,20 @@ public final class ChargeLimitController: @unchecked Sendable {
     /// The spread below the limit for sailing mode (e.g., 5 → limit=80, resume=75).
     public var sailingSpread: Int = 5
 
+    // MARK: - Discharge Control
+
+    /// Whether automatic discharge is enabled. When on, force-drains the battery
+    /// to the charge limit using CH0I while AC is connected.
+    public var dischargeEnabled: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return _dischargeEnabled }
+        set {
+            lock.lock()
+            _dischargeEnabled = newValue
+            lock.unlock()
+            evaluateNow()
+        }
+    }
+
     // MARK: - Heat Protection
 
     /// Whether heat protection is enabled.
@@ -108,6 +123,8 @@ public final class ChargeLimitController: @unchecked Sendable {
     private var _limitPercent: Int = 100
     private var _state: State = .disabled
     private var _inhibitActive = false
+    private var _dischargeEnabled = false
+    private var _dischargeActive = false
     private var _sailingModeEnabled = false
     private var _heatProtectionEnabled = false
     private var _heatProtectionActive = false
@@ -172,13 +189,15 @@ public final class ChargeLimitController: @unchecked Sendable {
 
         lock.lock()
         let wasInhibiting = _inhibitActive
+        let wasDischarging = _dischargeActive
         _state = .disabled
         _inhibitActive = false
+        _dischargeActive = false
         _heatProtectionActive = false
         _lastInhibitReason = nil
         lock.unlock()
 
-        if wasInhibiting {
+        if wasInhibiting || wasDischarging {
             Task { try? await helperClient.resetToDefault() }
         }
 
@@ -226,6 +245,8 @@ public final class ChargeLimitController: @unchecked Sendable {
         let limit = _limitPercent
         let state = _state
         let currentlyInhibiting = _inhibitActive
+        let currentlyDischarging = _dischargeActive
+        let dischargeOn = _dischargeEnabled
         let heatEnabled = _heatProtectionEnabled
         let sailing = _sailingModeEnabled
         lock.unlock()
@@ -236,6 +257,7 @@ public final class ChargeLimitController: @unchecked Sendable {
         if heatEnabled {
             let shouldInhibitForHeat = evaluateHeatProtection(status: status)
             if shouldInhibitForHeat {
+                if currentlyDischarging { stopDischarge() }
                 if !currentlyInhibiting {
                     inhibitCharging(reason: .heatProtection)
                 }
@@ -245,6 +267,7 @@ public final class ChargeLimitController: @unchecked Sendable {
 
         // Limit of 100 = disabled
         guard limit < 100 else {
+            if currentlyDischarging { stopDischarge() }
             if currentlyInhibiting {
                 resumeChargingIfNeeded()
             }
@@ -264,6 +287,7 @@ public final class ChargeLimitController: @unchecked Sendable {
             if current >= upper && !currentlyInhibiting {
                 inhibitCharging(reason: .sailingUpperReached)
             } else if current <= lower && currentlyInhibiting {
+                if currentlyDischarging { stopDischarge() }
                 resumeCharging(reason: .sailingLowerReached)
             }
         } else {
@@ -273,8 +297,16 @@ public final class ChargeLimitController: @unchecked Sendable {
             if current >= limit && !currentlyInhibiting {
                 inhibitCharging(reason: .limitReached)
             } else if current <= resumeAt && currentlyInhibiting {
+                if currentlyDischarging { stopDischarge() }
                 resumeCharging(reason: .belowResume)
             }
+        }
+
+        // --- Active discharge: drain to limit when above it ---
+        if dischargeOn && status.isACConnected && current > limit && !currentlyDischarging {
+            startDischarge()
+        } else if currentlyDischarging && current <= limit {
+            stopDischarge()
         }
     }
 
@@ -352,14 +384,47 @@ public final class ChargeLimitController: @unchecked Sendable {
     private func resumeChargingIfNeeded() {
         lock.lock()
         let wasInhibiting = _inhibitActive
+        let wasDischarging = _dischargeActive
         _inhibitActive = false
+        _dischargeActive = false
         _heatProtectionActive = false
         lock.unlock()
 
+        if wasDischarging {
+            Task { try? await helperClient.setForceDischarge(enabled: false) }
+        }
         if wasInhibiting {
             Task {
                 try? await helperClient.setInhibitCharging(enabled: false)
             }
+        }
+
+        publishState()
+    }
+
+    private func startDischarge() {
+        lock.lock()
+        _dischargeActive = true
+        _inhibitActive = true
+        _lastInhibitReason = .activeDischarge
+        lock.unlock()
+
+        Task {
+            try? await helperClient.setInhibitCharging(enabled: true)
+            try? await helperClient.setForceDischarge(enabled: true)
+        }
+
+        publishState()
+    }
+
+    private func stopDischarge() {
+        lock.lock()
+        let wasDischarging = _dischargeActive
+        _dischargeActive = false
+        lock.unlock()
+
+        if wasDischarging {
+            Task { try? await helperClient.setForceDischarge(enabled: false) }
         }
 
         publishState()
@@ -385,8 +450,9 @@ public final class ChargeLimitController: @unchecked Sendable {
         lock.lock()
         _state = .monitoring
         // SMC registers may have been reset during sleep, so we can't trust
-        // _inhibitActive. Clear it to force evaluate() to re-apply if needed.
+        // _inhibitActive/_dischargeActive. Clear to force evaluate() to re-apply.
         _inhibitActive = false
+        _dischargeActive = false
         lock.unlock()
 
         startPeriodicCheck()
@@ -440,6 +506,7 @@ public final class ChargeLimitController: @unchecked Sendable {
             controllerState: _state,
             limitPercent: limit,
             isInhibiting: _inhibitActive,
+            isDischarging: _dischargeActive,
             sailingModeEnabled: sailing,
             sailingUpperLimit: limit,
             sailingLowerLimit: max(limit - spread, floor),
@@ -460,6 +527,7 @@ public struct ChargeControlState: Sendable {
     public let controllerState: ChargeLimitController.State
     public let limitPercent: Int
     public let isInhibiting: Bool
+    public let isDischarging: Bool
     public let sailingModeEnabled: Bool
     public let sailingUpperLimit: Int
     public let sailingLowerLimit: Int
@@ -471,6 +539,7 @@ public struct ChargeControlState: Sendable {
         controllerState: ChargeLimitController.State,
         limitPercent: Int,
         isInhibiting: Bool,
+        isDischarging: Bool = false,
         sailingModeEnabled: Bool = false,
         sailingUpperLimit: Int = 0,
         sailingLowerLimit: Int = 0,
@@ -481,6 +550,7 @@ public struct ChargeControlState: Sendable {
         self.controllerState = controllerState
         self.limitPercent = limitPercent
         self.isInhibiting = isInhibiting
+        self.isDischarging = isDischarging
         self.sailingModeEnabled = sailingModeEnabled
         self.sailingUpperLimit = sailingUpperLimit
         self.sailingLowerLimit = sailingLowerLimit
@@ -503,6 +573,8 @@ public struct ChargeControlState: Sendable {
             return "Charging paused (heat protection)"
         case .monitoring where limitPercent >= 100:
             return "Monitoring (no limit set)"
+        case .monitoring where isDischarging:
+            return "Discharging to \(limitPercent)%"
         case .monitoring where isInhibiting && sailingModeEnabled:
             return "Sailing at \(sailingUpperLimit)% (range \(sailingLowerLimit)–\(sailingUpperLimit)%)"
         case .monitoring where isInhibiting:

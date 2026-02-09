@@ -112,6 +112,20 @@ public final class HelperClient: @unchecked Sendable {
         }
     }
 
+    /// Enable/disable force discharge (CH0I) via the helper (requires root).
+    public func setForceDischarge(enabled: Bool) async throws {
+        let proxy = try getProxy()
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            proxy.setForceDischarge(enabled: enabled) { error in
+                if let error {
+                    cont.resume(throwing: error)
+                } else {
+                    cont.resume()
+                }
+            }
+        }
+    }
+
     /// Reset all charging controls to default via the helper.
     public func resetToDefault() async throws {
         let proxy = try getProxy()

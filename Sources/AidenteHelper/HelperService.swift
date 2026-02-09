@@ -131,6 +131,46 @@ final class HelperService: NSObject, AidenteHelperProtocol {
         }
     }
 
+    func setForceDischarge(enabled: Bool, reply: @escaping (NSError?) -> Void) {
+        guard hardware.support != .unsupported else {
+            reply(helperError(.unsupportedHardware,
+                              "Hardware '\(hardware.modelIdentifier)' is not supported"))
+            return
+        }
+
+        guard let smc = smcClient else {
+            reply(helperError(.smcWriteFailed, "SMC connection not available"))
+            return
+        }
+
+        if let rateLimitError = checkRateLimit() {
+            reply(rateLimitError)
+            return
+        }
+
+        let keys = hardware.smcKeys
+        guard let key = keys.forceDischargeKey else {
+            reply(helperError(.smcWriteFailed,
+                              "No force discharge key available for \(hardware.chipFamily.rawValue)"))
+            return
+        }
+
+        let writeValue: UInt8 = enabled ? 0x01 : 0x00
+        do {
+            let oldValue = smc.readByte(key)
+            try smc.writeKey(key, bytes: [writeValue])
+            recordWrite()
+            AuditLog.shared.log(action: "setForceDischarge", key: key,
+                                oldValue: oldValue.map { String(format: "0x%02x", $0) } ?? "?",
+                                newValue: String(format: "0x%02x", writeValue))
+            reply(nil)
+        } catch {
+            AuditLog.shared.log(action: "setForceDischarge",
+                                result: "error: \(error.localizedDescription)")
+            reply(helperError(.smcWriteFailed, error.localizedDescription))
+        }
+    }
+
     func resetToDefault(reply: @escaping (NSError?) -> Void) {
         guard let smc = smcClient else {
             reply(helperError(.smcWriteFailed, "SMC connection not available"))
