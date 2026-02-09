@@ -569,6 +569,20 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    func reinstallHelper() {
+        Task {
+            try? await helperClient.prepareForUninstall()
+            let service = SMAppService.daemon(plistName: "com.aidente.helper.plist")
+            try? await service.unregister()
+            await MainActor.run {
+                helperInstalled = false
+                helperClient.disconnect()
+                isConnected = false
+                confirmInstallHelper()
+            }
+        }
+    }
+
     func checkHelperStatus() {
         let service = SMAppService.daemon(plistName: "com.aidente.helper.plist")
         helperInstalled = (service.status == .enabled)

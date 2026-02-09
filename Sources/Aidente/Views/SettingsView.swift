@@ -238,11 +238,7 @@ struct SettingsView: View {
                 }
 
                 Button("Reinstall Helper") {
-                    viewModel.uninstallHelper()
-                    // Brief delay before reinstalling
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                        viewModel.installHelper()
-                    }
+                    viewModel.reinstallHelper()
                 }
             }
 
