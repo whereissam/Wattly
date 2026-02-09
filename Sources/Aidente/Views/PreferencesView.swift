@@ -23,7 +23,7 @@ struct PreferencesView: View {
             AboutTab(viewModel: viewModel)
                 .tabItem { Label("About", systemImage: "info.circle") }
         }
-        .frame(width: 500, height: 400)
+        .frame(width: 500, height: 480)
         .onAppear { viewModel.checkHelperStatus() }
     }
 }
@@ -48,6 +48,52 @@ private struct GeneralTab: View {
                 }
             }
 
+            Section("Sailing Mode") {
+                Toggle("Enable Sailing Mode", isOn: Binding(
+                    get: { viewModel.sailingModeEnabled },
+                    set: { viewModel.updateSailingMode($0) }
+                ))
+                Text("Let the battery float in a range instead of hard-stopping at the limit.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                if viewModel.sailingModeEnabled {
+                    HStack {
+                        Text("Spread")
+                        Spacer()
+                        Picker("", selection: Binding(
+                            get: { viewModel.sailingSpread },
+                            set: { viewModel.updateSailingSpread($0) }
+                        )) {
+                            ForEach(Array(stride(from: 2, through: 15, by: 1)), id: \.self) { val in
+                                Text("\(val)%").tag(val)
+                            }
+                        }
+                        .frame(width: 100)
+                    }
+                    Text("Battery will float between \(viewModel.chargeLimitPercent - viewModel.sailingSpread)% and \(viewModel.chargeLimitPercent)%.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Section("Menu Bar") {
+                Toggle("Show battery percentage", isOn: $viewModel.showPercentInMenuBar)
+                Toggle("Show power (watts)", isOn: $viewModel.showWattsInMenuBar)
+
+                HStack {
+                    Text("Update Interval")
+                    Spacer()
+                    Picker("", selection: $viewModel.menuBarUpdateInterval) {
+                        Text("1s").tag(1.0)
+                        Text("5s").tag(5.0)
+                        Text("15s").tag(15.0)
+                        Text("30s").tag(30.0)
+                    }
+                    .frame(width: 100)
+                }
+            }
+
             Section("Startup") {
                 Toggle("Launch at Login", isOn: Binding(
                     get: { SMAppService.mainApp.status == .enabled },
@@ -59,6 +105,13 @@ private struct GeneralTab: View {
                         }
                     }
                 ))
+            }
+
+            Section("Notifications") {
+                Toggle("Enable notifications", isOn: $viewModel.notificationsEnabled)
+                Text("Get notified when charge limits are reached, heat protection activates, and calibration progresses.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
@@ -92,6 +145,32 @@ private struct SafetyTab: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section("Heat Protection") {
+                Toggle("Enable Heat Protection", isOn: Binding(
+                    get: { viewModel.heatProtectionEnabled },
+                    set: { viewModel.updateHeatProtection($0) }
+                ))
+                Text("Automatically pause charging when battery temperature is too high.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                if viewModel.heatProtectionEnabled {
+                    HStack {
+                        Text("Temperature Threshold")
+                        Spacer()
+                        Picker("", selection: Binding(
+                            get: { viewModel.heatThresholdCelsius },
+                            set: { viewModel.updateHeatThreshold($0) }
+                        )) {
+                            ForEach(Array(stride(from: 30.0, through: 45.0, by: 1.0)), id: \.self) { val in
+                                Text("\(Int(val))\u{00B0}C").tag(val)
+                            }
+                        }
+                        .frame(width: 100)
+                    }
+                }
+            }
+
             Section("On Quit") {
                 Toggle("Reset charging to default when app quits", isOn: $viewModel.autoResetOnQuit)
             }
@@ -114,6 +193,10 @@ private struct AdvancedTab: View {
                 Text("Allows writing to SMC keys to control charging. Use at your own risk.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+
+            Section("Battery Calibration") {
+                CalibrationView(viewModel: viewModel)
             }
 
             Section("Charging Reset") {
@@ -444,6 +527,8 @@ private struct DiagnosticsTab: View {
             lines.append("State: \(state.controllerState)")
             lines.append("Limit: \(state.limitPercent)%")
             lines.append("Inhibiting: \(state.isInhibiting)")
+            lines.append("Sailing Mode: \(state.sailingModeEnabled)")
+            lines.append("Heat Protection Active: \(state.isHeatProtectionActive)")
         } else {
             lines.append("(not active)")
         }
@@ -455,6 +540,9 @@ private struct DiagnosticsTab: View {
         lines.append("Hard Floor: \(viewModel.hardFloor)%")
         lines.append("Experimental: \(viewModel.experimentalEnabled)")
         lines.append("Auto Reset on Quit: \(viewModel.autoResetOnQuit)")
+        lines.append("Sailing Mode: \(viewModel.sailingModeEnabled) (spread: \(viewModel.sailingSpread)%)")
+        lines.append("Heat Protection: \(viewModel.heatProtectionEnabled) (threshold: \(Int(viewModel.heatThresholdCelsius))°C)")
+        lines.append("Notifications: \(viewModel.notificationsEnabled)")
         lines.append("")
 
         // SMC Keys with known-good comparison

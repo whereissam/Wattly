@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// Dynamic menu bar icon showing battery state.
+/// Optionally displays percent and/or wattage text next to the icon.
 struct MenuBarIcon: View {
     @ObservedObject var viewModel: AppViewModel
 
@@ -8,12 +9,34 @@ struct MenuBarIcon: View {
         let percent = viewModel.batteryStatus?.currentPercent ?? 0
         let isCharging = viewModel.batteryStatus?.isCharging ?? false
         let limitActive = viewModel.controlState?.isActive ?? false
+        let heatActive = viewModel.controlState?.isHeatProtectionActive ?? false
 
-        Image(systemName: iconName(percent: percent, isCharging: isCharging, limitActive: limitActive))
+        HStack(spacing: 2) {
+            Image(systemName: iconName(
+                percent: percent,
+                isCharging: isCharging,
+                limitActive: limitActive,
+                heatActive: heatActive
+            ))
             .symbolRenderingMode(.hierarchical)
+
+            if viewModel.showPercentInMenuBar {
+                Text("\(percent)%")
+                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+            }
+
+            if viewModel.showWattsInMenuBar, let watts = viewModel.currentWatts {
+                Text(String(format: "%.0fW", watts))
+                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+            }
+        }
     }
 
-    private func iconName(percent: Int, isCharging: Bool, limitActive: Bool) -> String {
+    private func iconName(percent: Int, isCharging: Bool, limitActive: Bool, heatActive: Bool) -> String {
+        if heatActive {
+            return "thermometer.sun.fill"
+        }
+
         if isCharging {
             return "battery.100percent.bolt"
         }

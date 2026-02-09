@@ -319,7 +319,7 @@
 
 > Advanced charge control automations that go beyond a simple on/off limit.
 
-* [ ] **Implement "Sailing Mode" logic**
+* [x] **Implement "Sailing Mode" logic**
   * Instead of hard-stopping at a single limit, let the battery float in a range
   * Configuration:
     * `upperLimit` (e.g., 80%) — inhibit charging when reached
@@ -332,7 +332,7 @@
   * Add `.sailing` state to `ChargeControlState` for UI indication
   * UI: show the sailing range visually on the battery ring / slider
 
-* [ ] **Heat protection trigger**
+* [x] **Heat protection trigger**
   * Monitor `VirtualTemperature` from IORegistry continuously
   * If `temperature > userThreshold` (default 35°C), immediately inhibit charging
     regardless of current battery percentage
@@ -342,7 +342,7 @@
   * Configurable threshold in preferences (30°C – 45°C range, step 1°C)
   * Log all heat-triggered actions to audit log
 
-* [ ] **Live electrical data display**
+* [x] **Live electrical data display**
   * Calculate live wattage: `Power (W) = Voltage (V) × Current (A)`
     * Fetch `Voltage` and `InstantAmperage` from IORegistry
     * Display in popover stats section with real-time updates
@@ -358,7 +358,7 @@
 
 > Automated full-cycle calibration to keep the battery gauge sensor accurate.
 
-* [ ] **Build calibration state machine**
+* [x] **Build calibration state machine**
   * Three-phase automated cycle:
     * **Phase 1 — Charge:** Force charge to 100% (override all limits, set BCLM/CH0C to allow full charge)
     * **Phase 2 — Discharge:** Inhibit charging, keep Mac awake, drain to target (default 10%)
@@ -367,7 +367,7 @@
   * Persist calibration state to disk so it survives app/helper restarts mid-cycle
   * Estimated total time display (based on current wattage and capacity)
 
-* [ ] **Prevent sleep during calibration**
+* [x] **Prevent sleep during calibration**
   * Use `IOPMAssertionCreateWithName` with `kIOPMAssertionTypePreventUserIdleSystemSleep`
     to keep Mac awake during discharge phase
   * Release assertion when calibration completes or is cancelled
@@ -375,7 +375,7 @@
   * Handle lid-close (clamshell mode): detect via `IORegistryEntryCreateCFProperty`
     for `AppleClamshellState` — warn user that closing lid may interfere with discharge
 
-* [ ] **Calibration UI**
+* [x] **Calibration UI**
   * Progress indicator showing current phase + percentage
   * "Start Calibration" button (with confirmation dialog explaining the process)
   * "Cancel Calibration" button that safely resets to user's normal limit
@@ -388,7 +388,7 @@
 
 > Make the app a first-class citizen of macOS automation.
 
-* [ ] **App Intents (Shortcuts integration)**
+* [x] **App Intents (Shortcuts integration)**
   * Implement `AppIntents` framework for Apple Shortcuts support
   * Intents to implement:
     * `SetChargeLimitIntent` — "Set Aidente charge limit to X%"
@@ -398,14 +398,14 @@
   * Each intent includes proper parameter validation and error handling
   * Enables automation via Shortcuts, Siri, and Focus modes
 
-* [ ] **User notifications**
+* [x] **User notifications**
   * Notify when charge limit is reached ("Battery at 80% — charging paused")
   * Notify on heat protection trigger ("Charging paused — battery temperature high")
   * Notify when calibration phase transitions
   * Notify on helper version mismatch after app update
   * All notifications opt-in via preferences, using `UNUserNotificationCenter`
 
-* [ ] **Menu bar customization**
+* [x] **Menu bar customization**
   * Option to show/hide percentage in menu bar icon
   * Configurable update interval for menu bar display (1s / 5s / 15s / 30s)
   * Option to show charging rate (wattage) in menu bar

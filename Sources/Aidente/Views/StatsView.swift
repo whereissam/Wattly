@@ -4,7 +4,13 @@ import SwiftUI
 struct StatsView: View {
     @ObservedObject var viewModel: AppViewModel
 
-    @State private var showElectrical = false
+    @State private var showElectrical: Bool
+
+    init(viewModel: AppViewModel) {
+        self._viewModel = ObservedObject(wrappedValue: viewModel)
+        // Default to expanded when AC is connected
+        self._showElectrical = State(initialValue: viewModel.batteryStatus?.isACConnected == true)
+    }
 
     var body: some View {
         VStack(spacing: 12) {

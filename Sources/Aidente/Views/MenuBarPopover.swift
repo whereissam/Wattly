@@ -1,4 +1,5 @@
 import SwiftUI
+import AidenteKit
 
 /// Main popover shown when clicking the menu bar icon.
 struct MenuBarPopover: View {
@@ -7,6 +8,16 @@ struct MenuBarPopover: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Heat protection banner
+            if viewModel.controlState?.isHeatProtectionActive == true {
+                heatProtectionBanner
+            }
+
+            // Calibration progress indicator
+            if viewModel.isCalibrating, let calState = viewModel.calibrationState {
+                calibrationBanner(calState)
+            }
+
             // Header: battery percentage
             headerSection
 
@@ -23,6 +34,42 @@ struct MenuBarPopover: View {
             footerSection
         }
         .padding(.vertical, 8)
+    }
+
+    // MARK: - Heat Protection Banner
+
+    private var heatProtectionBanner: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "thermometer.sun.fill")
+                .foregroundStyle(.red)
+            Text("Heat protection active — charging paused")
+                .font(.caption)
+                .foregroundStyle(.red)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.red.opacity(0.1))
+    }
+
+    // MARK: - Calibration Banner
+
+    private func calibrationBanner(_ state: CalibrationController.CalibrationState) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .foregroundStyle(.orange)
+                Text(state.phaseDescription)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.orange)
+            }
+            ProgressView(value: state.progress)
+                .tint(.orange)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.orange.opacity(0.1))
     }
 
     // MARK: - Header

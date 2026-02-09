@@ -12,6 +12,12 @@ import BatteryKit
 ///
 /// Hysteresis: stops charging at `limit`, resumes at `limit - buffer`.
 /// Example: limit=80, buffer=2 → stop at 80%, resume at 78%.
+///
+/// Sailing Mode: float in a range instead of hard stop/resume.
+/// Example: limit=80, spread=5 → stop at 80%, resume at 75%.
+///
+/// Heat Protection: inhibit charging when temperature is too high,
+/// regardless of battery percentage.
 public final class ChargeLimitController: @unchecked Sendable {
 
     /// Current state of the controller
@@ -19,6 +25,17 @@ public final class ChargeLimitController: @unchecked Sendable {
         case disabled
         case monitoring
         case paused   // paused during sleep
+    }
+
+    /// Reason for the last inhibit/resume action
+    public enum InhibitReason: String, Sendable {
+        case limitReached
+        case belowResume
+        case sailingUpperReached
+        case sailingLowerReached
+        case heatProtection
+        case heatProtectionCleared
+        case calibration
     }
 
     // MARK: - Configuration
@@ -44,11 +61,54 @@ public final class ChargeLimitController: @unchecked Sendable {
     /// Callback for state changes (for UI updates).
     public var onStateChange: (@Sendable (ChargeControlState) -> Void)?
 
+    // MARK: - Sailing Mode
+
+    /// Whether sailing mode is enabled. When on, the battery floats in a range
+    /// instead of using the normal hysteresis buffer.
+    public var sailingModeEnabled: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return _sailingModeEnabled }
+        set {
+            lock.lock()
+            _sailingModeEnabled = newValue
+            lock.unlock()
+            evaluateNow()
+        }
+    }
+
+    /// The spread below the limit for sailing mode (e.g., 5 → limit=80, resume=75).
+    public var sailingSpread: Int = 5
+
+    // MARK: - Heat Protection
+
+    /// Whether heat protection is enabled.
+    public var heatProtectionEnabled: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return _heatProtectionEnabled }
+        set {
+            lock.lock()
+            _heatProtectionEnabled = newValue
+            lock.unlock()
+            evaluateNow()
+        }
+    }
+
+    /// Temperature threshold in Celsius at which to inhibit charging.
+    public var heatThresholdCelsius: Double = 35.0
+
+    /// Hysteresis delta: charging resumes when temp drops below (threshold - delta).
+    public var heatResumeDeltaCelsius: Double = 2.0
+
+    /// Callback invoked when heat protection activates or deactivates.
+    public var onHeatProtectionChange: (@Sendable (Bool) -> Void)?
+
     // MARK: - Internal State
 
     private var _limitPercent: Int = 100
     private var _state: State = .disabled
     private var _inhibitActive = false
+    private var _sailingModeEnabled = false
+    private var _heatProtectionEnabled = false
+    private var _heatProtectionActive = false
+    private var _lastInhibitReason: InhibitReason?
     private let lock = NSLock()
 
     private let monitor = PowerSourceMonitor()
@@ -99,6 +159,8 @@ public final class ChargeLimitController: @unchecked Sendable {
         let wasInhibiting = _inhibitActive
         _state = .disabled
         _inhibitActive = false
+        _heatProtectionActive = false
+        _lastInhibitReason = nil
         lock.unlock()
 
         if wasInhibiting {
@@ -149,9 +211,22 @@ public final class ChargeLimitController: @unchecked Sendable {
         let limit = _limitPercent
         let state = _state
         let currentlyInhibiting = _inhibitActive
+        let heatEnabled = _heatProtectionEnabled
+        let sailing = _sailingModeEnabled
         lock.unlock()
 
         guard state == .monitoring else { return }
+
+        // --- Heat protection takes priority ---
+        if heatEnabled {
+            let shouldInhibitForHeat = evaluateHeatProtection(status: status)
+            if shouldInhibitForHeat {
+                if !currentlyInhibiting {
+                    inhibitCharging(reason: .heatProtection)
+                }
+                return
+            }
+        }
 
         // Limit of 100 = disabled
         guard limit < 100 else {
@@ -165,20 +240,68 @@ public final class ChargeLimitController: @unchecked Sendable {
         guard status.isACConnected else { return }
 
         let current = status.currentPercent
-        let resumeAt = max(limit - hysteresisBuffer, hardFloor)
 
-        if current >= limit && !currentlyInhibiting {
-            // At or above limit — inhibit charging
-            inhibitCharging()
-        } else if current <= resumeAt && currentlyInhibiting {
-            // Below resume threshold — allow charging again
-            resumeCharging()
+        if sailing {
+            // Sailing mode: float in a range
+            let upper = limit
+            let lower = max(limit - sailingSpread, hardFloor)
+
+            if current >= upper && !currentlyInhibiting {
+                inhibitCharging(reason: .sailingUpperReached)
+            } else if current <= lower && currentlyInhibiting {
+                resumeCharging(reason: .sailingLowerReached)
+            }
+        } else {
+            // Normal hysteresis mode
+            let resumeAt = max(limit - hysteresisBuffer, hardFloor)
+
+            if current >= limit && !currentlyInhibiting {
+                inhibitCharging(reason: .limitReached)
+            } else if current <= resumeAt && currentlyInhibiting {
+                resumeCharging(reason: .belowResume)
+            }
         }
     }
 
-    private func inhibitCharging() {
+    /// Evaluate heat protection. Returns true if charging should be inhibited due to heat.
+    private func evaluateHeatProtection(status: BatteryStatus) -> Bool {
+        let temp = status.temperature
+        let thermalState = ProcessInfo.processInfo.thermalState
+
+        lock.lock()
+        let wasActive = _heatProtectionActive
+        lock.unlock()
+
+        let thermalDanger = (thermalState == .serious || thermalState == .critical)
+        let tempHigh = temp >= heatThresholdCelsius
+        let tempSafe = temp <= (heatThresholdCelsius - heatResumeDeltaCelsius)
+        let thermalSafe = (thermalState == .nominal || thermalState == .fair)
+
+        let shouldActivate = (tempHigh || thermalDanger) && !wasActive
+        let shouldDeactivate = wasActive && tempSafe && thermalSafe
+
+        if shouldActivate {
+            lock.lock()
+            _heatProtectionActive = true
+            lock.unlock()
+            onHeatProtectionChange?(true)
+            return true
+        } else if shouldDeactivate {
+            lock.lock()
+            _heatProtectionActive = false
+            _lastInhibitReason = .heatProtectionCleared
+            lock.unlock()
+            onHeatProtectionChange?(false)
+            return false
+        }
+
+        return wasActive
+    }
+
+    private func inhibitCharging(reason: InhibitReason = .limitReached) {
         lock.lock()
         _inhibitActive = true
+        _lastInhibitReason = reason
         lock.unlock()
 
         Task {
@@ -188,9 +311,10 @@ public final class ChargeLimitController: @unchecked Sendable {
         publishState()
     }
 
-    private func resumeCharging() {
+    private func resumeCharging(reason: InhibitReason = .belowResume) {
         lock.lock()
         _inhibitActive = false
+        _lastInhibitReason = reason
         lock.unlock()
 
         Task {
@@ -204,6 +328,7 @@ public final class ChargeLimitController: @unchecked Sendable {
         lock.lock()
         let wasInhibiting = _inhibitActive
         _inhibitActive = false
+        _heatProtectionActive = false
         lock.unlock()
 
         if wasInhibiting {
@@ -282,10 +407,19 @@ public final class ChargeLimitController: @unchecked Sendable {
 
     private func publishState() {
         lock.lock()
+        let sailing = _sailingModeEnabled
+        let limit = _limitPercent
+        let spread = sailingSpread
+        let floor = hardFloor
         let state = ChargeControlState(
             controllerState: _state,
-            limitPercent: _limitPercent,
-            isInhibiting: _inhibitActive
+            limitPercent: limit,
+            isInhibiting: _inhibitActive,
+            sailingModeEnabled: sailing,
+            sailingUpperLimit: limit,
+            sailingLowerLimit: max(limit - spread, floor),
+            isHeatProtectionActive: _heatProtectionActive,
+            lastInhibitReason: _lastInhibitReason
         )
         lock.unlock()
 
@@ -300,6 +434,31 @@ public struct ChargeControlState: Sendable {
     public let controllerState: ChargeLimitController.State
     public let limitPercent: Int
     public let isInhibiting: Bool
+    public let sailingModeEnabled: Bool
+    public let sailingUpperLimit: Int
+    public let sailingLowerLimit: Int
+    public let isHeatProtectionActive: Bool
+    public let lastInhibitReason: ChargeLimitController.InhibitReason?
+
+    public init(
+        controllerState: ChargeLimitController.State,
+        limitPercent: Int,
+        isInhibiting: Bool,
+        sailingModeEnabled: Bool = false,
+        sailingUpperLimit: Int = 0,
+        sailingLowerLimit: Int = 0,
+        isHeatProtectionActive: Bool = false,
+        lastInhibitReason: ChargeLimitController.InhibitReason? = nil
+    ) {
+        self.controllerState = controllerState
+        self.limitPercent = limitPercent
+        self.isInhibiting = isInhibiting
+        self.sailingModeEnabled = sailingModeEnabled
+        self.sailingUpperLimit = sailingUpperLimit
+        self.sailingLowerLimit = sailingLowerLimit
+        self.isHeatProtectionActive = isHeatProtectionActive
+        self.lastInhibitReason = lastInhibitReason
+    }
 
     public var isActive: Bool {
         controllerState == .monitoring && limitPercent < 100
@@ -311,10 +470,16 @@ public struct ChargeControlState: Sendable {
             return "Charge control disabled"
         case .paused:
             return "Paused (system sleeping)"
+        case .monitoring where isHeatProtectionActive:
+            return "Charging paused (heat protection)"
         case .monitoring where limitPercent >= 100:
             return "Monitoring (no limit set)"
+        case .monitoring where isInhibiting && sailingModeEnabled:
+            return "Sailing at \(sailingUpperLimit)% (range \(sailingLowerLimit)–\(sailingUpperLimit)%)"
         case .monitoring where isInhibiting:
             return "Charging paused at \(limitPercent)%"
+        case .monitoring where sailingModeEnabled:
+            return "Sailing mode (\(sailingLowerLimit)–\(sailingUpperLimit)%)"
         case .monitoring:
             return "Limit set to \(limitPercent)%"
         }
