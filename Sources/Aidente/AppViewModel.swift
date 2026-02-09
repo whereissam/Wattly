@@ -614,8 +614,9 @@ final class AppViewModel: ObservableObject {
             calibrationController?.cancel()
         }
         if persistOnQuit {
-            // Prevent deinit → stop() from resetting SMC state
+            // Preserve SMC state but still clean up timers/monitors
             controller?.skipResetOnStop()
+            controller?.stop()
             return
         }
         if autoResetOnQuit {
