@@ -56,6 +56,7 @@ public final class BatteryReader: Sendable {
         let timeToEmpty = powerSourceData.timeToEmpty
 
         let rawPercent = registryData.rawPercent
+        let adapterWatts = registryData.adapterWatts
 
         return BatteryStatus(
             currentPercent: currentPercent,
@@ -69,7 +70,8 @@ public final class BatteryReader: Sendable {
             isCharging: isCharging,
             isACConnected: isACConnected,
             timeToFull: timeToFull,
-            timeToEmpty: timeToEmpty
+            timeToEmpty: timeToEmpty,
+            adapterWatts: adapterWatts
         )
     }
 }
@@ -140,6 +142,7 @@ extension BatteryReader {
         var voltageMV: Int?
         var amperageMA: Int?
         var manufactureDate: Date?
+        var adapterWatts: Double?
     }
 
     func readFromIORegistry() -> RegistryData {
@@ -179,6 +182,13 @@ extension BatteryReader {
         if let rawCurrent = intValue("AppleRawCurrentCapacity"),
            let rawMax = intValue("AppleRawMaxCapacity"), rawMax > 0 {
             data.rawPercent = Int(Double(rawCurrent) / Double(rawMax) * 100.0)
+        }
+
+        // Adapter wattage from AdapterDetails dictionary
+        if let adapterRef = IORegistryEntryCreateCFProperty(service, "AdapterDetails" as CFString, nil, 0),
+           let adapterDict = adapterRef.takeRetainedValue() as? [String: Any],
+           let watts = adapterDict["Watts"] as? Int, watts > 0 {
+            data.adapterWatts = Double(watts)
         }
 
         // ManufactureDate: 16-bit bitfield

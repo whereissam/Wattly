@@ -27,6 +27,8 @@ public struct BatteryStatus: Codable, Sendable {
     public let timeToFull: Int?
     /// Time to empty in minutes (nil if charging)
     public let timeToEmpty: Int?
+    /// Adapter wattage from IOKit AdapterDetails (nil if not on AC or unavailable)
+    public let adapterWatts: Double?
 
     /// Battery health as percentage (maxCapacity / designCapacity * 100)
     public var healthPercent: Double {

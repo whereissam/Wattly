@@ -34,19 +34,25 @@ public struct PowerFlowData: Sendable {
         }
 
         if status.isCharging && status.amperage > 0 {
-            // AC + charging: adapter supplies system + charges battery
+            // AC + charging: adapter supplies system + charges battery.
+            // Battery amperage only reflects charge current, not system load.
+            // Use adapter wattage from IOKit to compute system consumption.
+            let adapterTotal = status.adapterWatts ?? batteryPower
+            let systemPower = max(0, adapterTotal - batteryPower)
             return PowerFlowData(
-                adapterWatts: batteryPower,
-                systemWatts: 0,
+                adapterWatts: adapterTotal,
+                systemWatts: systemPower,
                 batteryWatts: batteryPower,
                 direction: .charging
             )
         }
 
-        // AC + not charging (full or inhibited)
+        // AC + not charging (full or inhibited): adapter powers only the system.
+        // Battery amperage is ~0 so we use adapter wattage if available.
+        let systemPower = status.adapterWatts ?? 0
         return PowerFlowData(
-            adapterWatts: 0,
-            systemWatts: 0,
+            adapterWatts: systemPower,
+            systemWatts: systemPower,
             batteryWatts: 0,
             direction: .idle
         )

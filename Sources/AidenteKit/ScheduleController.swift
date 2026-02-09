@@ -120,6 +120,7 @@ public final class ScheduleController: @unchecked Sendable {
 
             let chargeMinutes = estimateChargeMinutes(
                 percentNeeded: percentNeeded,
+                currentPercent: currentPercent,
                 minutesToFull: info?.minutesToFull
             )
             let startAt = (readyAt - chargeMinutes + 1440) % 1440
@@ -141,9 +142,12 @@ public final class ScheduleController: @unchecked Sendable {
         (dc.hour ?? 0) * 60 + (dc.minute ?? 0)
     }
 
-    private func estimateChargeMinutes(percentNeeded: Int, minutesToFull: Int?) -> Int {
+    private func estimateChargeMinutes(percentNeeded: Int, currentPercent: Int, minutesToFull: Int?) -> Int {
         if let ttf = minutesToFull, ttf > 0 {
-            return ttf
+            // TTF is the time from current level to 100%. Scale proportionally
+            // for the actual percent needed (which may be less than full).
+            let percentToFull = max(1, 100 - currentPercent)
+            return max(1, ttf * percentNeeded / percentToFull)
         }
         // Default: ~1% per 1.5 minutes for typical MacBook
         return Int(Double(percentNeeded) * 1.5)
