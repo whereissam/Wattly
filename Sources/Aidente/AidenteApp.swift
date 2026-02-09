@@ -14,8 +14,10 @@ struct AidenteApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Settings {
+        Window("Aidente Settings", id: "settings") {
             PreferencesView(viewModel: viewModel)
         }
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
     }
 }
