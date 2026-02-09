@@ -16,6 +16,7 @@ final class AppViewModel: ObservableObject {
     @Published var helperInstalled: Bool = false
     @Published var helperVersion: String = ""
     @Published var isConnected: Bool = false
+    @Published var chargeControlEnabled: Bool = false
 
     // MARK: - User Settings
 
@@ -59,6 +60,8 @@ final class AppViewModel: ObservableObject {
     func startChargeControl() {
         guard experimentalEnabled else { return }
 
+        chargeControlEnabled = true
+
         helperClient.connect()
         isConnected = helperClient.isConnected
 
@@ -75,6 +78,7 @@ final class AppViewModel: ObservableObject {
     }
 
     func stopChargeControl() {
+        chargeControlEnabled = false
         controller?.stop()
         controller = nil
         controlState = nil

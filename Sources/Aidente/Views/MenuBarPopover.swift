@@ -111,16 +111,15 @@ struct MenuBarPopover: View {
                 .disabled(!viewModel.experimentalEnabled)
             }
 
-            // Inhibit charging toggle
+            // Charge control toggle — bound to whether the user has enabled
+            // control, not to the transient isInhibiting state
             Toggle(isOn: Binding(
-                get: { viewModel.controlState?.isInhibiting ?? false },
+                get: { viewModel.chargeControlEnabled },
                 set: { enabled in
-                    Task {
-                        if enabled {
-                            viewModel.startChargeControl()
-                        } else {
-                            viewModel.stopChargeControl()
-                        }
+                    if enabled {
+                        viewModel.startChargeControl()
+                    } else {
+                        viewModel.stopChargeControl()
                     }
                 }
             )) {
@@ -176,6 +175,7 @@ struct MenuBarPopover: View {
             Spacer()
 
             Button {
+                viewModel.onQuit()
                 NSApp.terminate(nil)
             } label: {
                 Image(systemName: "power")
