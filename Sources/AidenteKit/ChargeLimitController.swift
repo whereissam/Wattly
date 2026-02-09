@@ -161,6 +161,7 @@ public final class ChargeLimitController: @unchecked Sendable {
     private var _heatProtectionEnabled = false
     private var _heatProtectionActive = false
     private var _lastInhibitReason: InhibitReason?
+    private var _skipResetOnStop = false
     private let lock = NSLock()
 
     private let monitor = PowerSourceMonitor()
@@ -229,6 +230,7 @@ public final class ChargeLimitController: @unchecked Sendable {
         lock.lock()
         let wasInhibiting = _inhibitActive
         let wasDischarging = _dischargeActive
+        let skipReset = _skipResetOnStop
         _state = .disabled
         _inhibitActive = false
         _dischargeActive = false
@@ -237,7 +239,7 @@ public final class ChargeLimitController: @unchecked Sendable {
         _lastLEDValue = Self.ledAuto
         lock.unlock()
 
-        if wasInhibiting || wasDischarging {
+        if !skipReset && (wasInhibiting || wasDischarging) {
             Task { try? await helperClient.resetToDefault() }
         }
 
@@ -248,6 +250,15 @@ public final class ChargeLimitController: @unchecked Sendable {
     public func evaluateNow() {
         guard let status = monitor.currentStatus() else { return }
         evaluate(status: status)
+    }
+
+    /// Mark this controller to skip resetting SMC state when stopped.
+    /// Used when the app wants to terminate while preserving the current
+    /// charging inhibition state (persistOnQuit).
+    public func skipResetOnStop() {
+        lock.lock()
+        _skipResetOnStop = true
+        lock.unlock()
     }
 
     // MARK: - Power Event Handling
@@ -479,7 +490,11 @@ public final class ChargeLimitController: @unchecked Sendable {
     // MARK: - Sleep Assertion
 
     private func acquireSleepAssertion() {
-        guard !hasSleepAssertion else { return }
+        lock.lock()
+        guard !hasSleepAssertion else {
+            lock.unlock()
+            return
+        }
         let result = IOPMAssertionCreateWithName(
             kIOPMAssertionTypePreventUserIdleSystemSleep as CFString,
             IOPMAssertionLevel(kIOPMAssertionLevelOn),
@@ -498,16 +513,23 @@ public final class ChargeLimitController: @unchecked Sendable {
             timer.resume()
             sleepAssertionTimer = timer
         }
+        lock.unlock()
 
         publishState()
     }
 
     private func releaseSleepAssertion() {
+        lock.lock()
         sleepAssertionTimer?.cancel()
         sleepAssertionTimer = nil
-        guard hasSleepAssertion else { return }
+        guard hasSleepAssertion else {
+            lock.unlock()
+            return
+        }
         IOPMAssertionRelease(sleepAssertionID)
         hasSleepAssertion = false
+        lock.unlock()
+
         publishState()
     }
 
@@ -515,6 +537,8 @@ public final class ChargeLimitController: @unchecked Sendable {
     private func updateSleepAssertion(status: BatteryStatus) {
         lock.lock()
         let shouldPrevent = _preventSleepUntilLimit && _limitPercent < 100
+        let limit = _limitPercent
+        let currentlyHasAssertion = hasSleepAssertion
         lock.unlock()
 
         guard shouldPrevent else {
@@ -525,11 +549,11 @@ public final class ChargeLimitController: @unchecked Sendable {
         // Acquire when: AC connected, charging, and below limit
         let needsAssertion = status.isACConnected
             && status.isCharging
-            && status.currentPercent < _limitPercent
+            && status.currentPercent < limit
 
-        if needsAssertion && !hasSleepAssertion {
+        if needsAssertion && !currentlyHasAssertion {
             acquireSleepAssertion()
-        } else if !needsAssertion && hasSleepAssertion {
+        } else if !needsAssertion && currentlyHasAssertion {
             releaseSleepAssertion()
         }
     }
@@ -539,8 +563,11 @@ public final class ChargeLimitController: @unchecked Sendable {
     private func updateMagSafeLED() {
         guard magSafeLEDEnabled, hardwareInfo.smcKeys.magSafeLEDKey != nil else {
             // Reset to auto if feature was just disabled
-            if _lastLEDValue != Self.ledAuto {
-                _lastLEDValue = Self.ledAuto
+            lock.lock()
+            let needsReset = _lastLEDValue != Self.ledAuto
+            if needsReset { _lastLEDValue = Self.ledAuto }
+            lock.unlock()
+            if needsReset {
                 Task { try? await helperClient.setMagSafeLED(value: Self.ledAuto) }
             }
             return
@@ -549,7 +576,7 @@ public final class ChargeLimitController: @unchecked Sendable {
         lock.lock()
         let inhibiting = _inhibitActive
         let limit = _limitPercent
-        lock.unlock()
+        let lastValue = _lastLEDValue
 
         let desiredValue: UInt8
         if limit >= 100 {
@@ -560,8 +587,13 @@ public final class ChargeLimitController: @unchecked Sendable {
             desiredValue = Self.ledOrange
         }
 
-        guard desiredValue != _lastLEDValue else { return }
+        guard desiredValue != lastValue else {
+            lock.unlock()
+            return
+        }
         _lastLEDValue = desiredValue
+        lock.unlock()
+
         Task { try? await helperClient.setMagSafeLED(value: desiredValue) }
     }
 

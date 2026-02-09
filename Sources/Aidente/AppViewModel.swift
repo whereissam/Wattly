@@ -614,7 +614,8 @@ final class AppViewModel: ObservableObject {
             calibrationController?.cancel()
         }
         if persistOnQuit {
-            // Leave charging state as-is (CH0C persists on Apple Silicon)
+            // Prevent deinit → stop() from resetting SMC state
+            controller?.skipResetOnStop()
             return
         }
         if autoResetOnQuit {
