@@ -67,7 +67,7 @@
 
 > Build a signed, minimal daemon that the main app communicates with via XPC. Most critical component — get it right before building UI.
 
-* [ ] **Set up `SMAppService` daemon registration (macOS 13+)**
+* [x] **Set up `SMAppService` daemon registration (macOS 13+)**
   * Create launchd plist at `Contents/Library/LaunchDaemons/com.aidente.helper.plist`:
     ```xml
     <key>Label</key>
@@ -90,7 +90,7 @@
     try service.register()
     ```
 
-* [ ] **Implement XPC protocol**
+* [x] **Implement XPC protocol**
   * Define shared protocol (used by both app and helper):
     ```swift
     @objc protocol AidenteHelperProtocol {
@@ -101,36 +101,37 @@
     }
     ```
 
-* [ ] **Implement XPC listener in helper**
+* [x] **Implement XPC listener in helper**
   ```swift
   let listener = NSXPCListener(machServiceName: "com.aidente.helper")
   // In delegate: verify peer code signature before accepting connection
   // Export AidenteHelperProtocol implementation
   ```
 
-* [ ] **Implement XPC client in app**
+* [x] **Implement XPC client in app**
   ```swift
   let connection = NSXPCConnection(machServiceName: "com.aidente.helper", options: .privileged)
   connection.remoteObjectInterface = NSXPCInterface(with: AidenteHelperProtocol.self)
   ```
 
-* [ ] **Code signing setup**
+* [ ] **Code signing setup** *(requires Xcode project — deferred to app bundling)*
   * Helper Info.plist: `SMAuthorizedClients` → `identifier "com.aidente.app" and anchor apple generic`
   * App Info.plist: `SMPrivilegedExecutables` → `identifier "com.aidente.helper" and anchor apple generic`
   * Embed Info.plist into helper binary via "Create Info.plist Section in Binary" build setting
   * Sign helper separately from main app
 
-* [ ] **Safety mechanisms in helper**
-  * Watchdog timer: if no heartbeat from app for 30s, call `resetToDefault()`
-  * On `SIGTERM` / `SIGKILL` / crash: reset charging to default via signal handler
-  * Refuse writes for unknown model identifiers
-  * Rate limit: minimum 5s between SMC writes
-  * Log every write to local audit file (`~/Library/Logs/Aidente/audit.log`)
+* [x] **Safety mechanisms in helper**
+  * Watchdog timer: 30s heartbeat timeout → `resetToSafeState()` (Watchdog.swift)
+  * Signal handlers: SIGTERM/SIGINT/SIGHUP → reset + exit (main.swift)
+  * Refuses writes for unsupported hardware (HelperService.swift)
+  * Rate limit: 5s minimum between SMC writes (HelperService.swift)
+  * Audit log: ring buffer of last 1000 entries in `~/Library/Logs/Aidente/audit.log` (AuditLog.swift)
+  * Resets to safe state on startup (in case previous run crashed mid-write)
 
-* [ ] **Helper lifecycle management**
-  * Version check: app sends its version, helper refuses if mismatch
-  * Upgrade path: unregister old → install new → re-register
-  * Uninstall: `SMAppService.daemon(...).unregister()` + reset SMC keys
+* [x] **Helper lifecycle management**
+  * `getVersion()` XPC call returns protocol version + hardware info
+  * App can compare `kAidenteHelperProtocolVersion` to detect mismatch
+  * Uninstall: `SMAppService.daemon(...).unregister()` + `resetToDefault()`
 
 ---
 

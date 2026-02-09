@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "BatteryKit", targets: ["BatteryKit"]),
         .library(name: "AidenteKit", targets: ["AidenteKit"]),
         .executable(name: "aidente-cli", targets: ["aidente-cli"]),
+        .executable(name: "AidenteHelper", targets: ["AidenteHelper"]),
     ],
     targets: [
         // C wrapper for AppleSMC IOKit calls (pure C)
@@ -44,14 +45,21 @@ let package = Package(
             ]
         ),
 
-        // Core logic: hardware detection, control service protocol, dry-run
+        // Core logic: hardware detection, control service, XPC protocol + client
         .target(
             name: "AidenteKit",
             dependencies: ["SMCKit", "BatteryKit"],
             path: "Sources/AidenteKit"
         ),
 
-        // CLI prototype for Step 0 feasibility testing
+        // Privileged helper daemon (runs as root via launchd)
+        .executableTarget(
+            name: "AidenteHelper",
+            dependencies: ["AidenteKit"],
+            path: "Sources/AidenteHelper"
+        ),
+
+        // CLI prototype for feasibility testing
         .executableTarget(
             name: "aidente-cli",
             dependencies: ["AidenteKit"],

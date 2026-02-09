@@ -1,0 +1,51 @@
+import Foundation
+
+// MARK: - XPC Protocol (shared between app and helper)
+
+/// The Mach service name used for XPC communication.
+public let kAidenteHelperMachServiceName = "com.aidente.helper"
+
+/// Current helper protocol version. App and helper must agree on this.
+public let kAidenteHelperProtocolVersion: Int = 1
+
+/// XPC protocol exposed by the privileged helper daemon.
+/// Both the app (client) and helper (server) must see this definition.
+@objc public protocol AidenteHelperProtocol {
+    /// Read current battery status as JSON-encoded Data.
+    func getStatus(reply: @escaping (Data?, NSError?) -> Void)
+
+    /// Set the charge limit percentage (20-100).
+    func setChargeLimit(percent: Int, reply: @escaping (NSError?) -> Void)
+
+    /// Enable or disable charging inhibition while AC is connected.
+    func setInhibitCharging(enabled: Bool, reply: @escaping (NSError?) -> Void)
+
+    /// Reset all charging controls to factory default.
+    func resetToDefault(reply: @escaping (NSError?) -> Void)
+
+    /// Heartbeat from the app. Helper uses this to detect app crashes.
+    /// If no heartbeat received within the timeout, helper resets charging.
+    func heartbeat(reply: @escaping (NSError?) -> Void)
+
+    /// Get helper version info. Used by app to detect version mismatch.
+    func getVersion(reply: @escaping (Int, String, NSError?) -> Void)
+}
+
+// MARK: - XPC Error Domain
+
+public let kAidenteHelperErrorDomain = "com.aidente.helper.error"
+
+public enum HelperErrorCode: Int {
+    case unsupportedHardware = 1
+    case smcReadFailed = 2
+    case smcWriteFailed = 3
+    case invalidArgument = 4
+    case rateLimited = 5
+    case versionMismatch = 6
+}
+
+/// Create an NSError for XPC transport (NSError is required by @objc protocols).
+public func helperError(_ code: HelperErrorCode, _ message: String) -> NSError {
+    NSError(domain: kAidenteHelperErrorDomain, code: code.rawValue,
+            userInfo: [NSLocalizedDescriptionKey: message])
+}

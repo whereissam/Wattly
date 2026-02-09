@@ -75,6 +75,9 @@ kern_return_t smc_read_key(io_connect_t conn, const char *key, SMCVal_t *val) {
     kern_return_t result = smc_get_key_info(conn, keyUint, &info);
     if (result != kIOReturnSuccess) return result;
 
+    // Validate dataSize before any copy
+    if (info.dataSize > SMC_MAX_DATA_SIZE) return kIOReturnInternalError;
+
     val->dataSize = info.dataSize;
     uint32_to_fourcc(info.dataType, val->dataType);
 
@@ -101,6 +104,9 @@ kern_return_t smc_write_key(io_connect_t conn, const char *key, SMCVal_t *val) {
     SMCKeyInfoData_t info = {0};
     kern_return_t result = smc_get_key_info(conn, keyUint, &info);
     if (result != kIOReturnSuccess) return result;
+
+    // Validate dataSize before any copy
+    if (info.dataSize > SMC_MAX_DATA_SIZE) return kIOReturnInternalError;
 
     SMCParamStruct_t input = {0};
     SMCParamStruct_t output = {0};
