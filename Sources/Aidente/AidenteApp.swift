@@ -31,8 +31,8 @@ struct AidenteApp: App {
     private var dynamicTypeSize: DynamicTypeSize {
         switch uiTextSize {
         case 0: return .small
-        case 2: return .xLarge
-        case 3: return .xxLarge
+        case 2: return .large
+        case 3: return .xLarge
         default: return .medium
         }
     }

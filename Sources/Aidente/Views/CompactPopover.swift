@@ -167,39 +167,39 @@ struct CompactPopover: View {
                 .disabled(!viewModel.experimentalEnabled)
             }
 
-            // Charge control toggle
-            Toggle(isOn: Binding(
-                get: { viewModel.chargeControlEnabled },
-                set: { enabled in
-                    if enabled {
-                        viewModel.startChargeControl()
-                    } else {
-                        viewModel.stopChargeControl()
-                    }
-                }
-            )) {
-                HStack {
-                    Text("Pause Charging")
-                        .font(.subheadline)
-                    if viewModel.hardwareInfo?.support == .unsupported {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.yellow)
-                            .help("Not supported on this hardware")
-                    }
-                }
-            }
-            .disabled(!viewModel.experimentalEnabled || viewModel.hardwareInfo?.support == .unsupported)
-
-            // Hint when controls are disabled
+            // Status hints
             if !viewModel.experimentalEnabled {
-                Text("Enable charge control in Settings to use these controls.")
-                    .font(.caption2)
-                    .foregroundStyle(.orange)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 4) {
+                    Image(systemName: "info.circle")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Text("Enable charge control in Settings to enforce limits.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else if viewModel.chargeControlEnabled {
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(.green)
+                        .frame(width: 6, height: 6)
+                    Text("Charge control active")
+                        .font(.caption2)
+                        .foregroundStyle(.green)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: 4) {
+                    Image(systemName: "exclamationmark.circle")
+                        .font(.caption2)
+                        .foregroundStyle(.red)
+                    Text("Helper not connected — install in Settings.")
+                        .font(.caption2)
+                        .foregroundStyle(.red)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            // Status
             if let state = viewModel.controlState {
                 Text(state.statusDescription)
                     .font(.caption)

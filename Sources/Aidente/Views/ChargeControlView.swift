@@ -68,33 +68,29 @@ struct ChargeControlView: View {
                             .disabled(!viewModel.experimentalEnabled)
                         }
 
-                        Toggle(isOn: Binding(
-                            get: { viewModel.chargeControlEnabled },
-                            set: { enabled in
-                                if enabled {
-                                    viewModel.startChargeControl()
-                                } else {
-                                    viewModel.stopChargeControl()
-                                }
+                        // Status
+                        if viewModel.chargeControlEnabled {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(.green)
+                                    .frame(width: 8, height: 8)
+                                Text("Charge control active")
+                                    .font(.caption)
+                                    .foregroundStyle(.green)
                             }
-                        )) {
-                            HStack {
-                                Text("Enable Charge Control")
-                                    .font(.subheadline)
-                                if viewModel.hardwareInfo?.support == .unsupported {
-                                    Image(systemName: "exclamationmark.triangle.fill")
-                                        .font(.caption)
-                                        .foregroundStyle(.yellow)
-                                        .help("Not supported on this hardware")
-                                }
+                        } else if viewModel.experimentalEnabled {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(.red)
+                                    .frame(width: 8, height: 8)
+                                Text("Helper not connected — install in Settings")
+                                    .font(.caption)
+                                    .foregroundStyle(.red)
                             }
-                        }
-                        .disabled(!viewModel.experimentalEnabled || viewModel.hardwareInfo?.support == .unsupported)
-
-                        if !viewModel.experimentalEnabled {
-                            Text("Enable charge control in Settings to use these controls.")
-                                .font(.caption2)
-                                .foregroundStyle(.orange)
+                        } else {
+                            Text("Enable charge control in Settings to enforce limits.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
 
                         if let state = viewModel.controlState {

@@ -10,11 +10,25 @@ struct SettingsView: View {
         ScrollView {
             VStack(spacing: 0) {
                 Form {
-                    Section("Experimental Features") {
-                        Toggle("Enable charge control", isOn: $viewModel.experimentalEnabled)
-                        Text("Allows writing to SMC keys to control charging. Use at your own risk.")
+                    Section("Charge Control") {
+                        Toggle("Enable charge control", isOn: Binding(
+                            get: { viewModel.experimentalEnabled },
+                            set: { viewModel.setExperimentalEnabled($0) }
+                        ))
+                        Text("Controls charging via SMC keys. Charge control activates immediately when enabled.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+
+                        if viewModel.experimentalEnabled {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(viewModel.chargeControlEnabled ? .green : .red)
+                                    .frame(width: 8, height: 8)
+                                Text(viewModel.chargeControlEnabled ? "Active" : "Not connected — install helper first")
+                                    .font(.caption)
+                                    .foregroundStyle(viewModel.chargeControlEnabled ? .green : .red)
+                            }
+                        }
                     }
 
                     Section("Helper Daemon") {

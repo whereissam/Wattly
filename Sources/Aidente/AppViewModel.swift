@@ -96,6 +96,21 @@ final class AppViewModel: ObservableObject {
         NotificationManager.shared.requestAuthorization()
         resumeCalibrationIfNeeded()
         loadPersistedOverride()
+
+        // Auto-start charge control if experimental was previously enabled
+        if experimentalEnabled {
+            startChargeControl()
+        }
+    }
+
+    /// Called when the user toggles experimental mode on/off.
+    func setExperimentalEnabled(_ enabled: Bool) {
+        experimentalEnabled = enabled
+        if enabled {
+            startChargeControl()
+        } else {
+            stopChargeControl()
+        }
     }
 
     // MARK: - Battery Reading
