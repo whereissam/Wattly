@@ -1,0 +1,182 @@
+import SwiftUI
+import AidenteKit
+
+/// Charge control settings: limit, recommended mode, sailing, override.
+struct ChargeControlView: View {
+    @ObservedObject var viewModel: AppViewModel
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                Form {
+                    Section("Recommended Battery Care") {
+                        Toggle(isOn: Binding(
+                            get: { viewModel.recommendedModeEnabled },
+                            set: { enabled in
+                                if enabled {
+                                    viewModel.enableRecommendedMode()
+                                } else {
+                                    viewModel.disableRecommendedMode()
+                                }
+                            }
+                        )) {
+                            HStack {
+                                Text("Recommended Battery Care")
+                                if viewModel.recommendedModeEnabled {
+                                    Image(systemName: "checkmark.seal.fill")
+                                        .foregroundStyle(.green)
+                                        .font(.caption)
+                                }
+                            }
+                        }
+                        Text("Applies safe defaults: 80% limit, sailing mode, heat protection.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Section("Charge Limit") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("Charge Limit")
+                                    .font(.subheadline.weight(.medium))
+
+                                if viewModel.experimentalEnabled {
+                                    Text("Experimental")
+                                        .font(.system(size: 9, weight: .medium))
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 1)
+                                        .background(.orange.opacity(0.2))
+                                        .foregroundStyle(.orange)
+                                        .clipShape(Capsule())
+                                }
+
+                                Spacer()
+
+                                Text("\(viewModel.chargeLimitPercent)%")
+                                    .font(.subheadline.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            Slider(
+                                value: Binding(
+                                    get: { Double(viewModel.chargeLimitPercent) },
+                                    set: { viewModel.updateChargeLimit(Int($0)) }
+                                ),
+                                in: 20...100,
+                                step: 5
+                            )
+                            .disabled(!viewModel.experimentalEnabled)
+                        }
+
+                        Toggle(isOn: Binding(
+                            get: { viewModel.chargeControlEnabled },
+                            set: { enabled in
+                                if enabled {
+                                    viewModel.startChargeControl()
+                                } else {
+                                    viewModel.stopChargeControl()
+                                }
+                            }
+                        )) {
+                            HStack {
+                                Text("Enable Charge Control")
+                                    .font(.subheadline)
+                                if viewModel.hardwareInfo?.support == .unsupported {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(.yellow)
+                                        .help("Not supported on this hardware")
+                                }
+                            }
+                        }
+                        .disabled(!viewModel.experimentalEnabled || viewModel.hardwareInfo?.support == .unsupported)
+
+                        if !viewModel.experimentalEnabled {
+                            Text("Enable charge control in Settings to use these controls.")
+                                .font(.caption2)
+                                .foregroundStyle(.orange)
+                        }
+
+                        if let state = viewModel.controlState {
+                            Text(state.statusDescription)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+
+                            if state.confidence == .degraded {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                        .font(.caption2)
+                                        .foregroundStyle(.yellow)
+                                    Text("Control confidence degraded")
+                                        .font(.caption2)
+                                        .foregroundStyle(.yellow)
+                                }
+                            }
+                        }
+                    }
+
+                    Section("Sailing Mode") {
+                        Toggle("Enable Sailing Mode", isOn: Binding(
+                            get: { viewModel.sailingModeEnabled },
+                            set: { viewModel.updateSailingMode($0) }
+                        ))
+                        Text("Let the battery float in a range instead of hard-stopping at the limit.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+
+                        if viewModel.sailingModeEnabled {
+                            HStack {
+                                Text("Spread")
+                                Spacer()
+                                Picker("", selection: Binding(
+                                    get: { viewModel.sailingSpread },
+                                    set: { viewModel.updateSailingSpread($0) }
+                                )) {
+                                    ForEach(Array(stride(from: 2, through: 15, by: 1)), id: \.self) { val in
+                                        Text("\(val)%").tag(val)
+                                    }
+                                }
+                                .frame(width: 100)
+                            }
+                            Text("Battery will float between \(max(viewModel.chargeLimitPercent - viewModel.sailingSpread, viewModel.hardFloor))% and \(viewModel.chargeLimitPercent)%.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
+                    Section("Temporary Override") {
+                        if let override = viewModel.chargeOverride {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Charging to 100%")
+                                        .font(.subheadline.weight(.medium))
+                                    Text(override.remainingDescription)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Button("Cancel") {
+                                    viewModel.cancelChargeOverride()
+                                }
+                                .font(.caption)
+                            }
+                        } else {
+                            HStack {
+                                Text("Allow Full Charge For")
+                                Spacer()
+                                Button("2h") { viewModel.startChargeOverride(hours: 2) }
+                                Button("4h") { viewModel.startChargeOverride(hours: 4) }
+                                Button("8h") { viewModel.startChargeOverride(hours: 8) }
+                            }
+                            Text("Temporarily charges to 100%, then reverts to your limit.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .formStyle(.grouped)
+            }
+        }
+        .navigationTitle("Charge Control")
+    }
+}

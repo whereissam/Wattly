@@ -1,0 +1,228 @@
+import SwiftUI
+import AidenteKit
+import UniformTypeIdentifiers
+
+/// Diagnostics view with audit log and SMC key viewer.
+struct DiagnosticsView: View {
+    @ObservedObject var viewModel: AppViewModel
+
+    enum DiagnosticsSection: String, CaseIterable {
+        case auditLog = "Audit Log"
+        case smcKeys = "SMC Keys"
+    }
+
+    @State private var selectedSection: DiagnosticsSection = .auditLog
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("", selection: $selectedSection) {
+                ForEach(DiagnosticsSection.allCases, id: \.self) { section in
+                    Text(section.rawValue).tag(section)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
+            .padding(.bottom, 8)
+
+            switch selectedSection {
+            case .auditLog:
+                auditLogView
+            case .smcKeys:
+                smcKeysView
+            }
+
+            Divider()
+
+            HStack {
+                Button {
+                    refresh()
+                } label: {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                }
+
+                Spacer()
+
+                Button("Export Diagnostics...") {
+                    exportDiagnostics()
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+        }
+        .navigationTitle("Diagnostics")
+        .onAppear { refresh() }
+    }
+
+    private var auditLogView: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    if viewModel.auditLogEntries.isEmpty {
+                        Text("No audit log entries.")
+                            .foregroundStyle(.secondary)
+                            .padding()
+                    } else {
+                        ForEach(Array(viewModel.auditLogEntries.enumerated()), id: \.offset) { index, entry in
+                            Text(entry)
+                                .font(.system(.caption, design: .monospaced))
+                                .textSelection(.enabled)
+                                .id(index)
+                        }
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 4)
+            }
+            .onChange(of: viewModel.auditLogEntries.count) {
+                if let last = viewModel.auditLogEntries.indices.last {
+                    proxy.scrollTo(last, anchor: .bottom)
+                }
+            }
+        }
+    }
+
+    private var smcKeysView: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 4) {
+                if viewModel.smcKeyValues.isEmpty {
+                    Text("No SMC key values available.")
+                        .foregroundStyle(.secondary)
+                        .padding()
+                } else {
+                    ForEach(viewModel.smcKeyValues.keys.sorted(), id: \.self) { key in
+                        HStack(alignment: .top) {
+                            Text(key)
+                                .font(.system(.caption, design: .monospaced))
+                                .fontWeight(.semibold)
+                                .frame(width: 50, alignment: .leading)
+                            Text(viewModel.smcKeyValues[key] ?? "")
+                                .font(.system(.caption, design: .monospaced))
+                                .textSelection(.enabled)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 4)
+        }
+    }
+
+    private func refresh() {
+        guard viewModel.helperInstalled else { return }
+        viewModel.fetchAuditLog()
+        viewModel.fetchSMCKeyValues()
+        viewModel.fetchHelperDiagnostics()
+    }
+
+    private func exportDiagnostics() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "aidente-diagnostics.txt"
+        panel.allowedContentTypes = [.plainText]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        var lines: [String] = []
+
+        lines.append("=== Aidente Diagnostics ===")
+        lines.append("Generated: \(Date())")
+        lines.append("")
+
+        lines.append("--- Hardware ---")
+        if let hw = viewModel.hardwareInfo {
+            lines.append("Model: \(hw.modelIdentifier)")
+            lines.append("Chip: \(hw.chipFamily.rawValue)")
+            lines.append("Support: \(hw.support.rawValue)")
+            let keys = hw.smcKeys
+            var smcKeyNames: [String] = []
+            if let k = keys.chargeLimitKey { smcKeyNames.append("chargeLimit=\(k)") }
+            if let k = keys.inhibitChargingKey { smcKeyNames.append("inhibit=\(k)") }
+            if let k = keys.inhibitChargingFallbackKey { smcKeyNames.append("inhibitFallback=\(k)") }
+            if let k = keys.forceDischargeKey { smcKeyNames.append("forceDischarge=\(k)") }
+            lines.append("Detected SMC Keys: \(smcKeyNames.joined(separator: ", "))")
+        }
+        lines.append("")
+
+        lines.append("--- System ---")
+        lines.append("macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)")
+        lines.append("Thermal State: \(thermalStateDescription(ProcessInfo.processInfo.thermalState))")
+        lines.append("Helper Installed: \(viewModel.helperInstalled)")
+        lines.append("Helper Version: \(viewModel.helperVersion)")
+        lines.append("")
+
+        lines.append("--- Helper Diagnostics ---")
+        if viewModel.helperDiagnostics.isEmpty {
+            lines.append("(unavailable)")
+        } else {
+            for key in viewModel.helperDiagnostics.keys.sorted() {
+                lines.append("\(key): \(viewModel.helperDiagnostics[key] ?? "")")
+            }
+        }
+        lines.append("")
+
+        lines.append("--- Battery ---")
+        if let status = viewModel.batteryStatus {
+            lines.append("Level: \(status.currentPercent)%")
+            lines.append("Health: \(String(format: "%.1f%%", status.healthPercent))")
+            lines.append("Cycles: \(status.cycleCount)")
+            lines.append("Temp: \(String(format: "%.1f\u{00B0}C", status.temperature))")
+            lines.append("Voltage: \(String(format: "%.2fV", status.voltage))")
+            lines.append("Amperage: \(String(format: "%.0f mA", status.amperage))")
+            lines.append("Charging: \(status.isCharging)")
+            lines.append("AC Connected: \(status.isACConnected)")
+        } else {
+            lines.append("(unavailable)")
+        }
+        lines.append("")
+
+        lines.append("--- Charge Control ---")
+        if let state = viewModel.controlState {
+            lines.append("State: \(state.controllerState)")
+            lines.append("Limit: \(state.limitPercent)%")
+            lines.append("Inhibiting: \(state.isInhibiting)")
+            lines.append("Sailing Mode: \(state.sailingModeEnabled)")
+            lines.append("Heat Protection Active: \(state.isHeatProtectionActive)")
+        } else {
+            lines.append("(not active)")
+        }
+        lines.append("")
+
+        lines.append("--- Settings ---")
+        lines.append("Charge Limit: \(viewModel.chargeLimitPercent)%")
+        lines.append("Hard Floor: \(viewModel.hardFloor)%")
+        lines.append("Experimental: \(viewModel.experimentalEnabled)")
+        lines.append("Auto Reset on Quit: \(viewModel.autoResetOnQuit)")
+        lines.append("Sailing Mode: \(viewModel.sailingModeEnabled) (spread: \(viewModel.sailingSpread)%)")
+        lines.append("Heat Protection: \(viewModel.heatProtectionEnabled) (threshold: \(Int(viewModel.heatThresholdCelsius))\u{00B0}C)")
+        lines.append("Notifications: \(viewModel.notificationsEnabled)")
+        lines.append("")
+
+        lines.append("--- SMC Key Values ---")
+        if viewModel.smcKeyValues.isEmpty {
+            lines.append("(none)")
+        } else {
+            for key in viewModel.smcKeyValues.keys.sorted() {
+                lines.append("\(key): \(viewModel.smcKeyValues[key] ?? "")")
+            }
+        }
+        lines.append("")
+
+        lines.append("--- Audit Log (last \(viewModel.auditLogEntries.count) entries) ---")
+        if viewModel.auditLogEntries.isEmpty {
+            lines.append("(empty)")
+        } else {
+            lines.append(contentsOf: viewModel.auditLogEntries)
+        }
+
+        try? lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    private func thermalStateDescription(_ state: ProcessInfo.ThermalState) -> String {
+        switch state {
+        case .nominal: return "Nominal"
+        case .fair: return "Fair"
+        case .serious: return "Serious"
+        case .critical: return "Critical"
+        @unknown default: return "Unknown"
+        }
+    }
+}

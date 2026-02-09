@@ -1,0 +1,213 @@
+import SwiftUI
+import ServiceManagement
+import AidenteKit
+
+/// App settings: experimental, helper, startup, menu bar, notifications, about.
+struct SettingsView: View {
+    @ObservedObject var viewModel: AppViewModel
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                Form {
+                    Section("Experimental Features") {
+                        Toggle("Enable charge control", isOn: $viewModel.experimentalEnabled)
+                        Text("Allows writing to SMC keys to control charging. Use at your own risk.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Section("Helper Daemon") {
+                        HStack {
+                            Text("Status")
+                            Spacer()
+                            Text(viewModel.helperInstalled ? "Installed" : "Not Installed")
+                                .foregroundStyle(viewModel.helperInstalled ? .green : .secondary)
+                        }
+
+                        if viewModel.helperInstalled {
+                            if !viewModel.helperVersion.isEmpty {
+                                HStack {
+                                    Text("Version")
+                                    Spacer()
+                                    Text(viewModel.helperVersion)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            Button("Uninstall Helper & Reset") {
+                                viewModel.uninstallHelper()
+                            }
+                        } else {
+                            Button("Install Helper") {
+                                viewModel.installHelper()
+                            }
+
+                            if let error = viewModel.helperInstallError {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .foregroundStyle(.red)
+                                            .font(.caption)
+                                        Text("Install failed")
+                                            .font(.caption.weight(.medium))
+                                            .foregroundStyle(.red)
+                                    }
+                                    Text(error)
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                        .textSelection(.enabled)
+                                    if Bundle.main.bundleIdentifier == nil {
+                                        Text("Tip: The helper requires a proper .app bundle. Run ./scripts/build.sh and launch from .build/bundle/Aidente.app")
+                                            .font(.caption2)
+                                            .foregroundStyle(.orange)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Section("Startup") {
+                        Toggle("Launch at Login", isOn: Binding(
+                            get: { SMAppService.mainApp.status == .enabled },
+                            set: { enabled in
+                                if enabled {
+                                    try? SMAppService.mainApp.register()
+                                } else {
+                                    try? SMAppService.mainApp.unregister()
+                                }
+                            }
+                        ))
+                    }
+
+                    Section("Menu Bar") {
+                        Toggle("Show battery percentage", isOn: $viewModel.showPercentInMenuBar)
+                        Toggle("Show power (watts)", isOn: $viewModel.showWattsInMenuBar)
+
+                        HStack {
+                            Text("Update Interval")
+                            Spacer()
+                            Picker("", selection: $viewModel.menuBarUpdateInterval) {
+                                Text("1s").tag(1.0)
+                                Text("5s").tag(5.0)
+                                Text("15s").tag(15.0)
+                                Text("30s").tag(30.0)
+                            }
+                            .frame(width: 100)
+                        }
+                    }
+
+                    Section("Notifications") {
+                        Toggle("Enable notifications", isOn: $viewModel.notificationsEnabled)
+                        Text("Get notified when charge limits are reached, heat protection activates, and calibration progresses.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+
+                        Toggle("Smart battery alerts", isOn: $viewModel.smartAlertsEnabled)
+                        Text("Occasional alerts for high cycle count, low health, or elevated temperature.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Section("About") {
+                        HStack {
+                            Spacer()
+                            VStack(spacing: 8) {
+                                Image(systemName: "battery.100percent.circle.fill")
+                                    .font(.system(size: 36))
+                                    .foregroundStyle(.green)
+                                Text("Aidente")
+                                    .font(.headline)
+                                Text("Battery charge limiter for macOS")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                        }
+
+                        if let hw = viewModel.hardwareInfo {
+                            HStack {
+                                Text("Hardware")
+                                Spacer()
+                                Text("\(hw.modelIdentifier) (\(hw.chipFamily.rawValue))")
+                                    .foregroundStyle(.secondary)
+                            }
+                            HStack {
+                                Text("Support")
+                                Spacer()
+                                Text(hw.support.rawValue)
+                                    .foregroundStyle(hw.support == .full ? .green : .orange)
+                            }
+                        }
+                    }
+                }
+                .formStyle(.grouped)
+            }
+        }
+        .navigationTitle("Settings")
+        .onAppear { viewModel.checkHelperStatus() }
+        .sheet(isPresented: $viewModel.showHelperInstallSheet) {
+            HelperInstallSheet(viewModel: viewModel)
+        }
+    }
+}
+
+// MARK: - Helper Install Pre-flight Sheet
+
+private struct HelperInstallSheet: View {
+    @ObservedObject var viewModel: AppViewModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "gearshape.2.fill")
+                .font(.system(size: 36))
+                .foregroundStyle(.secondary)
+
+            Text("Install Background Helper")
+                .font(.headline)
+
+            VStack(alignment: .leading, spacing: 10) {
+                Label {
+                    Text("Aidente needs a background helper to communicate with battery hardware.")
+                } icon: {
+                    Image(systemName: "bolt.batteryblock.fill")
+                        .foregroundStyle(.orange)
+                }
+
+                Label {
+                    Text("macOS will show a \"Background Items Added\" notification \u{2014} this is expected.")
+                } icon: {
+                    Image(systemName: "bell.badge.fill")
+                        .foregroundStyle(.blue)
+                }
+
+                Label {
+                    Text("You can remove it at any time from Settings \u{2192} Uninstall Helper.")
+                } icon: {
+                    Image(systemName: "trash.fill")
+                        .foregroundStyle(.red)
+                }
+            }
+            .font(.subheadline)
+
+            Divider()
+
+            HStack {
+                Button("Cancel") {
+                    dismiss()
+                }
+                .keyboardShortcut(.cancelAction)
+
+                Spacer()
+
+                Button("Install Helper") {
+                    viewModel.confirmInstallHelper()
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(24)
+        .frame(width: 400)
+    }
+}
