@@ -4,7 +4,7 @@ import AidenteKit
 /// Main popover shown when clicking the menu bar icon.
 struct MenuBarPopover: View {
     @ObservedObject var viewModel: AppViewModel
-    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
     @State private var showStats = false
 
     var body: some View {
@@ -241,13 +241,7 @@ struct MenuBarPopover: View {
             Spacer()
 
             Button {
-                openWindow(id: "settings")
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    NSApp.activate(ignoringOtherApps: true)
-                    for window in NSApp.windows where window.title == "Aidente Settings" {
-                        window.makeKeyAndOrderFront(nil)
-                    }
-                }
+                openSettings()
             } label: {
                 Image(systemName: "gear")
                     .font(.caption)
