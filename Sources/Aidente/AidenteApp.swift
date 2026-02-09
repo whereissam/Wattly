@@ -26,17 +26,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct AidenteApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var viewModel = AppViewModel()
+    @AppStorage("uiTextSize") private var uiTextSize: Int = 1
+
+    private var dynamicTypeSize: DynamicTypeSize {
+        switch uiTextSize {
+        case 0: return .small
+        case 2: return .xLarge
+        case 3: return .xxLarge
+        default: return .medium
+        }
+    }
 
     var body: some Scene {
         Window("Aidente", id: "main") {
             MainWindowView(viewModel: viewModel)
                 .frame(minWidth: 700, minHeight: 450)
+                .dynamicTypeSize(dynamicTypeSize)
         }
         .defaultSize(width: 900, height: 600)
 
         MenuBarExtra {
             CompactPopover(viewModel: viewModel)
-                .frame(width: 280)
+                .frame(width: 320)
+                .dynamicTypeSize(dynamicTypeSize)
         } label: {
             MenuBarIcon(viewModel: viewModel)
         }

@@ -63,6 +63,9 @@ final class AppViewModel: ObservableObject {
     // Smart alerts
     @AppStorage("smartAlertsEnabled") var smartAlertsEnabled: Bool = false
 
+    // UI text size (0=small, 1=default, 2=large, 3=extra large)
+    @AppStorage("uiTextSize") var uiTextSize: Int = 1
+
     // MARK: - Computed
 
     /// Current power in watts (voltage × |amperage| / 1000).

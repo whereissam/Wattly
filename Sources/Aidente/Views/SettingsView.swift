@@ -18,52 +18,7 @@ struct SettingsView: View {
                     }
 
                     Section("Helper Daemon") {
-                        HStack {
-                            Text("Status")
-                            Spacer()
-                            Text(viewModel.helperInstalled ? "Installed" : "Not Installed")
-                                .foregroundStyle(viewModel.helperInstalled ? .green : .secondary)
-                        }
-
-                        if viewModel.helperInstalled {
-                            if !viewModel.helperVersion.isEmpty {
-                                HStack {
-                                    Text("Version")
-                                    Spacer()
-                                    Text(viewModel.helperVersion)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            Button("Uninstall Helper & Reset") {
-                                viewModel.uninstallHelper()
-                            }
-                        } else {
-                            Button("Install Helper") {
-                                viewModel.installHelper()
-                            }
-
-                            if let error = viewModel.helperInstallError {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "xmark.circle.fill")
-                                            .foregroundStyle(.red)
-                                            .font(.caption)
-                                        Text("Install failed")
-                                            .font(.caption.weight(.medium))
-                                            .foregroundStyle(.red)
-                                    }
-                                    Text(error)
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
-                                        .textSelection(.enabled)
-                                    if Bundle.main.bundleIdentifier == nil {
-                                        Text("Tip: The helper requires a proper .app bundle. Run ./scripts/build.sh and launch from .build/bundle/Aidente.app")
-                                            .font(.caption2)
-                                            .foregroundStyle(.orange)
-                                    }
-                                }
-                            }
-                        }
+                        helperDaemonSection
                     }
 
                     Section("Startup") {
@@ -77,6 +32,23 @@ struct SettingsView: View {
                                 }
                             }
                         ))
+                    }
+
+                    Section("Appearance") {
+                        HStack {
+                            Text("Text Size")
+                            Spacer()
+                            Picker("", selection: $viewModel.uiTextSize) {
+                                Text("Small").tag(0)
+                                Text("Default").tag(1)
+                                Text("Large").tag(2)
+                                Text("Extra Large").tag(3)
+                            }
+                            .frame(width: 140)
+                        }
+                        Text("Adjusts text size throughout the app.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
 
                     Section("Menu Bar") {
@@ -148,6 +120,101 @@ struct SettingsView: View {
         .sheet(isPresented: $viewModel.showHelperInstallSheet) {
             HelperInstallSheet(viewModel: viewModel)
         }
+    }
+
+    // MARK: - Helper Daemon Section
+
+    @ViewBuilder
+    private var helperDaemonSection: some View {
+        HStack {
+            Text("Status")
+            Spacer()
+            Text(viewModel.helperInstalled ? "Installed" : "Not Installed")
+                .foregroundStyle(viewModel.helperInstalled ? .green : .secondary)
+        }
+
+        // Show warning when running outside .app bundle
+        if !isRunningFromAppBundle {
+            HStack(spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .font(.subheadline)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Not running from app bundle")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.orange)
+                    Text("The helper daemon requires a signed .app bundle. Build first, then launch from the bundle.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Run in Terminal:")
+                    .font(.caption.weight(.medium))
+
+                HStack {
+                    Text("./scripts/build.sh && open .build/bundle/Aidente.app")
+                        .font(.system(.caption2, design: .monospaced))
+                        .textSelection(.enabled)
+                        .padding(8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+
+                    Button {
+                        let cmd = "./scripts/build.sh && open .build/bundle/Aidente.app"
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(cmd, forType: .string)
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                            .font(.caption)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .help("Copy command")
+                }
+            }
+        }
+
+        if viewModel.helperInstalled {
+            if !viewModel.helperVersion.isEmpty {
+                HStack {
+                    Text("Version")
+                    Spacer()
+                    Text(viewModel.helperVersion)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Button("Uninstall Helper & Reset") {
+                viewModel.uninstallHelper()
+            }
+        } else {
+            Button("Install Helper") {
+                viewModel.installHelper()
+            }
+            .disabled(!isRunningFromAppBundle)
+
+            if let error = viewModel.helperInstallError {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.red)
+                            .font(.caption)
+                        Text("Install failed")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.red)
+                    }
+                    Text(error)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
+            }
+        }
+    }
+
+    private var isRunningFromAppBundle: Bool {
+        Bundle.main.bundleIdentifier != nil
     }
 }
 

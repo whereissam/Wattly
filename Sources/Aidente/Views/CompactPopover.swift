@@ -1,108 +1,358 @@
 import SwiftUI
 import AidenteKit
 
-/// Compact menu bar popover with battery status, limit slider, and quick actions.
+/// Menu bar popover with full battery status, controls, and quick actions.
 struct CompactPopover: View {
     @ObservedObject var viewModel: AppViewModel
     @Environment(\.openWindow) private var openWindow
+    @State private var showStats = false
 
     var body: some View {
-        VStack(spacing: 10) {
-            // Battery status header
-            HStack {
-                Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
-                    .font(.system(size: 24, weight: .medium, design: .rounded))
-                    .monospacedDigit()
-
-                Spacer()
-
-                Text(viewModel.batteryStatus.map {
-                    String(format: "%.0f%% health", $0.healthPercent)
-                } ?? "-- health")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
+        VStack(spacing: 0) {
             // Heat protection banner
             if viewModel.controlState?.isHeatProtectionActive == true {
-                HStack(spacing: 4) {
-                    Image(systemName: "thermometer.sun.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.red)
-                    Text("Heat protection active")
-                        .font(.caption2)
-                        .foregroundStyle(.red)
-                    Spacer()
-                }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 8)
-                .background(.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+                heatProtectionBanner
             }
 
-            // Calibration banner
+            // Calibration progress indicator
             if viewModel.isCalibrating, let calState = viewModel.calibrationState {
-                HStack(spacing: 4) {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
-                    Text(calState.phaseDescription)
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
-                    Spacer()
-                }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 8)
-                .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+                calibrationBanner(calState)
             }
 
-            // Charge limit slider
-            if viewModel.experimentalEnabled {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text("Limit")
-                            .font(.caption.weight(.medium))
-                        Spacer()
-                        Text("\(viewModel.chargeLimitPercent)%")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
+            // Header: battery percentage + health ring
+            headerSection
 
-                    Slider(
-                        value: Binding(
-                            get: { Double(viewModel.chargeLimitPercent) },
-                            set: { viewModel.updateChargeLimit(Int($0)) }
-                        ),
-                        in: 20...100,
-                        step: 5
-                    )
-                }
+            Divider()
+
+            if showStats {
+                statsSection
+            } else {
+                controlSection
             }
 
             Divider()
 
-            // Action buttons
-            HStack {
-                Button {
-                    openWindow(id: "main")
-                    NSApp.activate(ignoringOtherApps: true)
-                } label: {
-                    Text("Open Aidente")
-                        .font(.caption)
-                }
-                .buttonStyle(.plain)
+            footerSection
+        }
+        .padding(.vertical, 8)
+    }
 
-                Spacer()
+    // MARK: - Heat Protection Banner
 
-                Button {
-                    viewModel.onQuit()
-                    NSApp.terminate(nil)
-                } label: {
-                    Text("Quit")
+    private var heatProtectionBanner: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "thermometer.sun.fill")
+                .foregroundStyle(.red)
+            Text("Heat protection active — charging paused")
+                .font(.caption)
+                .foregroundStyle(.red)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.red.opacity(0.1))
+    }
+
+    // MARK: - Calibration Banner
+
+    private func calibrationBanner(_ state: CalibrationController.CalibrationState) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .foregroundStyle(.orange)
+                Text(state.phaseDescription)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.orange)
+            }
+            ProgressView(value: state.progress)
+                .tint(.orange)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.orange.opacity(0.1))
+    }
+
+    // MARK: - Header
+
+    private var headerSection: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
+                    .font(.system(size: 36, weight: .medium, design: .rounded))
+                    .monospacedDigit()
+
+                HStack(spacing: 4) {
+                    Image(systemName: viewModel.batteryStatus?.isACConnected == true
+                          ? "powerplug.fill" : "battery.100percent")
                         .font(.caption)
+                        .foregroundStyle(.secondary)
+
+                    Text(viewModel.batteryStatus?.powerSourceDescription ?? "Unknown")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+
+                    if viewModel.batteryStatus?.isCharging == true {
+                        Text("Charging")
+                            .font(.caption)
+                            .foregroundStyle(.green)
+                    }
                 }
-                .buttonStyle(.plain)
+            }
+
+            Spacer()
+
+            // Health ring
+            if let status = viewModel.batteryStatus {
+                VStack(spacing: 2) {
+                    ZStack {
+                        Circle()
+                            .stroke(.quaternary, lineWidth: 4)
+                        Circle()
+                            .trim(from: 0, to: status.healthPercent / 100.0)
+                            .stroke(healthColor(status.healthPercent), lineWidth: 4)
+                            .rotationEffect(.degrees(-90))
+                        Text("\(Int(status.healthPercent))%")
+                            .font(.system(size: 11, weight: .medium))
+                    }
+                    .frame(width: 44, height: 44)
+
+                    if let delta = BatteryHistory.shared.healthDelta(days: 30) {
+                        Text(String(format: "%+.1f%%/30d", delta))
+                            .font(.system(size: 9))
+                            .foregroundStyle(delta < 0 ? .red : .green)
+                    }
+                }
             }
         }
-        .padding(14)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    // MARK: - Controls
+
+    private var controlSection: some View {
+        VStack(spacing: 12) {
+            // Charge limit slider
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Charge Limit")
+                        .font(.subheadline.weight(.medium))
+
+                    if viewModel.experimentalEnabled {
+                        Text("Experimental")
+                            .font(.system(size: 9, weight: .medium))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(.orange.opacity(0.2))
+                            .foregroundStyle(.orange)
+                            .clipShape(Capsule())
+                    }
+
+                    Spacer()
+
+                    Text("\(viewModel.chargeLimitPercent)%")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+
+                Slider(
+                    value: Binding(
+                        get: { Double(viewModel.chargeLimitPercent) },
+                        set: { viewModel.updateChargeLimit(Int($0)) }
+                    ),
+                    in: 20...100,
+                    step: 5
+                )
+                .disabled(!viewModel.experimentalEnabled)
+            }
+
+            // Charge control toggle
+            Toggle(isOn: Binding(
+                get: { viewModel.chargeControlEnabled },
+                set: { enabled in
+                    if enabled {
+                        viewModel.startChargeControl()
+                    } else {
+                        viewModel.stopChargeControl()
+                    }
+                }
+            )) {
+                HStack {
+                    Text("Pause Charging")
+                        .font(.subheadline)
+                    if viewModel.hardwareInfo?.support == .unsupported {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.yellow)
+                            .help("Not supported on this hardware")
+                    }
+                }
+            }
+            .disabled(!viewModel.experimentalEnabled || viewModel.hardwareInfo?.support == .unsupported)
+
+            // Hint when controls are disabled
+            if !viewModel.experimentalEnabled {
+                Text("Enable charge control in Settings to use these controls.")
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            // Status
+            if let state = viewModel.controlState {
+                Text(state.statusDescription)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                if state.confidence == .degraded {
+                    HStack(spacing: 4) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.yellow)
+                        Text("Control confidence degraded")
+                            .font(.caption2)
+                            .foregroundStyle(.yellow)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    // MARK: - Stats
+
+    private var statsSection: some View {
+        VStack(spacing: 8) {
+            // Health
+            statRow(icon: "heart.fill", label: "Health",
+                    value: viewModel.batteryStatus.map { String(format: "%.1f%%", $0.healthPercent) } ?? "\u{2014}",
+                    detail: viewModel.batteryStatus.map { "\($0.maxCapacity) / \($0.designCapacity) mAh" })
+
+            // Cycles
+            statRow(icon: "arrow.triangle.2.circlepath", label: "Cycle Count",
+                    value: viewModel.batteryStatus.map { "\($0.cycleCount)" } ?? "\u{2014}",
+                    detail: "of ~1000 recommended")
+
+            // Temperature
+            if let temp = viewModel.batteryStatus?.temperature, temp > 0 {
+                statRow(icon: "thermometer.medium", label: "Temperature",
+                        value: String(format: "%.1f\u{00B0}C", temp),
+                        color: temperatureColor(temp))
+            }
+
+            // Power
+            if let status = viewModel.batteryStatus {
+                let watts = status.voltage * abs(status.amperage) / 1000.0
+                statRow(icon: "bolt.circle", label: "Power",
+                        value: String(format: "%.1f W", watts),
+                        detail: String(format: "%.2fV / %.0f mA", status.voltage, status.amperage))
+            }
+
+            // Time estimates
+            if let ttf = viewModel.batteryStatus?.timeToFull, ttf > 0 {
+                statRow(icon: "clock.fill", label: "Time to Full", value: formatMinutes(ttf))
+            }
+            if let tte = viewModel.batteryStatus?.timeToEmpty, tte > 0 {
+                statRow(icon: "clock", label: "Remaining", value: formatMinutes(tte))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    private func statRow(icon: String, label: String, value: String,
+                         detail: String? = nil, color: Color? = nil) -> some View {
+        HStack {
+            Image(systemName: icon)
+                .font(.caption)
+                .foregroundStyle(color ?? .secondary)
+                .frame(width: 16)
+            Text(label)
+                .font(.subheadline)
+            Spacer()
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(value)
+                    .font(.subheadline.monospacedDigit().weight(.medium))
+                    .foregroundStyle(color ?? .primary)
+                if let detail {
+                    Text(detail)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.tertiary)
+                }
+            }
+        }
+    }
+
+    // MARK: - Footer
+
+    private var footerSection: some View {
+        HStack {
+            Button {
+                showStats.toggle()
+            } label: {
+                Image(systemName: showStats ? "chevron.left" : "chart.bar.fill")
+                    .font(.caption)
+                Text(showStats ? "Back" : "Stats")
+                    .font(.caption)
+            }
+            .buttonStyle(.plain)
+
+            Spacer()
+
+            Button {
+                openWindow(id: "main")
+                NSApp.activate(ignoringOtherApps: true)
+            } label: {
+                Image(systemName: "macwindow")
+                    .font(.caption)
+                Text("Open Aidente")
+                    .font(.caption)
+            }
+            .buttonStyle(.plain)
+
+            Spacer()
+
+            Button {
+                viewModel.onQuit()
+                NSApp.terminate(nil)
+            } label: {
+                Image(systemName: "power")
+                    .font(.caption)
+                Text("Quit")
+                    .font(.caption)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+    }
+
+    // MARK: - Helpers
+
+    private func healthColor(_ percent: Double) -> Color {
+        switch percent {
+        case ..<70: return .red
+        case ..<85: return .yellow
+        default: return .green
+        }
+    }
+
+    private func temperatureColor(_ temp: Double) -> Color {
+        switch temp {
+        case ..<35: return .green
+        case ..<40: return .yellow
+        default: return .red
+        }
+    }
+
+    private func formatMinutes(_ minutes: Int) -> String {
+        let h = minutes / 60
+        let m = minutes % 60
+        if h > 0 { return "\(h)h \(m)m" }
+        return "\(m) min"
     }
 }
