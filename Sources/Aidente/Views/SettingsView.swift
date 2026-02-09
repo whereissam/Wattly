@@ -221,6 +221,31 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+
+            if viewModel.helperVersionMismatch {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.yellow)
+                        .font(.subheadline)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Helper update available")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.yellow)
+                        Text("Reinstall to enable new features.")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                Button("Reinstall Helper") {
+                    viewModel.uninstallHelper()
+                    // Brief delay before reinstalling
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                        viewModel.installHelper()
+                    }
+                }
+            }
+
             Button("Uninstall Helper & Reset") {
                 viewModel.uninstallHelper()
             }

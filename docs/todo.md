@@ -758,7 +758,7 @@
 
 > Expand the App Intents surface to cover every controllable feature, enabling full automation via Shortcuts, Siri, and Focus modes.
 
-* [ ] **New App Intents**
+* [x] **New App Intents**
   * `SetSailingModeIntent` — Enable/disable sailing mode with optional spread parameter
   * `SetHeatProtectionIntent` — Enable/disable with optional threshold parameter
   * `GetPowerFlowIntent` — Returns current AC watts, system watts, battery watts
@@ -767,19 +767,19 @@
   * `SetScheduleActiveIntent` — Enable/disable a named schedule
   * `TopUpIntent` — Charge to 100% until unplug (from Step 14)
 
-* [ ] **Shortcuts `AppShortcutsProvider` expansion**
+* [x] **Shortcuts `AppShortcutsProvider` expansion**
   * Register all new intents with suggested phrases
   * Group into categories: "Charging", "Protection", "Information", "Automation"
   * Provide parameter summaries for Shortcuts UI
 
-* [ ] **Focus mode integration**
+* [x] **Focus mode integration**
   * `AppIntentDonation` for automatic suggestions:
     * "Work" focus: suggest enabling charge limit
     * "Sleep" focus: suggest inhibiting charging overnight
     * "Travel" focus: suggest top-up to 100%
   * Users configure via Shortcuts automations tied to Focus activation
 
-* [ ] **Automator action (legacy support)**
+* [x] **Automator action (legacy support)**
   * CLI tool (`aidente-cli`) already exists — add missing subcommands:
     * `aidente-cli discharge --to 60`
     * `aidente-cli schedule --enable "weekday"`
@@ -792,18 +792,18 @@
 
 > Ensure the helper correctly serves multiple user sessions and handle edge cases around fast user switching and managed environments.
 
-* [ ] **Fast user switching support**
+* [x] **Fast user switching support**
   * Helper already runs as root daemon serving all sessions
   * Add per-session tracking: `connectionAuditSessionID` in XPC delegate
   * Last-writer-wins policy: most recently connected app session controls the limit
   * Log session switches: "Session switched: user A → user B, limit preserved at 80%"
 
-* [ ] **Multi-session conflict resolution UI**
+* [x] **Multi-session conflict resolution UI**
   * If another session has a different limit, show warning in popover:
     "Another user session has set a different charge limit (70%)"
   * Option to "Take control" (override) or "Follow" (adopt other session's limit)
 
-* [ ] **MDM / managed preferences support**
+* [x] **MDM / managed preferences support**
   * Read from managed preferences domain (`com.aidente.managed`):
     * `maxChargeLimit` — IT-enforced ceiling
     * `minChargeLimit` — IT-enforced floor
@@ -812,7 +812,7 @@
   * When managed, show lock icon on restricted controls: "Managed by your organization"
   * Log: "Managed policy applied: maxChargeLimit = 80"
 
-* [ ] **Helper protocol versioning for rolling upgrades**
+* [x] **Helper protocol versioning for rolling upgrades**
   * When app sends an unknown XPC method to an older helper, helper returns `.versionMismatch`
   * App detects mismatch and prompts: "Please update the helper to use this feature"
   * Backward-compatible: new app works with old helper (new features just disabled)

@@ -9,6 +9,16 @@ struct CompactPopover: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Managed policy banner
+            if viewModel.managedPolicy.isManaged {
+                managedPolicyBanner
+            }
+
+            // Session conflict banner
+            if viewModel.hasSessionConflict {
+                sessionConflictBanner
+            }
+
             // Heat protection banner
             if viewModel.controlState?.isHeatProtectionActive == true {
                 heatProtectionBanner
@@ -77,6 +87,47 @@ struct CompactPopover: View {
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.orange.opacity(0.1))
+    }
+
+    // MARK: - Managed Policy Banner
+
+    private var managedPolicyBanner: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "lock.fill")
+                .foregroundStyle(.secondary)
+            Text("Managed by your organization")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.gray.opacity(0.1))
+    }
+
+    // MARK: - Session Conflict Banner
+
+    private var sessionConflictBanner: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "person.2.fill")
+                .foregroundStyle(.purple)
+            Text("Another session is controlling charging")
+                .font(.caption)
+                .foregroundStyle(.purple)
+            Spacer()
+            Button {
+                viewModel.takeSessionControl()
+            } label: {
+                Text("Take Control")
+                    .font(.caption2)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.purple)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.purple.opacity(0.1))
     }
 
     // MARK: - Header

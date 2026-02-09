@@ -38,6 +38,15 @@ final class AppViewModel: ObservableObject {
     @Published var activeSchedule: ScheduleEntry?
     @Published var scheduleEntries: [ScheduleEntry] = []
 
+    // Multi-session conflict
+    @Published var sessionConflictInfo: [String: String]?
+
+    // Managed policy (MDM)
+    @Published var managedPolicy = ManagedPolicy.load()
+
+    // Helper version mismatch
+    @Published var helperVersionMismatch: Bool = false
+
     // MARK: - User Settings
 
     @AppStorage("chargeLimitPercent") var chargeLimitPercent: Int = 80
@@ -116,6 +125,20 @@ final class AppViewModel: ObservableObject {
             && controlState?.isDischarging != true
     }
 
+    /// Whether another session is actively controlling charging.
+    var hasSessionConflict: Bool {
+        guard let info = sessionConflictInfo,
+              let pidStr = info["activePID"],
+              let activePID = Int(pidStr) else { return false }
+        return activePID != ProcessInfo.processInfo.processIdentifier
+    }
+
+    /// Whether calibration is disabled by managed policy.
+    var isCalibrationDisabledByPolicy: Bool { managedPolicy.disableCalibration }
+
+    /// Whether discharge is disabled by managed policy.
+    var isDischargeDisabledByPolicy: Bool { managedPolicy.disableDischarge }
+
     // MARK: - Internal
 
     private let reader = BatteryReader()
@@ -130,6 +153,7 @@ final class AppViewModel: ObservableObject {
     init() {
         Self.shared = self
         hardwareInfo = detector.detect()
+        managedPolicy = ManagedPolicy.load()
         refreshBattery()
         startMonitoring()
         NotificationManager.shared.requestAuthorization()
@@ -234,8 +258,9 @@ final class AppViewModel: ObservableObject {
     }
 
     func updateChargeLimit(_ percent: Int) {
-        chargeLimitPercent = percent
-        controller?.limitPercent = percent
+        let clamped = managedPolicy.clampPercent(percent)
+        chargeLimitPercent = clamped
+        controller?.limitPercent = clamped
     }
 
     func updateHardFloor(_ floor: Int) {
@@ -522,7 +547,9 @@ final class AppViewModel: ObservableObject {
                 if let version = try? await helperClient.getVersion() {
                     isConnected = true
                     helperVersion = "v\(version.version) (\(version.build))"
+                    helperVersionMismatch = version.version < kAidenteHelperProtocolVersion
                     startChargeControl()
+                    await refreshSessionInfo()
                     return
                 }
             }
@@ -554,8 +581,10 @@ final class AppViewModel: ObservableObject {
                 if let version = try? await helperClient.getVersion() {
                     await MainActor.run {
                         helperVersion = "v\(version.version) (\(version.build))"
+                        helperVersionMismatch = version.version < kAidenteHelperProtocolVersion
                     }
                 }
+                await refreshSessionInfo()
             }
         }
     }
@@ -615,6 +644,24 @@ final class AppViewModel: ObservableObject {
             await MainActor.run {
                 refreshBattery()
             }
+        }
+    }
+
+    // MARK: - Session Conflict
+
+    func refreshSessionInfo() async {
+        if let info = try? await helperClient.getSessionInfo() {
+            await MainActor.run {
+                sessionConflictInfo = info
+            }
+        }
+    }
+
+    func takeSessionControl() {
+        // Re-send current charge limit to assert control
+        controller?.limitPercent = chargeLimitPercent
+        Task {
+            await refreshSessionInfo()
         }
     }
 

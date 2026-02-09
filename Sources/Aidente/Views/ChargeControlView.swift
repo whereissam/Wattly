@@ -66,6 +66,28 @@ struct ChargeControlView: View {
                                 step: 5
                             )
                             .disabled(!viewModel.experimentalEnabled)
+
+                            if viewModel.managedPolicy.isManaged {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "lock.fill")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                    if let min = viewModel.managedPolicy.minChargeLimit,
+                                       let max = viewModel.managedPolicy.maxChargeLimit {
+                                        Text("Limit restricted by policy (\(min)%–\(max)%)")
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                    } else if let max = viewModel.managedPolicy.maxChargeLimit {
+                                        Text("Limit restricted by policy (max \(max)%)")
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                    } else if let min = viewModel.managedPolicy.minChargeLimit {
+                                        Text("Limit restricted by policy (min \(min)%)")
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
                         }
 
                         // Status
@@ -145,9 +167,21 @@ struct ChargeControlView: View {
                             get: { viewModel.dischargeEnabled },
                             set: { viewModel.updateDischargeEnabled($0) }
                         ))
+                        .disabled(viewModel.isDischargeDisabledByPolicy)
                         Text("Actively drain the battery to the charge limit while plugged in using force discharge.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+
+                        if viewModel.isDischargeDisabledByPolicy {
+                            HStack(spacing: 4) {
+                                Image(systemName: "lock.fill")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                Text("Disabled by your organization")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
 
                         if viewModel.controlState?.isDischarging == true {
                             HStack(spacing: 6) {

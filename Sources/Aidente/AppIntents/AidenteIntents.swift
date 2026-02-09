@@ -410,7 +410,8 @@ struct AidenteShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: ToggleChargingIntent(),
             phrases: [
-                "Toggle charge control in \(.applicationName)"
+                "Toggle charge control in \(.applicationName)",
+                "Pause charging with \(.applicationName)"
             ],
             shortTitle: "Toggle Charge Control",
             systemImageName: "bolt.fill"
@@ -420,7 +421,8 @@ struct AidenteShortcuts: AppShortcutsProvider {
             intent: TopUpIntent(),
             phrases: [
                 "Top up battery with \(.applicationName)",
-                "Charge to full until I unplug with \(.applicationName)"
+                "Charge to full until I unplug with \(.applicationName)",
+                "Prepare for travel with \(.applicationName)"
             ],
             shortTitle: "Top Up Battery",
             systemImageName: "bolt.fill"
@@ -439,7 +441,8 @@ struct AidenteShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: SetSailingModeIntent(),
             phrases: [
-                "Set sailing mode in \(.applicationName)"
+                "Set sailing mode in \(.applicationName)",
+                "Set \(.applicationName) sailing mode"
             ],
             shortTitle: "Sailing Mode",
             systemImageName: "wind"
@@ -490,6 +493,15 @@ struct AidenteShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Set Charge Schedule",
             systemImageName: "calendar.badge.clock"
+        )
+
+        AppShortcut(
+            intent: SetScheduleActiveIntent(),
+            phrases: [
+                "Enable schedule in \(.applicationName)"
+            ],
+            shortTitle: "Set Schedule Active",
+            systemImageName: "calendar.badge.checkmark"
         )
     }
 }

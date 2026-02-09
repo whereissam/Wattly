@@ -81,9 +81,18 @@ struct CalibrationView: View {
                 Button("Start Calibration") {
                     viewModel.startCalibration()
                 }
-                .disabled(!viewModel.canStartCalibration)
+                .disabled(!viewModel.canStartCalibration || viewModel.isCalibrationDisabledByPolicy)
 
-                if !viewModel.helperInstalled {
+                if viewModel.isCalibrationDisabledByPolicy {
+                    HStack(spacing: 4) {
+                        Image(systemName: "lock.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Text("Calibration disabled by your organization")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                } else if !viewModel.helperInstalled {
                     Text("Install the helper daemon first (below).")
                         .font(.caption2)
                         .foregroundStyle(.orange)
