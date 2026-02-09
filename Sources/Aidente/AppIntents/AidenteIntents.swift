@@ -109,7 +109,7 @@ struct TopUpIntent: AppIntent {
             let m = ttf % 60
             text += h > 0 ? " Estimated \(h)h \(m)m to full." : " Estimated \(m)m to full."
         }
-        text += " Will revert to \(vm.chargeLimitPercent)% when you unplug."
+        text += " Will revert to \(vm.chargeOverride?.previousLimit ?? vm.chargeLimitPercent)% when you unplug."
 
         return .result(dialog: IntentDialog(stringLiteral: text))
     }

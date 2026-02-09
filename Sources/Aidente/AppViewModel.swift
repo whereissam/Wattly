@@ -299,6 +299,8 @@ final class AppViewModel: ObservableObject {
     }
 
     func startTopUp() {
+        topUpRevertTask?.cancel()
+        topUpRevertTask = nil
         let override = ChargeOverride(untilUnplug: chargeLimitPercent)
         override.save()
         chargeOverride = override
