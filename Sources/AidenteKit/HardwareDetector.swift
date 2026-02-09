@@ -1,0 +1,157 @@
+import Foundation
+
+/// Chip family classification
+public enum ChipFamily: String, Sendable, Codable {
+    case intel = "Intel"
+    case m1 = "Apple M1"
+    case m2 = "Apple M2"
+    case m3 = "Apple M3"
+    case m4 = "Apple M4"
+    case unknown = "Unknown"
+}
+
+/// Level of hardware support for charge control
+public enum HardwareSupport: String, Sendable, Codable {
+    /// Full support: can read battery stats and write SMC keys
+    case full = "Full"
+    /// Partial support: can read stats, write support is experimental
+    case partial = "Partial"
+    /// Read-only: can read battery stats but cannot control charging
+    case readOnly = "Read-Only"
+    /// Unsupported: unknown hardware
+    case unsupported = "Unsupported"
+}
+
+/// SMC keys available for a given chip family
+public struct SMCKeySet: Sendable {
+    /// Key to set charge limit (Intel: BCLM, Apple Silicon: N/A — use inhibit)
+    public let chargeLimitKey: String?
+    /// Key to inhibit charging (Apple Silicon: CH0C preferred)
+    public let inhibitChargingKey: String?
+    /// Fallback inhibit key (Apple Silicon: CH0B)
+    public let inhibitChargingFallbackKey: String?
+    /// Key to force discharge (Apple Silicon: CH0I)
+    public let forceDischargeKey: String?
+}
+
+/// Hardware information for the current machine.
+public struct HardwareInfo: Sendable {
+    public let modelIdentifier: String
+    public let chipFamily: ChipFamily
+    public let support: HardwareSupport
+    public let smcKeys: SMCKeySet
+}
+
+/// Detects the current Mac's hardware and determines support level.
+public struct HardwareDetector: Sendable {
+
+    public init() {}
+
+    /// Detect hardware info for the current machine.
+    public func detect() -> HardwareInfo {
+        let model = readSysctl("hw.model") ?? "Unknown"
+        let chipFamily = classifyChip(model: model)
+        let support = supportLevel(for: chipFamily)
+        let keys = smcKeys(for: chipFamily)
+
+        return HardwareInfo(
+            modelIdentifier: model,
+            chipFamily: chipFamily,
+            support: support,
+            smcKeys: keys
+        )
+    }
+
+    // MARK: - Private
+
+    private func classifyChip(model: String) -> ChipFamily {
+        // Apple Silicon models use "MacXX,Y" format
+        // Also check CPU brand string for chip generation
+        let cpuBrand = readSysctl("machdep.cpu.brand_string") ?? ""
+
+        if cpuBrand.contains("M4") { return .m4 }
+        if cpuBrand.contains("M3") { return .m3 }
+        if cpuBrand.contains("M2") { return .m2 }
+        if cpuBrand.contains("M1") { return .m1 }
+
+        // Apple Silicon without specific generation detected
+        if cpuBrand.contains("Apple") { return .m1 } // Conservative fallback
+
+        // Intel
+        if cpuBrand.contains("Intel") { return .intel }
+
+        // Fallback: check model identifier patterns
+        // Mac14,x = M2, Mac15,x = M3, Mac16,x = M4, etc.
+        if let macNum = extractMacModelNumber(model) {
+            if macNum >= 16 { return .m4 }
+            if macNum >= 15 { return .m3 }
+            if macNum >= 14 { return .m2 }
+            if macNum >= 13 { return .m1 }
+            return .intel
+        }
+
+        return .unknown
+    }
+
+    private func supportLevel(for chip: ChipFamily) -> HardwareSupport {
+        switch chip {
+        case .intel: return .full
+        case .m1, .m2, .m3: return .full
+        case .m4: return .partial  // Experimental due to Tahoe firmware issues
+        case .unknown: return .unsupported
+        }
+    }
+
+    private func smcKeys(for chip: ChipFamily) -> SMCKeySet {
+        switch chip {
+        case .intel:
+            return SMCKeySet(
+                chargeLimitKey: "BCLM",
+                inhibitChargingKey: nil,
+                inhibitChargingFallbackKey: nil,
+                forceDischargeKey: nil
+            )
+        case .m1, .m2, .m3, .m4:
+            return SMCKeySet(
+                chargeLimitKey: nil,  // No hardware charge limit on AS
+                inhibitChargingKey: "CH0C",
+                inhibitChargingFallbackKey: "CH0B",
+                forceDischargeKey: "CH0I"
+            )
+        case .unknown:
+            return SMCKeySet(
+                chargeLimitKey: nil,
+                inhibitChargingKey: nil,
+                inhibitChargingFallbackKey: nil,
+                forceDischargeKey: nil
+            )
+        }
+    }
+
+    private func readSysctl(_ name: String) -> String? {
+        var size = 0
+        sysctlbyname(name, nil, &size, nil, 0)
+        guard size > 0 else { return nil }
+
+        var buffer = [UInt8](repeating: 0, count: size)
+        sysctlbyname(name, &buffer, &size, nil, 0)
+        // Drop trailing null bytes
+        let trimmed = buffer.prefix(while: { $0 != 0 })
+        return String(decoding: trimmed, as: UTF8.self)
+    }
+
+    private func extractMacModelNumber(_ model: String) -> Int? {
+        // "Mac14,7" → 14, "MacBookPro18,1" → 18
+        guard let regex = try? NSRegularExpression(
+            pattern: "(?:MacBookPro|MacBookAir|MacBook|Macmini|iMac|Mac)(\\d+),",
+            options: []
+        ) else { return nil }
+
+        let range = NSRange(model.startIndex..., in: model)
+        guard let match = regex.firstMatch(in: model, range: range),
+              let numRange = Range(match.range(at: 1), in: model) else {
+            return nil
+        }
+        return Int(model[numRange])
+    }
+}

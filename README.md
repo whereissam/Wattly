@@ -6,26 +6,25 @@ Safely influence macOS charging behavior when possible, and otherwise inform use
 
 ## Features
 
-### P0: Read-Only MVP (ship first, always safe)
+### Battery Monitoring
 
 * **Menu Bar App** — lives in the top bar with a popover, no Dock icon.
 * **Battery Stats** — current %, cycle count, health (design vs max capacity), temperature.
 * **Power Source Events** — real-time AC/battery detection via IOKit notifications (no polling).
-* **Hardware Detection** — identifies chip family + model, reports supported/partial/unsupported.
-* **Dry Run Mode** — shows what the app *would* do without writing to SMC.
+* **Hardware Detection** — identifies chip family + model, reports what's supported on your Mac.
 
-### P1: Charge Control (behind "Experimental" toggle)
+### Charge Control
 
-* **Charge Limiting** — set a custom threshold (e.g. 80%). Uses best available mechanism (hardware key on Intel, active toggle on Apple Silicon) with clear indication of active method.
-* **Inhibit Charging** — prevent charging while AC is connected. Auto-disables on sleep, on high temperature, and never drains below a user-configurable hard floor (default 20%).
-* **Privileged Helper** — signed, versioned daemon with minimal API surface. Auto-resets charging on crash.
+* **Charge Limiting** — set a custom threshold (e.g. 80%). Uses the best available mechanism for your hardware with clear indication of what's active.
+* **Inhibit Charging** — prevent charging while AC is connected. Auto-disables on sleep, on high temperature, and never drains below a configurable floor (default 20%).
+* **Safe by Default** — signed, versioned helper daemon with minimal permissions. Auto-resets charging on crash.
 
-### P2: Analytics & Polish
+### Analytics & Diagnostics
 
 * **Dashboard** — visual battery health, cycle count trend, temperature gauge.
-* **Dynamic Status Icons** — menu bar icon reflects charging state / limit active / error.
-* **Notifications** — alert on limit reached, high temperature, or helper crash.
-* **Diagnostics Panel** — detected SMC keys, last write attempt, current charging state.
+* **Dynamic Status Icons** — menu bar icon reflects charging state, limit active, or error.
+* **Notifications** — alerts when the charge limit is reached or temperature is too high.
+* **Diagnostics** — view detected SMC keys and system state for troubleshooting.
 
 ## Compatibility
 
@@ -76,10 +75,12 @@ Safely influence macOS charging behavior when possible, and otherwise inform use
 
 ```
 Sources/
-  Aidente/          — main menu bar app (SwiftUI)
-  AidenteHelper/    — privileged daemon (XPC service)
-  SMCKit/           — C/Swift wrapper for SMC access
+  CSMCKit/          — pure C interface to AppleSMC (IOKit)
+  SMCKit/           — Swift overlay for SMC access
   BatteryKit/       — battery reading abstraction (IOKit)
+  AidenteKit/       — core logic: hardware detection, control service
+  AidenteHelper/    — privileged daemon (XPC service)
+  aidente-cli/      — CLI prototype for testing
 docs/
   todo.md           — development checklist
   hardware-notes.md — per-model SMC key findings

@@ -1,0 +1,61 @@
+// swift-tools-version: 6.0
+
+import PackageDescription
+
+let package = Package(
+    name: "Aidente",
+    platforms: [
+        .macOS(.v14),
+    ],
+    products: [
+        .library(name: "SMCKit", targets: ["SMCKit"]),
+        .library(name: "BatteryKit", targets: ["BatteryKit"]),
+        .library(name: "AidenteKit", targets: ["AidenteKit"]),
+        .executable(name: "aidente-cli", targets: ["aidente-cli"]),
+    ],
+    targets: [
+        // C wrapper for AppleSMC IOKit calls (pure C)
+        .target(
+            name: "CSMCKit",
+            path: "Sources/CSMCKit",
+            publicHeadersPath: "include",
+            linkerSettings: [
+                .linkedFramework("IOKit"),
+            ]
+        ),
+
+        // Swift overlay for CSMCKit
+        .target(
+            name: "SMCKit",
+            dependencies: ["CSMCKit"],
+            path: "Sources/SMCKit",
+            linkerSettings: [
+                .linkedFramework("IOKit"),
+            ]
+        ),
+
+        // Battery reading via IOKit (IOPowerSources + IORegistry)
+        .target(
+            name: "BatteryKit",
+            dependencies: ["SMCKit"],
+            path: "Sources/BatteryKit",
+            linkerSettings: [
+                .linkedFramework("IOKit"),
+            ]
+        ),
+
+        // Core logic: hardware detection, control service protocol, dry-run
+        .target(
+            name: "AidenteKit",
+            dependencies: ["SMCKit", "BatteryKit"],
+            path: "Sources/AidenteKit"
+        ),
+
+        // CLI prototype for Step 0 feasibility testing
+        .executableTarget(
+            name: "aidente-cli",
+            dependencies: ["AidenteKit"],
+            path: "Sources/aidente-cli"
+        ),
+    ]
+)

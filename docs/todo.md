@@ -4,13 +4,14 @@
 
 > Prove we can read battery data reliably and understand the SMC on the target machine before writing any UI or privileged code.
 
-* [ ] **Create Swift Package project structure**
-  * `/Sources/Aidente/` — main app
-  * `/Sources/AidenteHelper/` — privileged daemon
-  * `/Sources/SMCKit/` — C/Swift wrapper for SMC access
+* [x] **Create Swift Package project structure**
+  * `/Sources/CSMCKit/` — pure C SMC IOKit interface
+  * `/Sources/SMCKit/` — Swift overlay for CSMCKit
   * `/Sources/BatteryKit/` — battery reading abstraction
+  * `/Sources/AidenteKit/` — core logic (hardware detection, control service, dry-run)
+  * `/Sources/aidente-cli/` — CLI prototype
 
-* [ ] **Build a CLI prototype that reads battery stats via IOKit**
+* [x] **Build a CLI prototype that reads battery stats via IOKit**
   * Use `IOPSCopyPowerSourcesInfo()` → `IOPSCopyPowerSourcesList()` → `IOPSGetPowerSourceDescription()` to read:
     * `kIOPSCurrentCapacityKey` — current charge %
     * `kIOPSMaxCapacityKey` — current max capacity
@@ -29,19 +30,19 @@
     * `Voltage`, `InstantAmperage` — power metrics
     * `ManufactureDate` — 16-bit bitfield (bits 0-4 = day, 5-8 = month, 9-15 = years since 1980)
 
-* [ ] **Build SMC read wrapper (C + Swift bridge)**
+* [x] **Build SMC read wrapper (C + Swift bridge)**
   * Port minimal SMC read functions from open-source `smc.c` (smcFanControl / VirtualSMC)
   * Read known battery keys without writing:
     * Intel: `BCLM` (ui8, 0-100)
     * Apple Silicon: `CH0B`, `CH0C` (byte), `CH0I` (byte)
   * Detect chip family via `sysctlbyname("machdep.cpu.brand_string")` and `hw.model`
 
-* [ ] **Create hardware detection module**
+* [x] **Create hardware detection module**
   * Map `hw.model` → chip family (Intel / M1 / M2 / M3 / M4)
   * Map chip family → supported SMC keys
   * Return `supported` / `partial` / `unsupported` status
 
-* [ ] **Write a "dry-run" architecture for write calls**
+* [x] **Write a "dry-run" architecture for write calls**
   * Define a `BatteryControlService` protocol:
     ```swift
     protocol BatteryControlService {
@@ -54,10 +55,11 @@
   * Implement `DryRunBatteryControlService` that logs intended writes without touching SMC
   * Implement `LiveBatteryControlService` that performs actual SMC writes (used later)
 
-* [ ] **Verify data on physical hardware**
-  * Test CLI prototype on target Mac
-  * Document which IOKit keys return data and which return nil
-  * Document which SMC keys are readable
+* [x] **Verify data on physical hardware**
+  * Tested on Mac16,8 (Apple M4) — all IORegistry keys working
+  * IOKit reads: percent, capacity, cycles, temperature, voltage, amperage all return data
+  * SMC key reads (BCLM, CH0B, CH0C, CH0I): require root — confirms privileged helper is mandatory
+  * ManufactureDate not returned on this model
 
 ---
 
