@@ -52,6 +52,11 @@ final class AppViewModel: ObservableObject {
     // Discharge control
     @AppStorage("dischargeEnabled") var dischargeEnabled: Bool = false
 
+    // Sleep & quit behavior
+    @AppStorage("inhibitChargingOnSleep") var inhibitChargingOnSleep: Bool = false
+    @AppStorage("persistOnQuit") var persistOnQuit: Bool = false
+    @AppStorage("preventSleepUntilLimit") var preventSleepUntilLimit: Bool = false
+
     // Menu bar display
     @AppStorage("showPercentInMenuBar") var showPercentInMenuBar: Bool = false
     @AppStorage("showWattsInMenuBar") var showWattsInMenuBar: Bool = false
@@ -176,6 +181,8 @@ final class AppViewModel: ObservableObject {
         ctrl.heatProtectionEnabled = heatProtectionEnabled
         ctrl.heatThresholdCelsius = heatThresholdCelsius
         ctrl.dischargeEnabled = dischargeEnabled
+        ctrl.inhibitChargingOnSleep = inhibitChargingOnSleep
+        ctrl.preventSleepUntilLimit = preventSleepUntilLimit
         ctrl.onStateChange = { [weak self] state in
             Task { @MainActor in
                 self?.controlState = state
@@ -245,6 +252,18 @@ final class AppViewModel: ObservableObject {
     func updateDischargeEnabled(_ enabled: Bool) {
         dischargeEnabled = enabled
         controller?.dischargeEnabled = enabled
+    }
+
+    // MARK: - Sleep & Quit
+
+    func updateInhibitChargingOnSleep(_ enabled: Bool) {
+        inhibitChargingOnSleep = enabled
+        controller?.inhibitChargingOnSleep = enabled
+    }
+
+    func updatePreventSleepUntilLimit(_ enabled: Bool) {
+        preventSleepUntilLimit = enabled
+        controller?.preventSleepUntilLimit = enabled
     }
 
     // MARK: - Recommended Mode
@@ -574,6 +593,10 @@ final class AppViewModel: ObservableObject {
     func onQuit() {
         if isCalibrating {
             calibrationController?.cancel()
+        }
+        if persistOnQuit {
+            // Leave charging state as-is (CH0C persists on Apple Silicon)
+            return
         }
         if autoResetOnQuit {
             controller?.stop()

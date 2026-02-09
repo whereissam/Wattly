@@ -86,6 +86,8 @@ struct SettingsView: View {
                         }
                     }
 
+                    sleepQuitSection
+
                     Section("Notifications") {
                         Toggle("Enable notifications", isOn: $viewModel.notificationsEnabled)
                         Text("Get notified when charge limits are reached, heat protection activates, and calibration progresses.")
@@ -226,6 +228,44 @@ struct SettingsView: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
+                }
+            }
+        }
+    }
+
+    // MARK: - Sleep & Quit Section
+
+    private var sleepQuitSection: some View {
+        Section("Sleep & Quit") {
+            Toggle("Stop charging when sleeping", isOn: Binding(
+                get: { viewModel.inhibitChargingOnSleep },
+                set: { viewModel.updateInhibitChargingOnSleep($0) }
+            ))
+            Text("Inhibit charging when the Mac goes to sleep. Prevents overnight charging to 100%.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Toggle("Keep charging state on quit", isOn: $viewModel.persistOnQuit)
+            Text("Charging will remain paused even after quitting Aidente. Apple Silicon only.")
+                .font(.caption)
+                .foregroundStyle(.orange)
+
+            Toggle("Prevent sleep until limit reached", isOn: Binding(
+                get: { viewModel.preventSleepUntilLimit },
+                set: { viewModel.updatePreventSleepUntilLimit($0) }
+            ))
+            Text("Keeps the Mac awake while charging toward the limit. Auto-releases after 4 hours.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            if viewModel.controlState?.isPreventingSleep == true {
+                HStack(spacing: 6) {
+                    Image(systemName: "moon.zzz.fill")
+                        .font(.caption)
+                        .foregroundStyle(.blue)
+                    Text("Sleep prevention active")
+                        .font(.caption)
+                        .foregroundStyle(.blue)
                 }
             }
         }

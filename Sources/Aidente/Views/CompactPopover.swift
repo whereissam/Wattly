@@ -262,6 +262,18 @@ struct CompactPopover: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+
+                if state.isPreventingSleep {
+                    HStack(spacing: 4) {
+                        Image(systemName: "moon.zzz.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.blue)
+                        Text("Preventing sleep until \(state.limitPercent)%")
+                            .font(.caption2)
+                            .foregroundStyle(.blue)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
 
             // Discharge button

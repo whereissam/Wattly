@@ -622,27 +622,27 @@
 
 > Give users fine-grained control over what happens to charging when the Mac sleeps or the app exits.
 
-* [ ] **Stop charging when sleeping**
+* [x] **Stop charging when sleeping**
   * New `@AppStorage("inhibitChargingOnSleep")` toggle in preferences
   * When enabled, `SleepWakeHandler.onSleep` calls `setInhibitCharging(enabled: true)` preemptively
   * On wake, re-evaluate normally (existing wake re-verification at 0s/5s/7s handles this)
   * Prevents the common issue: Mac charges to 100% overnight while sleeping
 
-* [ ] **Persist charging state across app quit (Apple Silicon)**
+* [x] **Persist charging state across app quit (Apple Silicon)**
   * Apple Silicon `CH0C` key persists after app exit — document this behavior
   * New `@AppStorage("persistOnQuit")` toggle (default: false)
   * When enabled, do NOT reset `CH0C` on quit — charging stays inhibited
   * When disabled (default), existing `autoResetOnQuit` behavior applies
   * Warning text: "Charging will remain paused even after quitting Aidente"
 
-* [ ] **Disable sleep until charge limit reached**
+* [x] **Disable sleep until charge limit reached**
   * New `@AppStorage("preventSleepUntilLimit")` toggle
   * Uses `IOPMAssertionCreateWithName` with `kIOPMAssertionTypePreventUserIdleSystemSleep` (same pattern as `CalibrationController`)
   * Acquire assertion when charging toward limit, release when limit reached
   * Auto-release after 4 hours maximum (safety timeout)
   * Show active assertion in popover: "Preventing sleep until 80%"
 
-* [ ] **UI in preferences**
+* [x] **UI in preferences**
   * New "Sleep & Quit" section in General preferences tab
   * Three toggles with explanatory subtitles
   * Warn about energy impact of sleep prevention

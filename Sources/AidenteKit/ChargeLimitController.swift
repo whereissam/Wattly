@@ -1,5 +1,6 @@
 import Foundation
 import BatteryKit
+import IOKit.pwr_mgt
 
 /// Manages the charge limit by monitoring power events and toggling
 /// charging inhibition via the privileged helper.
@@ -93,6 +94,24 @@ public final class ChargeLimitController: @unchecked Sendable {
         }
     }
 
+    // MARK: - Sleep & Quit Behavior
+
+    /// When enabled, inhibit charging preemptively when the Mac goes to sleep.
+    /// Prevents overnight charging to 100%.
+    public var inhibitChargingOnSleep: Bool = false
+
+    /// When enabled, acquire an IOPMAssertion to prevent system idle sleep
+    /// while charging toward the limit. Released when limit reached or after 4h.
+    public var preventSleepUntilLimit: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return _preventSleepUntilLimit }
+        set {
+            lock.lock()
+            _preventSleepUntilLimit = newValue
+            lock.unlock()
+            evaluateNow()
+        }
+    }
+
     // MARK: - Heat Protection
 
     /// Whether heat protection is enabled.
@@ -125,6 +144,7 @@ public final class ChargeLimitController: @unchecked Sendable {
     private var _inhibitActive = false
     private var _dischargeEnabled = false
     private var _dischargeActive = false
+    private var _preventSleepUntilLimit = false
     private var _sailingModeEnabled = false
     private var _heatProtectionEnabled = false
     private var _heatProtectionActive = false
@@ -137,6 +157,12 @@ public final class ChargeLimitController: @unchecked Sendable {
     private let reader = BatteryReader()
     private let verifier: WriteVerifier
     private let hardwareInfo: HardwareInfo
+
+    /// IOPMAssertion for preventing sleep while charging toward limit
+    private var sleepAssertionID: IOPMAssertionID = 0
+    private var hasSleepAssertion = false
+    private var sleepAssertionTimer: DispatchSourceTimer?
+    private let sleepAssertionMaxDuration: TimeInterval = 4 * 3600 // 4 hours
 
     /// Periodic check timer (runs while charging + limit active)
     private var checkTimer: DispatchSourceTimer?
@@ -183,6 +209,7 @@ public final class ChargeLimitController: @unchecked Sendable {
     /// Stop charge limit monitoring and reset charging to default.
     public func stop() {
         stopPeriodicCheck()
+        releaseSleepAssertion()
         monitor.stop()
         sleepWake.stop()
         verifier.stop()
@@ -308,6 +335,9 @@ public final class ChargeLimitController: @unchecked Sendable {
         } else if currentlyDischarging && current <= limit {
             stopDischarge()
         }
+
+        // --- Sleep prevention assertion ---
+        updateSleepAssertion(status: status)
     }
 
     /// Evaluate heat protection. Returns true if charging should be inhibited due to heat.
@@ -430,17 +460,82 @@ public final class ChargeLimitController: @unchecked Sendable {
         publishState()
     }
 
+    // MARK: - Sleep Assertion
+
+    private func acquireSleepAssertion() {
+        guard !hasSleepAssertion else { return }
+        let result = IOPMAssertionCreateWithName(
+            kIOPMAssertionTypePreventUserIdleSystemSleep as CFString,
+            IOPMAssertionLevel(kIOPMAssertionLevelOn),
+            "Aidente: charging toward limit" as CFString,
+            &sleepAssertionID
+        )
+        hasSleepAssertion = (result == kIOReturnSuccess)
+
+        if hasSleepAssertion {
+            // Safety timeout: auto-release after 4 hours
+            let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
+            timer.schedule(deadline: .now() + sleepAssertionMaxDuration)
+            timer.setEventHandler { [weak self] in
+                self?.releaseSleepAssertion()
+            }
+            timer.resume()
+            sleepAssertionTimer = timer
+        }
+
+        publishState()
+    }
+
+    private func releaseSleepAssertion() {
+        sleepAssertionTimer?.cancel()
+        sleepAssertionTimer = nil
+        guard hasSleepAssertion else { return }
+        IOPMAssertionRelease(sleepAssertionID)
+        hasSleepAssertion = false
+        publishState()
+    }
+
+    /// Update sleep assertion based on current charging state.
+    private func updateSleepAssertion(status: BatteryStatus) {
+        lock.lock()
+        let shouldPrevent = _preventSleepUntilLimit && _limitPercent < 100
+        lock.unlock()
+
+        guard shouldPrevent else {
+            releaseSleepAssertion()
+            return
+        }
+
+        // Acquire when: AC connected, charging, and below limit
+        let needsAssertion = status.isACConnected
+            && status.isCharging
+            && status.currentPercent < _limitPercent
+
+        if needsAssertion && !hasSleepAssertion {
+            acquireSleepAssertion()
+        } else if !needsAssertion && hasSleepAssertion {
+            releaseSleepAssertion()
+        }
+    }
+
     // MARK: - Sleep/Wake
 
     private func handleSleep() {
         lock.lock()
         let wasMonitoring = (_state == .monitoring)
+        let shouldInhibitOnSleep = inhibitChargingOnSleep && _limitPercent < 100
         _state = .paused
         lock.unlock()
 
         stopPeriodicCheck()
+        releaseSleepAssertion()
 
-        // Do NOT write to SMC during sleep transition
+        if shouldInhibitOnSleep && wasMonitoring {
+            Task {
+                try? await helperClient.setInhibitCharging(enabled: true)
+            }
+        }
+
         if wasMonitoring {
             publishState()
         }
@@ -502,11 +597,13 @@ public final class ChargeLimitController: @unchecked Sendable {
         let limit = _limitPercent
         let spread = sailingSpread
         let floor = hardFloor
+        let preventingSleep = hasSleepAssertion
         let state = ChargeControlState(
             controllerState: _state,
             limitPercent: limit,
             isInhibiting: _inhibitActive,
             isDischarging: _dischargeActive,
+            isPreventingSleep: preventingSleep,
             sailingModeEnabled: sailing,
             sailingUpperLimit: limit,
             sailingLowerLimit: max(limit - spread, floor),
@@ -528,6 +625,7 @@ public struct ChargeControlState: Sendable {
     public let limitPercent: Int
     public let isInhibiting: Bool
     public let isDischarging: Bool
+    public let isPreventingSleep: Bool
     public let sailingModeEnabled: Bool
     public let sailingUpperLimit: Int
     public let sailingLowerLimit: Int
@@ -540,6 +638,7 @@ public struct ChargeControlState: Sendable {
         limitPercent: Int,
         isInhibiting: Bool,
         isDischarging: Bool = false,
+        isPreventingSleep: Bool = false,
         sailingModeEnabled: Bool = false,
         sailingUpperLimit: Int = 0,
         sailingLowerLimit: Int = 0,
@@ -551,6 +650,7 @@ public struct ChargeControlState: Sendable {
         self.limitPercent = limitPercent
         self.isInhibiting = isInhibiting
         self.isDischarging = isDischarging
+        self.isPreventingSleep = isPreventingSleep
         self.sailingModeEnabled = sailingModeEnabled
         self.sailingUpperLimit = sailingUpperLimit
         self.sailingLowerLimit = sailingLowerLimit
