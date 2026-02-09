@@ -24,6 +24,7 @@ final class AppViewModel: ObservableObject {
     @Published var smcKeyValues: [String: String] = [:]
     @Published var helperDiagnostics: [String: String] = [:]
     @Published var showHelperInstallSheet: Bool = false
+    @Published var helperInstallError: String?
 
     // Calibration
     @Published var calibrationState: CalibrationController.CalibrationState?
@@ -358,12 +359,14 @@ final class AppViewModel: ObservableObject {
     }
 
     func confirmInstallHelper() {
+        helperInstallError = nil
         do {
             let service = SMAppService.daemon(plistName: "com.aidente.helper.plist")
             try service.register()
             helperInstalled = true
         } catch {
             helperInstalled = false
+            helperInstallError = error.localizedDescription
         }
     }
 

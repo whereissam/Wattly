@@ -242,8 +242,11 @@ struct MenuBarPopover: View {
 
             Button {
                 openWindow(id: "settings")
-                DispatchQueue.main.async {
-                    NSApp.activate()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    NSApp.activate(ignoringOtherApps: true)
+                    for window in NSApp.windows where window.title == "Aidente Settings" {
+                        window.makeKeyAndOrderFront(nil)
+                    }
                 }
             } label: {
                 Image(systemName: "gear")

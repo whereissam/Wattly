@@ -298,6 +298,28 @@ private struct AdvancedTab: View {
                     Button("Install Helper") {
                         viewModel.installHelper()
                     }
+
+                    if let error = viewModel.helperInstallError {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(.red)
+                                    .font(.caption)
+                                Text("Install failed")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(.red)
+                            }
+                            Text(error)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                            if Bundle.main.bundleIdentifier == nil {
+                                Text("Tip: The helper requires a proper .app bundle. Run ./scripts/build.sh and launch from .build/bundle/Aidente.app")
+                                    .font(.caption2)
+                                    .foregroundStyle(.orange)
+                            }
+                        }
+                    }
                 }
             }
         }

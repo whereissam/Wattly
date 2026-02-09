@@ -83,8 +83,16 @@ struct CalibrationView: View {
                 }
                 .disabled(!viewModel.canStartCalibration)
 
-                if !viewModel.chargeControlEnabled {
-                    Text("Enable charge control first.")
+                if !viewModel.helperInstalled {
+                    Text("Install the helper daemon first (below).")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                } else if !viewModel.experimentalEnabled {
+                    Text("Enable charge control in Experimental Features (above).")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                } else if !viewModel.chargeControlEnabled {
+                    Text("Turn on \"Pause Charging\" in the popover first.")
                         .font(.caption2)
                         .foregroundStyle(.orange)
                 } else if viewModel.batteryStatus?.isACConnected != true {
