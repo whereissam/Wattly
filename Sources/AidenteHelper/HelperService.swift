@@ -364,6 +364,24 @@ final class HelperService: NSObject, AidenteHelperProtocol {
         reply(version, build, nil)
     }
 
+    func getSessionInfo(reply: @escaping (Data?, NSError?) -> Void) {
+        HelperDelegate.sessionLock.lock()
+        let info: [String: String] = [
+            "activeSessionID": "\(HelperDelegate.activeSessionID)",
+            "activePID": "\(HelperDelegate.activePID)",
+            "connectionCount": "\(HelperDelegate.connectionCount)",
+        ]
+        HelperDelegate.sessionLock.unlock()
+
+        do {
+            let data = try JSONEncoder().encode(info)
+            reply(data, nil)
+        } catch {
+            reply(nil, helperError(.smcReadFailed,
+                                   "Failed to encode session info: \(error.localizedDescription)"))
+        }
+    }
+
     // MARK: - Rate Limiting
 
     private func checkRateLimit() -> NSError? {

@@ -6,7 +6,7 @@ import Foundation
 public let kAidenteHelperMachServiceName = "com.aidente.helper"
 
 /// Current helper protocol version. App and helper must agree on this.
-public let kAidenteHelperProtocolVersion: Int = 5
+public let kAidenteHelperProtocolVersion: Int = 6
 
 /// XPC protocol exposed by the privileged helper daemon.
 /// Both the app (client) and helper (server) must see this definition.
@@ -51,6 +51,9 @@ public let kAidenteHelperProtocolVersion: Int = 5
 
     /// Read a single SMC key value (first byte).
     func readSMCKey(key: String, reply: @escaping (UInt8, NSError?) -> Void)
+
+    /// Get session info (active session ID, connection count) as JSON.
+    func getSessionInfo(reply: @escaping (Data?, NSError?) -> Void)
 }
 
 // MARK: - XPC Error Domain

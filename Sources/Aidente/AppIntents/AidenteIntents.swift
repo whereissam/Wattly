@@ -186,11 +186,218 @@ struct ToggleChargingIntent: AppIntent {
     }
 }
 
+// MARK: - Set Sailing Mode
+
+@available(macOS 14.0, *)
+struct SetSailingModeIntent: AppIntent {
+    static let title: LocalizedStringResource = "Set Sailing Mode"
+    static let description = IntentDescription("Enable or disable sailing mode with optional spread parameter.")
+
+    @Parameter(title: "Enabled", default: true)
+    var enabled: Bool
+
+    @Parameter(title: "Spread Percent", default: 5)
+    var spread: Int
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Set sailing mode to \(\.$enabled) with \(\.$spread)% spread")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let vm = AppViewModel.shared else {
+            return .result(dialog: "Aidente is not running.")
+        }
+
+        vm.updateSailingMode(enabled)
+        if enabled {
+            vm.updateSailingSpread(max(2, min(15, spread)))
+        }
+
+        let msg: IntentDialog = enabled
+            ? "Sailing mode enabled with \(max(2, min(15, spread)))% spread."
+            : "Sailing mode disabled."
+        return .result(dialog: msg)
+    }
+}
+
+// MARK: - Set Heat Protection
+
+@available(macOS 14.0, *)
+struct SetHeatProtectionIntent: AppIntent {
+    static let title: LocalizedStringResource = "Set Heat Protection"
+    static let description = IntentDescription("Enable or disable heat protection with optional temperature threshold.")
+
+    @Parameter(title: "Enabled", default: true)
+    var enabled: Bool
+
+    @Parameter(title: "Threshold Celsius", default: 35)
+    var threshold: Int
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Set heat protection to \(\.$enabled) at \(\.$threshold)\u{00B0}C")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let vm = AppViewModel.shared else {
+            return .result(dialog: "Aidente is not running.")
+        }
+
+        vm.updateHeatProtection(enabled)
+        if enabled {
+            vm.updateHeatThreshold(Double(max(30, min(45, threshold))))
+        }
+
+        let msg: IntentDialog = enabled
+            ? "Heat protection enabled at \(max(30, min(45, threshold)))\u{00B0}C."
+            : "Heat protection disabled."
+        return .result(dialog: msg)
+    }
+}
+
+// MARK: - Get Power Flow
+
+@available(macOS 14.0, *)
+struct GetPowerFlowIntent: AppIntent {
+    static let title: LocalizedStringResource = "Get Power Flow"
+    static let description = IntentDescription("Get current power flow data showing AC, system, and battery watts.")
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let vm = AppViewModel.shared else {
+            return .result(dialog: "Aidente is not running.")
+        }
+
+        guard let status = vm.batteryStatus else {
+            return .result(dialog: "Battery status unavailable.")
+        }
+
+        let flow = PowerFlowData.from(status)
+        let text = """
+        Direction: \(flow.direction.rawValue)
+        Adapter: \(String(format: "%.1f", flow.adapterWatts))W
+        System: \(String(format: "%.1f", flow.systemWatts))W
+        Battery: \(String(format: "%.1f", flow.batteryWatts))W
+        """
+
+        return .result(dialog: IntentDialog(stringLiteral: text))
+    }
+}
+
+// MARK: - Set Discharge
+
+@available(macOS 14.0, *)
+struct SetDischargeIntent: AppIntent {
+    static let title: LocalizedStringResource = "Set Discharge"
+    static let description = IntentDescription("Start or stop active discharge to the charge limit.")
+
+    @Parameter(title: "Enabled", default: true)
+    var enabled: Bool
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Set discharge to \(\.$enabled)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let vm = AppViewModel.shared else {
+            return .result(dialog: "Aidente is not running.")
+        }
+
+        guard vm.supportsDischarge else {
+            return .result(dialog: "Force discharge is not supported on this hardware.")
+        }
+
+        vm.updateDischargeEnabled(enabled)
+
+        let msg: IntentDialog = enabled
+            ? "Discharge started to \(vm.chargeLimitPercent)%."
+            : "Discharge stopped."
+        return .result(dialog: msg)
+    }
+}
+
+// MARK: - Get Health Report
+
+@available(macOS 14.0, *)
+struct GetHealthReportIntent: AppIntent {
+    static let title: LocalizedStringResource = "Get Health Report"
+    static let description = IntentDescription("Get a detailed battery health report including capacity, cycles, and trends.")
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let vm = AppViewModel.shared else {
+            return .result(dialog: "Aidente is not running.")
+        }
+
+        guard let status = vm.batteryStatus else {
+            return .result(dialog: "Battery status unavailable.")
+        }
+
+        let health = String(format: "%.1f", status.healthPercent)
+        let temp = String(format: "%.1f", status.temperature)
+        var text = """
+        Health: \(health)%
+        Capacity: \(status.maxCapacity) / \(status.designCapacity) mAh
+        Cycle Count: \(status.cycleCount)
+        Temperature: \(temp)\u{00B0}C
+        """
+
+        if let delta = BatteryHistory.shared.healthDelta(days: 30) {
+            text += String(format: "\nHealth trend: %+.1f%% over 30 days", delta)
+        }
+
+        return .result(dialog: IntentDialog(stringLiteral: text))
+    }
+}
+
+// MARK: - Set Schedule Active
+
+@available(macOS 14.0, *)
+struct SetScheduleActiveIntent: AppIntent {
+    static let title: LocalizedStringResource = "Set Schedule Active"
+    static let description = IntentDescription("Enable or disable a named charge schedule.")
+
+    @Parameter(title: "Schedule Name")
+    var scheduleName: String
+
+    @Parameter(title: "Enabled", default: true)
+    var enabled: Bool
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Set schedule \(\.$scheduleName) to \(\.$enabled)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let vm = AppViewModel.shared else {
+            return .result(dialog: "Aidente is not running.")
+        }
+
+        guard let entry = vm.scheduleEntries.first(where: {
+            $0.name.localizedCaseInsensitiveCompare(scheduleName) == .orderedSame
+        }) else {
+            let names = vm.scheduleEntries.map(\.name).joined(separator: ", ")
+            let list = names.isEmpty ? "none" : names
+            return .result(dialog: "Schedule '\(scheduleName)' not found. Available: \(list)")
+        }
+
+        vm.toggleScheduleEntry(entry.id, enabled: enabled)
+
+        let msg: IntentDialog = enabled
+            ? "Schedule '\(entry.name)' enabled."
+            : "Schedule '\(entry.name)' disabled."
+        return .result(dialog: msg)
+    }
+}
+
 // MARK: - App Shortcuts Provider
 
 @available(macOS 14.0, *)
 struct AidenteShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
+        // Charging
         AppShortcut(
             intent: SetChargeLimitIntent(),
             phrases: [
@@ -201,12 +408,12 @@ struct AidenteShortcuts: AppShortcutsProvider {
         )
 
         AppShortcut(
-            intent: GetBatteryStateIntent(),
+            intent: ToggleChargingIntent(),
             phrases: [
-                "Get battery status from \(.applicationName)"
+                "Toggle charge control in \(.applicationName)"
             ],
-            shortTitle: "Battery Status",
-            systemImageName: "battery.100percent"
+            shortTitle: "Toggle Charge Control",
+            systemImageName: "bolt.fill"
         )
 
         AppShortcut(
@@ -219,6 +426,63 @@ struct AidenteShortcuts: AppShortcutsProvider {
             systemImageName: "bolt.fill"
         )
 
+        AppShortcut(
+            intent: SetDischargeIntent(),
+            phrases: [
+                "Start discharge in \(.applicationName)"
+            ],
+            shortTitle: "Set Discharge",
+            systemImageName: "arrow.down.to.line"
+        )
+
+        // Protection
+        AppShortcut(
+            intent: SetSailingModeIntent(),
+            phrases: [
+                "Set sailing mode in \(.applicationName)"
+            ],
+            shortTitle: "Sailing Mode",
+            systemImageName: "wind"
+        )
+
+        AppShortcut(
+            intent: SetHeatProtectionIntent(),
+            phrases: [
+                "Set heat protection in \(.applicationName)"
+            ],
+            shortTitle: "Heat Protection",
+            systemImageName: "thermometer.sun.fill"
+        )
+
+        // Information
+        AppShortcut(
+            intent: GetBatteryStateIntent(),
+            phrases: [
+                "Get battery status from \(.applicationName)"
+            ],
+            shortTitle: "Battery Status",
+            systemImageName: "battery.100percent"
+        )
+
+        AppShortcut(
+            intent: GetPowerFlowIntent(),
+            phrases: [
+                "Get power flow from \(.applicationName)"
+            ],
+            shortTitle: "Power Flow",
+            systemImageName: "arrow.left.arrow.right"
+        )
+
+        AppShortcut(
+            intent: GetHealthReportIntent(),
+            phrases: [
+                "Get battery health from \(.applicationName)"
+            ],
+            shortTitle: "Health Report",
+            systemImageName: "heart.fill"
+        )
+
+        // Automation
         AppShortcut(
             intent: SetScheduleIntent(),
             phrases: [

@@ -2,7 +2,14 @@ import Foundation
 import AidenteKit
 
 /// Handles incoming XPC connections to the helper daemon.
+/// Tracks per-session state for fast user switching support.
 final class HelperDelegate: NSObject, NSXPCListenerDelegate {
+
+    /// Active session tracking (shared across connections, protected by sessionLock)
+    nonisolated(unsafe) static var activeSessionID: Int32 = 0
+    nonisolated(unsafe) static var activePID: Int32 = 0
+    nonisolated(unsafe) static var connectionCount: Int = 0
+    static let sessionLock = NSLock()
 
     func listener(_ listener: NSXPCListener,
                   shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
@@ -17,12 +24,34 @@ final class HelperDelegate: NSObject, NSXPCListenerDelegate {
         connection.exportedInterface = NSXPCInterface(with: AidenteHelperProtocol.self)
         connection.exportedObject = HelperService()
 
+        // Track session for fast user switching
+        let sessionID = connection.auditSessionIdentifier
+        let pid = connection.processIdentifier
+
+        Self.sessionLock.lock()
+        let prevSession = Self.activeSessionID
+        Self.activeSessionID = sessionID
+        Self.activePID = pid
+        Self.connectionCount += 1
+        Self.sessionLock.unlock()
+
+        if prevSession != 0 && prevSession != sessionID {
+            AuditLog.shared.log(action: "session_switched",
+                                key: "from=\(prevSession) to=\(sessionID)",
+                                result: "limit preserved")
+        }
+
         connection.invalidationHandler = {
-            AuditLog.shared.log(action: "connection_invalidated")
+            Self.sessionLock.lock()
+            Self.connectionCount = max(0, Self.connectionCount - 1)
+            Self.sessionLock.unlock()
+            AuditLog.shared.log(action: "connection_invalidated",
+                                key: "pid=\(pid)")
         }
 
         connection.resume()
-        AuditLog.shared.log(action: "connection_accepted")
+        AuditLog.shared.log(action: "connection_accepted",
+                            key: "pid=\(pid) session=\(sessionID)")
         return true
     }
 

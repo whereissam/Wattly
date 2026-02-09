@@ -246,6 +246,27 @@ public final class HelperClient: @unchecked Sendable {
         }
     }
 
+    /// Get session info from the helper (active session, connection count).
+    public func getSessionInfo() async throws -> [String: String] {
+        let proxy = try getProxy()
+        return try await withCheckedThrowingContinuation { cont in
+            proxy.getSessionInfo { data, error in
+                if let error {
+                    cont.resume(throwing: error)
+                } else if let data {
+                    do {
+                        let info = try JSONDecoder().decode([String: String].self, from: data)
+                        cont.resume(returning: info)
+                    } catch {
+                        cont.resume(throwing: error)
+                    }
+                } else {
+                    cont.resume(returning: [:])
+                }
+            }
+        }
+    }
+
     /// Reset charging to default and clean up logs before uninstall.
     public func prepareForUninstall() async throws {
         let proxy = try getProxy()
