@@ -382,6 +382,11 @@ final class AppViewModel: ObservableObject {
             let service = SMAppService.daemon(plistName: "com.aidente.helper.plist")
             try service.register()
             helperInstalled = true
+
+            // Auto-start charge control if experimental mode was already enabled
+            if experimentalEnabled && !chargeControlEnabled {
+                startChargeControl()
+            }
         } catch {
             helperInstalled = false
             helperInstallError = error.localizedDescription
