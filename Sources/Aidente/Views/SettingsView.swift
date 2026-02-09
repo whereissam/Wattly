@@ -68,6 +68,10 @@ struct SettingsView: View {
                     Section("Menu Bar") {
                         Toggle("Show battery percentage", isOn: $viewModel.showPercentInMenuBar)
                         Toggle("Show power (watts)", isOn: $viewModel.showWattsInMenuBar)
+                        Toggle("Show hardware battery percentage", isOn: $viewModel.showHardwarePercent)
+                        Text("Shows the raw battery percentage from hardware alongside the macOS-smoothed value.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
 
                         HStack {
                             Text("Update Interval")

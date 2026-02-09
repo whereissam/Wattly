@@ -55,6 +55,7 @@ final class AppViewModel: ObservableObject {
     // Menu bar display
     @AppStorage("showPercentInMenuBar") var showPercentInMenuBar: Bool = false
     @AppStorage("showWattsInMenuBar") var showWattsInMenuBar: Bool = false
+    @AppStorage("showHardwarePercent") var showHardwarePercent: Bool = false
     @AppStorage("menuBarUpdateInterval") var menuBarUpdateInterval: Double = 30.0
 
     // Notifications
@@ -80,6 +81,19 @@ final class AppViewModel: ObservableObject {
     /// Whether calibration can be started.
     var canStartCalibration: Bool {
         !isCalibrating && chargeControlEnabled && (batteryStatus?.isACConnected == true)
+    }
+
+    /// Whether this hardware supports force discharge (CH0I key available).
+    var supportsDischarge: Bool {
+        hardwareInfo?.smcKeys.forceDischargeKey != nil
+    }
+
+    /// Whether discharge can be started right now.
+    var canStartDischarge: Bool {
+        supportsDischarge && chargeControlEnabled
+            && (batteryStatus?.isACConnected == true)
+            && (batteryStatus?.currentPercent ?? 0) > chargeLimitPercent
+            && controlState?.isDischarging != true
     }
 
     // MARK: - Internal

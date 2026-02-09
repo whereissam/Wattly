@@ -21,8 +21,14 @@ struct MenuBarIcon: View {
             .symbolRenderingMode(.hierarchical)
 
             if viewModel.showPercentInMenuBar {
-                Text("\(percent)%")
-                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+                if viewModel.showHardwarePercent,
+                   let raw = viewModel.batteryStatus?.rawPercent, raw != percent {
+                    Text("\(percent)%(\(raw)%)")
+                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                } else {
+                    Text("\(percent)%")
+                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                }
             }
 
             if viewModel.showWattsInMenuBar, let watts = viewModel.currentWatts {

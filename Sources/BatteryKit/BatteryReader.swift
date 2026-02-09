@@ -55,8 +55,11 @@ public final class BatteryReader: Sendable {
         let timeToFull = powerSourceData.timeToFull
         let timeToEmpty = powerSourceData.timeToEmpty
 
+        let rawPercent = registryData.rawPercent
+
         return BatteryStatus(
             currentPercent: currentPercent,
+            rawPercent: rawPercent,
             maxCapacity: maxCapacity,
             designCapacity: designCapacity,
             cycleCount: cycleCount,
@@ -127,6 +130,7 @@ extension BatteryReader {
 
     struct RegistryData {
         var currentPercent: Int?
+        var rawPercent: Int?
         var maxCapacity: Int?
         var designCapacity: Int?
         var cycleCount: Int?
@@ -168,11 +172,13 @@ extension BatteryReader {
         data.voltageMV = intValue("Voltage")
         data.amperageMA = intValue("InstantAmperage")
 
-        // Current percent from raw values
-        if let raw = intValue("AppleRawCurrentCapacity"), let max = data.maxCapacity, max > 0 {
-            data.currentPercent = Int(Double(raw) / Double(max) * 100.0)
-        } else {
-            data.currentPercent = intValue("CurrentCapacity")
+        // macOS-smoothed percent
+        data.currentPercent = intValue("CurrentCapacity")
+
+        // Raw hardware percent from raw capacity values
+        if let rawCurrent = intValue("AppleRawCurrentCapacity"),
+           let rawMax = intValue("AppleRawMaxCapacity"), rawMax > 0 {
+            data.rawPercent = Int(Double(rawCurrent) / Double(rawMax) * 100.0)
         }
 
         // ManufactureDate: 16-bit bitfield

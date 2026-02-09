@@ -78,9 +78,20 @@ struct CompactPopover: View {
     private var headerSection: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
-                    .font(.system(size: 36, weight: .medium, design: .rounded))
-                    .monospacedDigit()
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
+                        .font(.system(size: 36, weight: .medium, design: .rounded))
+                        .monospacedDigit()
+
+                    if viewModel.showHardwarePercent,
+                       let raw = viewModel.batteryStatus?.rawPercent,
+                       raw != viewModel.batteryStatus?.currentPercent {
+                        Text("HW: \(raw)%")
+                            .font(.system(size: 13, weight: .medium, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                }
 
                 HStack(spacing: 4) {
                     Image(systemName: viewModel.batteryStatus?.isACConnected == true
@@ -206,15 +217,33 @@ struct CompactPopover: View {
 
             if let state = viewModel.controlState {
                 if state.isDischarging {
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(.orange)
-                            .frame(width: 6, height: 6)
-                        Text(state.statusDescription)
-                            .font(.caption)
+                    VStack(spacing: 4) {
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(.orange)
+                                .frame(width: 6, height: 6)
+                            Text("\(viewModel.batteryStatus?.currentPercent ?? 0)% → \(state.limitPercent)%")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.orange)
+                            Spacer()
+                            Button {
+                                viewModel.updateDischargeEnabled(false)
+                            } label: {
+                                Text("Cancel")
+                                    .font(.caption2)
+                            }
+                            .buttonStyle(.plain)
                             .foregroundStyle(.orange)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        if let current = viewModel.batteryStatus?.currentPercent, current > state.limitPercent {
+                            let total = Double(100 - state.limitPercent)
+                            let remaining = Double(current - state.limitPercent)
+                            ProgressView(value: 1.0 - remaining / max(total, 1))
+                                .tint(.orange)
+                        }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     Text(state.statusDescription)
                         .font(.caption)
@@ -234,6 +263,26 @@ struct CompactPopover: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+
+            // Discharge button
+            if viewModel.supportsDischarge && viewModel.chargeControlEnabled
+                && viewModel.controlState?.isDischarging != true {
+                Button {
+                    viewModel.updateDischargeEnabled(true)
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.down.to.line")
+                            .font(.caption2)
+                        Text("Discharge to \(viewModel.chargeLimitPercent)%")
+                            .font(.caption2)
+                    }
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.orange)
+                .disabled(!viewModel.canStartDischarge)
+                .opacity(viewModel.canStartDischarge ? 1.0 : 0.5)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -247,6 +296,13 @@ struct CompactPopover: View {
             statRow(icon: "heart.fill", label: "Health",
                     value: viewModel.batteryStatus.map { String(format: "%.1f%%", $0.healthPercent) } ?? "\u{2014}",
                     detail: viewModel.batteryStatus.map { "\($0.maxCapacity) / \($0.designCapacity) mAh" })
+
+            // Battery percent (macOS vs hardware)
+            if let status = viewModel.batteryStatus, let raw = status.rawPercent {
+                statRow(icon: "percent", label: "Battery",
+                        value: "\(status.currentPercent)%",
+                        detail: "HW: \(raw)%")
+            }
 
             // Cycles
             statRow(icon: "arrow.triangle.2.circlepath", label: "Cycle Count",

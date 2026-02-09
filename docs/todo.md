@@ -538,31 +538,31 @@
 
 > Allow the Mac to actively drain its battery to a target level even while plugged in, using the existing `CH0I` force-discharge SMC key.
 
-* [ ] **Add `setForceDischarge(enabled:)` XPC method**
+* [x] **Add `setForceDischarge(enabled:)` XPC method**
   * Extend `AidenteHelperProtocol` with `func setForceDischarge(enabled: Bool, reply: @escaping (NSError?) -> Void)`
   * Bump `kAidenteHelperProtocolVersion` to 4
   * In `HelperService.swift`, write `CH0I` → `0x01` (enable) or `0x00` (disable)
   * Validation: Apple Silicon only (Intel lacks force-discharge support)
   * Rate-limited like other SMC writes (5s minimum)
 
-* [ ] **Implement automatic discharge in `ChargeLimitController`**
+* [x] **Implement automatic discharge in `ChargeLimitController`**
   * When the battery is above `limitPercent` and AC is connected, activate force-discharge via `setForceDischarge(enabled: true)`
   * Deactivate when battery reaches `limitPercent` (or `lowerLimit` if sailing mode is on)
   * Respect `hardFloor` — never discharge below this value
   * New `InhibitReason` case: `.activeDischarge`
   * New `ChargeControlState` case: `.discharging` for UI indication
 
-* [ ] **Add manual discharge UI**
+* [x] **Add manual discharge UI**
   * "Discharge to Limit" button in popover (visible when battery > limit and AC connected)
   * Progress indication showing current % → target %
   * Cancel button to stop discharge immediately (resets `CH0I` to `0x00`)
   * Disabled when hardware doesn't support `CH0I` or helper not installed
 
-* [ ] **Safety: auto-stop discharge on AC disconnect**
+* [x] **Safety: auto-stop discharge on AC disconnect**
   * If power source changes to battery during active discharge, immediately disable `CH0I`
   * Log: "Force discharge stopped: AC disconnected"
 
-* [ ] **Safety: always reset `CH0I` in `resetToDefault()`**
+* [x] **Safety: always reset `CH0I` in `resetToDefault()`**
   * Already done (line 180 of `HelperService.swift` resets `CH0I` → `0x00`)
   * Verify watchdog timeout and signal handlers also clear `CH0I`
 
@@ -572,21 +572,21 @@
 
 > Show the real SMC-reported battery percentage alongside the macOS-smoothed value, so power users can see the unfiltered truth.
 
-* [ ] **Add `getRawBatteryPercent()` XPC method**
+* [x] **Add `getRawBatteryPercent()` XPC method**
   * Read `B0FC` (Full Charge Capacity) and `B0RM` (Remaining Capacity) SMC keys
   * Return `rawPercent = (B0RM / B0FC) × 100`
   * Alternatively, compute from `AppleRawCurrentCapacity / AppleRawMaxCapacity` already in `BatteryReader`
 
-* [ ] **Add raw percent to `BatteryStatus` model**
+* [x] **Add raw percent to `BatteryStatus` model**
   * New field: `rawPercent: Int?` (nil when unavailable)
   * `BatteryReader.readStatus()` populates from `AppleRawCurrentCapacity / AppleRawMaxCapacity`
 
-* [ ] **Toggle in preferences: "Show hardware battery percentage"**
+* [x] **Toggle in preferences: "Show hardware battery percentage"**
   * New `@AppStorage("showHardwarePercent")` in `AppViewModel`
   * When enabled, popover shows both percentages: "82% (HW: 83%)"
   * Menu bar can optionally show hardware % instead of macOS %
 
-* [ ] **Display in popover stats section**
+* [x] **Display in popover stats section**
   * Show macOS % vs hardware % side by side
   * Tooltip explaining the difference: "macOS smooths the battery percentage for consistency. Hardware % is the raw value from the battery controller."
 

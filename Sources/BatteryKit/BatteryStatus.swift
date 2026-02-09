@@ -2,8 +2,11 @@ import Foundation
 
 /// Snapshot of current battery state.
 public struct BatteryStatus: Codable, Sendable {
-    /// Current charge percentage (0-100)
+    /// Current charge percentage (0-100), macOS-smoothed value
     public let currentPercent: Int
+    /// Raw hardware battery percentage from AppleRawCurrentCapacity / AppleRawMaxCapacity.
+    /// May differ from `currentPercent` because macOS smooths the reported value.
+    public let rawPercent: Int?
     /// Current maximum capacity in mAh
     public let maxCapacity: Int
     /// Original design capacity in mAh
