@@ -4,6 +4,7 @@ import AidenteKit
 /// Main popover shown when clicking the menu bar icon.
 struct MenuBarPopover: View {
     @ObservedObject var viewModel: AppViewModel
+    @Environment(\.openSettings) private var openSettings
     @State private var showStats = false
 
     var body: some View {
@@ -191,6 +192,14 @@ struct MenuBarPopover: View {
             }
             .disabled(!viewModel.experimentalEnabled || viewModel.hardwareInfo?.support == .unsupported)
 
+            // Hint when controls are disabled
+            if !viewModel.experimentalEnabled {
+                Text("Enable charge control in Settings > Advanced to use these controls.")
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             // Status
             if let state = viewModel.controlState {
                 Text(state.statusDescription)
@@ -232,8 +241,7 @@ struct MenuBarPopover: View {
             Spacer()
 
             Button {
-                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-                NSApp.activate(ignoringOtherApps: true)
+                openSettings()
             } label: {
                 Image(systemName: "gear")
                     .font(.caption)
