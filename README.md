@@ -9,22 +9,78 @@ Safely influence macOS charging behavior when possible, and otherwise inform use
 ### Battery Monitoring
 
 * **Menu Bar App** — lives in the top bar with a popover, no Dock icon.
-* **Battery Stats** — current %, cycle count, health (design vs max capacity), temperature.
-* **Power Source Events** — real-time AC/battery detection via IOKit notifications (no polling).
+* **Battery Stats** — current %, cycle count, health (design vs max capacity), temperature, voltage, amperage, wattage.
+* **Power Source Events** — real-time AC/battery detection via IOKit push notifications (no polling).
 * **Hardware Detection** — identifies chip family + model, reports what's supported on your Mac.
 
 ### Charge Control
 
 * **Charge Limiting** — set a custom threshold (e.g. 80%). Uses the best available mechanism for your hardware with clear indication of what's active.
-* **Inhibit Charging** — prevent charging while AC is connected. Auto-disables on sleep, on high temperature, and never drains below a configurable floor (default 20%).
-* **Safe by Default** — signed, versioned helper daemon with minimal permissions. Auto-resets charging on crash.
+* **Sailing Mode** — let the battery float in a range (e.g. 75–80%) instead of hard-stopping, reducing micro-cycles and SMC write frequency.
+* **Heat Protection** — automatically pauses charging when battery temperature is too high or system thermal state is serious/critical.
+* **Inhibit Charging** — prevent charging while AC is connected. Auto-disables on sleep and never drains below a configurable floor (default 20%).
+* **Temporary Override** — need to charge to 100% for a trip? Set a 2h/4h/8h override that automatically reverts. Persists across restarts.
+* **Recommended Battery Care** — one toggle applies safe defaults (80% limit, sailing, heat protection) for users who don't want to tune settings.
+
+### Control Confidence & Write Verification
+
+* **Post-Write Verification** — after every SMC write, reads back the key to confirm it was accepted. If macOS overrides the write, retries once.
+* **Confidence Indicator** — popover shows a yellow warning when control is degraded (macOS override detected).
+* **Automatic Recovery** — re-attempts verification every 60s while degraded, promotes back to full on success.
+* **Degraded Notification** — alerts the user after 10 minutes of degraded control.
+
+### Battery Calibration
+
+* **Automated 3-Phase Cycle** — charge to 100%, discharge to floor, recharge to 100%. Recalibrates the battery gauge.
+* **Safety Preconditions** — requires AC connected, temperature < 40C, thermal state nominal/fair, health > 70% before starting.
+* **Continuous Monitoring** — aborts automatically if conditions become unsafe mid-cycle (AC lost, temp spike, thermal pressure).
+* **Crash Recovery** — calibration state persists to disk, resumes on app restart.
+* **Sleep Prevention** — keeps Mac awake during discharge phase via IOPMAssertion.
+
+### Battery Insights
+
+* **Daily Data Collection** — records capacity, cycle count, and health once per calendar day (365-day rolling window).
+* **Health Trends** — 30-day and 90-day health deltas displayed in the Insights tab and menu bar popover.
+* **Degradation Estimates** — estimated monthly/yearly health loss based on observed data.
+* **Capacity History** — browse recent daily samples with max/design capacity and health %.
+
+### Smart Alerts
+
+* **Contextual Notifications** — opt-in alerts for high cycle count (>900), low health (<80%), elevated temperature, and rapid degradation.
+* **Rate Limited** — each alert type fires at most once per 24 hours.
+
+### System Integration
+
+* **Siri Shortcuts** — App Intents for setting charge limit, getting battery state, starting calibration, and toggling charging.
+* **Notifications** — charge limit reached, heat protection, calibration progress, control degraded, smart alerts.
+* **Menu Bar Customization** — show/hide percentage, wattage, configurable update interval.
+* **Launch at Login** — via SMAppService.
 
 ### Analytics & Diagnostics
 
-* **Dashboard** — visual battery health, cycle count trend, temperature gauge.
+* **Dashboard** — visual battery health ring with trend delta, cycle count, temperature gauge.
 * **Dynamic Status Icons** — menu bar icon reflects charging state, limit active, or error.
-* **Notifications** — alerts when the charge limit is reached or temperature is too high.
-* **Diagnostics** — view detected SMC keys and system state for troubleshooting.
+* **Audit Log** — local log of every SMC write with timestamps, keys, and values.
+* **SMC Key Inspector** — view current values of all detected SMC keys.
+* **Diagnostics Export** — one-click export of hardware, battery, settings, and log data for troubleshooting.
+
+## Quick Start
+
+```bash
+# Build
+swift build
+
+# Or build a release .app bundle
+./scripts/build.sh --release
+```
+
+1. Drag `Aidente.app` to `/Applications` and launch it.
+2. Click the battery icon in the menu bar.
+3. Go to **Settings > Advanced** and install the helper daemon.
+4. Enable **Experimental Features** to unlock charge control.
+5. Toggle **Recommended Battery Care** in **Settings > General** for safe defaults, or configure manually.
+
+See [docs/usage.md](docs/usage.md) for the full usage guide.
 
 ## Compatibility
 
@@ -61,12 +117,14 @@ Safely influence macOS charging behavior when possible, and otherwise inform use
 * Always prefer read-only when hardware is unrecognized.
 * Refuse writes on unsupported models — fail closed, not open.
 * Log every SMC write with timestamp, key, old value, new value.
+* Verify every write by reading back the key — degrade confidence if overridden.
 * Auto-reset to default charging on: helper crash, app quit, system shutdown, uninstall.
+* Enforce preconditions before calibration and abort on unsafe conditions mid-cycle.
 
 ## Security
 
 * **XPC Authentication:** Helper only accepts signed XPC requests from the host app.
-* **Minimal API:** Helper exposes exactly 4 operations: `getStatus`, `setChargeLimit`, `setInhibitCharging`, `resetToDefault`.
+* **Minimal API:** Helper exposes a small set of operations: `getStatus`, `setChargeLimit`, `setInhibitCharging`, `resetToDefault`, `readSMCKey`, plus diagnostics.
 * **Audit Log:** Local, user-viewable log of all privileged operations.
 * **Uninstaller:** Clean removal — unregister daemon, reset SMC keys, remove logs.
 * **Code Signing + Notarization:** Required even for OSS distribution.
@@ -78,11 +136,14 @@ Sources/
   CSMCKit/          — pure C interface to AppleSMC (IOKit)
   SMCKit/           — Swift overlay for SMC access
   BatteryKit/       — battery reading abstraction (IOKit)
-  AidenteKit/       — core logic: hardware detection, control service
+  AidenteKit/       — core logic: hardware detection, control, calibration, insights
   AidenteHelper/    — privileged daemon (XPC service)
+  Aidente/          — SwiftUI menu bar app
   aidente-cli/      — CLI prototype for testing
 docs/
+  usage.md          — user guide
   todo.md           — development checklist
+  architecture.md   — system architecture
   hardware-notes.md — per-model SMC key findings
 ```
 
@@ -93,6 +154,9 @@ docs/
 * If app or daemon crashes, charging returns to default within 10s.
 * No polling wakeups during sleep.
 * Battery stats refresh: every 30s while charging, every 60s on battery, never during sleep.
+* Post-write verification within 1s of every SMC write.
+* Calibration aborts within 30s of unsafe conditions.
+* Temporary overrides survive app restarts and expire correctly.
 
 ## Related Projects
 

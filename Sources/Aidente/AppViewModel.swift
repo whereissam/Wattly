@@ -343,6 +343,9 @@ final class AppViewModel: ObservableObject {
                 }
             }
         }
+        cal.onAbort = { reason in
+            NotificationManager.shared.postCalibrationAborted(reason: reason)
+        }
         cal.resumeIfNeeded()
         calibrationController = cal
         isCalibrating = true
