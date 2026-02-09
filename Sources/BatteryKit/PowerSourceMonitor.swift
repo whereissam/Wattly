@@ -78,7 +78,8 @@ public final class PowerSourceMonitor: @unchecked Sendable {
         if batteryService != IO_OBJECT_NULL {
             let port = IONotificationPortCreate(kIOMainPortDefault)
             if let port {
-                if let ioSource = IONotificationPortGetRunLoopSource(port)?.takeUnretainedValue() {
+                let ioSource = IONotificationPortGetRunLoopSource(port)?.takeUnretainedValue()
+                if let ioSource {
                     CFRunLoopAddSource(CFRunLoopGetMain(), ioSource, .defaultMode)
                 }
 
@@ -98,7 +99,10 @@ public final class PowerSourceMonitor: @unchecked Sendable {
                     self.ioNotificationPort = port
                     self.ioNotificationIterator = iterator
                 } else {
-                    // Clean up on failure
+                    // Clean up on failure: remove runloop source before destroying port
+                    if let ioSource {
+                        CFRunLoopRemoveSource(CFRunLoopGetMain(), ioSource, .defaultMode)
+                    }
                     IONotificationPortDestroy(port)
                     Unmanaged<PowerSourceMonitor>.fromOpaque(ioContext).release()
                     self.retainedSelfForIOService = nil
