@@ -6,7 +6,7 @@ import Foundation
 public let kAidenteHelperMachServiceName = "com.aidente.helper"
 
 /// Current helper protocol version. App and helper must agree on this.
-public let kAidenteHelperProtocolVersion: Int = 1
+public let kAidenteHelperProtocolVersion: Int = 2
 
 /// XPC protocol exposed by the privileged helper daemon.
 /// Both the app (client) and helper (server) must see this definition.
@@ -29,6 +29,15 @@ public let kAidenteHelperProtocolVersion: Int = 1
 
     /// Get helper version info. Used by app to detect version mismatch.
     func getVersion(reply: @escaping (Int, String, NSError?) -> Void)
+
+    /// Read the last N audit log entries as JSON-encoded [String].
+    func getAuditLog(count: Int, reply: @escaping (Data?, NSError?) -> Void)
+
+    /// Read all detectable SMC key values as JSON-encoded [String: String].
+    func readSMCKeyValues(reply: @escaping (Data?, NSError?) -> Void)
+
+    /// Reset charging keys to default and delete audit logs. Call before uninstall.
+    func prepareForUninstall(reply: @escaping (NSError?) -> Void)
 }
 
 // MARK: - XPC Error Domain

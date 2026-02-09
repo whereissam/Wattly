@@ -17,6 +17,8 @@ final class AppViewModel: ObservableObject {
     @Published var helperVersion: String = ""
     @Published var isConnected: Bool = false
     @Published var chargeControlEnabled: Bool = false
+    @Published var auditLogEntries: [String] = []
+    @Published var smcKeyValues: [String: String] = [:]
 
     // MARK: - User Settings
 
@@ -60,10 +62,13 @@ final class AppViewModel: ObservableObject {
     func startChargeControl() {
         guard experimentalEnabled else { return }
 
-        chargeControlEnabled = true
-
         helperClient.connect()
         isConnected = helperClient.isConnected
+
+        guard isConnected else {
+            chargeControlEnabled = false
+            return
+        }
 
         let ctrl = ChargeLimitController(helperClient: helperClient)
         ctrl.limitPercent = chargeLimitPercent
@@ -75,6 +80,7 @@ final class AppViewModel: ObservableObject {
         }
         ctrl.start()
         controller = ctrl
+        chargeControlEnabled = true
     }
 
     func stopChargeControl() {
@@ -107,9 +113,14 @@ final class AppViewModel: ObservableObject {
     }
 
     func uninstallHelper() {
-        let service = SMAppService.daemon(plistName: "com.aidente.helper.plist")
-        try? service.unregister()
-        helperInstalled = false
+        Task {
+            try? await helperClient.prepareForUninstall()
+            let service = SMAppService.daemon(plistName: "com.aidente.helper.plist")
+            try? await service.unregister()
+            helperInstalled = false
+            helperClient.disconnect()
+            isConnected = false
+        }
     }
 
     func checkHelperStatus() {
@@ -127,6 +138,39 @@ final class AppViewModel: ObservableObject {
                     }
                 }
             }
+        }
+    }
+
+    // MARK: - Diagnostics
+
+    func fetchAuditLog(count: Int = 100) {
+        Task {
+            do {
+                let entries = try await helperClient.getAuditLog(count: count)
+                auditLogEntries = entries
+            } catch {
+                auditLogEntries = ["Error fetching audit log: \(error.localizedDescription)"]
+            }
+        }
+    }
+
+    func fetchSMCKeyValues() {
+        Task {
+            do {
+                let values = try await helperClient.readSMCKeyValues()
+                smcKeyValues = values
+            } catch {
+                smcKeyValues = ["error": error.localizedDescription]
+            }
+        }
+    }
+
+    // MARK: - Reset
+
+    func resetChargingToDefault() {
+        Task {
+            try? await helperClient.resetToDefault()
+            refreshBattery()
         }
     }
 

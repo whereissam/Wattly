@@ -17,10 +17,13 @@ struct PreferencesView: View {
             AdvancedTab(viewModel: viewModel)
                 .tabItem { Label("Advanced", systemImage: "wrench.and.screwdriver") }
 
+            DiagnosticsTab(viewModel: viewModel)
+                .tabItem { Label("Diagnostics", systemImage: "stethoscope") }
+
             AboutTab(viewModel: viewModel)
                 .tabItem { Label("About", systemImage: "info.circle") }
         }
-        .frame(width: 450, height: 300)
+        .frame(width: 500, height: 400)
         .onAppear { viewModel.checkHelperStatus() }
     }
 }
@@ -102,6 +105,7 @@ private struct SafetyTab: View {
 
 private struct AdvancedTab: View {
     @ObservedObject var viewModel: AppViewModel
+    @State private var showResetConfirmation = false
 
     var body: some View {
         Form {
@@ -110,6 +114,26 @@ private struct AdvancedTab: View {
                 Text("Allows writing to SMC keys to control charging. Use at your own risk.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+
+            Section("Charging Reset") {
+                Button("Reset Charging to Default") {
+                    showResetConfirmation = true
+                }
+                .disabled(!viewModel.helperInstalled)
+                Text("Resets all SMC charging keys to factory defaults.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .confirmationDialog("Reset Charging?",
+                                isPresented: $showResetConfirmation,
+                                titleVisibility: .visible) {
+                Button("Reset to Default", role: .destructive) {
+                    viewModel.resetChargingToDefault()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This will reset all charging controls (charge limit, inhibit, force discharge) to factory defaults.")
             }
 
             Section("Helper Daemon") {
@@ -130,15 +154,122 @@ private struct AdvancedTab: View {
                     }
                 }
             }
+        }
+        .formStyle(.grouped)
+        .padding()
+    }
+}
 
-            Section("Diagnostics") {
+// MARK: - Diagnostics
+
+private struct DiagnosticsTab: View {
+    @ObservedObject var viewModel: AppViewModel
+
+    enum DiagnosticsSection: String, CaseIterable {
+        case auditLog = "Audit Log"
+        case smcKeys = "SMC Keys"
+    }
+
+    @State private var selectedSection: DiagnosticsSection = .auditLog
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("", selection: $selectedSection) {
+                ForEach(DiagnosticsSection.allCases, id: \.self) { section in
+                    Text(section.rawValue).tag(section)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+
+            switch selectedSection {
+            case .auditLog:
+                auditLogView
+            case .smcKeys:
+                smcKeysView
+            }
+
+            Divider()
+
+            HStack {
+                Button {
+                    refresh()
+                } label: {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                }
+
+                Spacer()
+
                 Button("Export Diagnostics...") {
                     exportDiagnostics()
                 }
             }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
         }
-        .formStyle(.grouped)
-        .padding()
+        .onAppear { refresh() }
+    }
+
+    private var auditLogView: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    if viewModel.auditLogEntries.isEmpty {
+                        Text("No audit log entries.")
+                            .foregroundStyle(.secondary)
+                            .padding()
+                    } else {
+                        ForEach(Array(viewModel.auditLogEntries.enumerated()), id: \.offset) { index, entry in
+                            Text(entry)
+                                .font(.system(.caption, design: .monospaced))
+                                .textSelection(.enabled)
+                                .id(index)
+                        }
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 4)
+            }
+            .onChange(of: viewModel.auditLogEntries.count) {
+                if let last = viewModel.auditLogEntries.indices.last {
+                    proxy.scrollTo(last, anchor: .bottom)
+                }
+            }
+        }
+    }
+
+    private var smcKeysView: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 4) {
+                if viewModel.smcKeyValues.isEmpty {
+                    Text("No SMC key values available.")
+                        .foregroundStyle(.secondary)
+                        .padding()
+                } else {
+                    ForEach(viewModel.smcKeyValues.keys.sorted(), id: \.self) { key in
+                        HStack(alignment: .top) {
+                            Text(key)
+                                .font(.system(.caption, design: .monospaced))
+                                .fontWeight(.semibold)
+                                .frame(width: 50, alignment: .leading)
+                            Text(viewModel.smcKeyValues[key] ?? "")
+                                .font(.system(.caption, design: .monospaced))
+                                .textSelection(.enabled)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 4)
+        }
+    }
+
+    private func refresh() {
+        guard viewModel.helperInstalled else { return }
+        viewModel.fetchAuditLog()
+        viewModel.fetchSMCKeyValues()
     }
 
     private func exportDiagnostics() {
@@ -148,29 +279,87 @@ private struct AdvancedTab: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
         var lines: [String] = []
-        lines.append("Aidente Diagnostics")
+
+        // Header
+        lines.append("=== Aidente Diagnostics ===")
         lines.append("Generated: \(Date())")
         lines.append("")
 
+        // Hardware
+        lines.append("--- Hardware ---")
         if let hw = viewModel.hardwareInfo {
             lines.append("Model: \(hw.modelIdentifier)")
             lines.append("Chip: \(hw.chipFamily.rawValue)")
             lines.append("Support: \(hw.support.rawValue)")
+            let keys = hw.smcKeys
+            var smcKeyNames: [String] = []
+            if let k = keys.chargeLimitKey { smcKeyNames.append("chargeLimit=\(k)") }
+            if let k = keys.inhibitChargingKey { smcKeyNames.append("inhibit=\(k)") }
+            if let k = keys.inhibitChargingFallbackKey { smcKeyNames.append("inhibitFallback=\(k)") }
+            if let k = keys.forceDischargeKey { smcKeyNames.append("forceDischarge=\(k)") }
+            lines.append("Detected SMC Keys: \(smcKeyNames.joined(separator: ", "))")
         }
-
         lines.append("")
+
+        // System
+        lines.append("--- System ---")
         lines.append("macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)")
         lines.append("Helper Installed: \(viewModel.helperInstalled)")
         lines.append("Helper Version: \(viewModel.helperVersion)")
+        lines.append("")
 
+        // Battery
+        lines.append("--- Battery ---")
         if let status = viewModel.batteryStatus {
-            lines.append("")
-            lines.append("Battery: \(status.currentPercent)%")
+            lines.append("Level: \(status.currentPercent)%")
             lines.append("Health: \(String(format: "%.1f%%", status.healthPercent))")
             lines.append("Cycles: \(status.cycleCount)")
             lines.append("Temp: \(String(format: "%.1f°C", status.temperature))")
+            lines.append("Voltage: \(String(format: "%.2fV", status.voltage))")
+            lines.append("Amperage: \(String(format: "%.0f mA", status.amperage))")
             lines.append("Charging: \(status.isCharging)")
-            lines.append("AC: \(status.isACConnected)")
+            lines.append("AC Connected: \(status.isACConnected)")
+        } else {
+            lines.append("(unavailable)")
+        }
+        lines.append("")
+
+        // Charge Control
+        lines.append("--- Charge Control ---")
+        if let state = viewModel.controlState {
+            lines.append("State: \(state.controllerState)")
+            lines.append("Limit: \(state.limitPercent)%")
+            lines.append("Inhibiting: \(state.isInhibiting)")
+        } else {
+            lines.append("(not active)")
+        }
+        lines.append("")
+
+        // App Settings
+        lines.append("--- Settings ---")
+        lines.append("Charge Limit: \(viewModel.chargeLimitPercent)%")
+        lines.append("Hard Floor: \(viewModel.hardFloor)%")
+        lines.append("Experimental: \(viewModel.experimentalEnabled)")
+        lines.append("Auto Reset on Quit: \(viewModel.autoResetOnQuit)")
+        lines.append("")
+
+        // SMC Keys
+        lines.append("--- SMC Key Values ---")
+        if viewModel.smcKeyValues.isEmpty {
+            lines.append("(none)")
+        } else {
+            for key in viewModel.smcKeyValues.keys.sorted() {
+                lines.append("\(key): \(viewModel.smcKeyValues[key] ?? "")")
+            }
+        }
+        lines.append("")
+
+        // Audit Log
+        lines.append("--- Audit Log (last \(viewModel.auditLogEntries.count) entries) ---")
+        if viewModel.auditLogEntries.isEmpty {
+            lines.append("(empty)")
+        } else {
+            lines.append(contentsOf: viewModel.auditLogEntries)
         }
 
         try? lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)

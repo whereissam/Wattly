@@ -19,6 +19,20 @@ final class AuditLog: @unchecked Sendable {
         try? FileManager.default.createDirectory(at: logDir, withIntermediateDirectories: true)
     }
 
+    /// URL of the log directory, exposed for cleanup.
+    var directoryURL: URL { logDir }
+
+    /// Read the last `count` log entries (thread-safe).
+    func readEntries(count: Int = 1000) -> [String] {
+        queue.sync {
+            guard let content = try? String(contentsOf: logFile, encoding: .utf8) else {
+                return []
+            }
+            let lines = content.components(separatedBy: "\n").filter { !$0.isEmpty }
+            return Array(lines.suffix(count))
+        }
+    }
+
     /// Log an SMC operation.
     func log(action: String, key: String? = nil, oldValue: String? = nil,
              newValue: String? = nil, result: String = "ok") {

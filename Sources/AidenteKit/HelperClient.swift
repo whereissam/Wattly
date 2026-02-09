@@ -140,6 +140,62 @@ public final class HelperClient: @unchecked Sendable {
         }
     }
 
+    /// Read the last N audit log entries from the helper.
+    public func getAuditLog(count: Int = 100) async throws -> [String] {
+        let proxy = try getProxy()
+        return try await withCheckedThrowingContinuation { cont in
+            proxy.getAuditLog(count: count) { data, error in
+                if let error {
+                    cont.resume(throwing: error)
+                } else if let data {
+                    do {
+                        let entries = try JSONDecoder().decode([String].self, from: data)
+                        cont.resume(returning: entries)
+                    } catch {
+                        cont.resume(throwing: error)
+                    }
+                } else {
+                    cont.resume(returning: [])
+                }
+            }
+        }
+    }
+
+    /// Read all detectable SMC key values from the helper.
+    public func readSMCKeyValues() async throws -> [String: String] {
+        let proxy = try getProxy()
+        return try await withCheckedThrowingContinuation { cont in
+            proxy.readSMCKeyValues { data, error in
+                if let error {
+                    cont.resume(throwing: error)
+                } else if let data {
+                    do {
+                        let values = try JSONDecoder().decode([String: String].self, from: data)
+                        cont.resume(returning: values)
+                    } catch {
+                        cont.resume(throwing: error)
+                    }
+                } else {
+                    cont.resume(returning: [:])
+                }
+            }
+        }
+    }
+
+    /// Reset charging to default and clean up logs before uninstall.
+    public func prepareForUninstall() async throws {
+        let proxy = try getProxy()
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            proxy.prepareForUninstall { error in
+                if let error {
+                    cont.resume(throwing: error)
+                } else {
+                    cont.resume()
+                }
+            }
+        }
+    }
+
     // MARK: - Private
 
     private func getProxy() throws -> AidenteHelperProtocol {

@@ -1,0 +1,165 @@
+#!/bin/bash
+set -euo pipefail
+
+# Aidente build script — builds, bundles, and optionally signs/notarizes.
+# Usage:
+#   ./scripts/build.sh                    # Debug build, no signing
+#   ./scripts/build.sh --release          # Release build
+#   ./scripts/build.sh --release --sign "Developer ID Application: ..."
+#   ./scripts/build.sh --release --sign "..." --notarize
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+
+BUILD_CONFIG="debug"
+SIGN_IDENTITY=""
+NOTARIZE=false
+APP_NAME="Aidente"
+BUNDLE_ID="com.aidente.app"
+HELPER_BUNDLE_ID="com.aidente.helper"
+
+# Parse arguments
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --release)
+            BUILD_CONFIG="release"
+            shift
+            ;;
+        --sign)
+            SIGN_IDENTITY="$2"
+            shift 2
+            ;;
+        --notarize)
+            NOTARIZE=true
+            shift
+            ;;
+        --help|-h)
+            echo "Usage: $0 [--release] [--sign IDENTITY] [--notarize]"
+            echo ""
+            echo "Options:"
+            echo "  --release     Build in release mode (optimized)"
+            echo "  --sign ID     Code sign with the given identity"
+            echo "  --notarize    Submit to Apple for notarization (requires --sign)"
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $1"
+            exit 1
+            ;;
+    esac
+done
+
+BUILD_DIR="$PROJECT_DIR/.build/$BUILD_CONFIG"
+OUTPUT_DIR="$PROJECT_DIR/.build/bundle"
+APP_BUNDLE="$OUTPUT_DIR/$APP_NAME.app"
+DMG_PATH="$OUTPUT_DIR/$APP_NAME.dmg"
+
+echo "==> Building ($BUILD_CONFIG)..."
+cd "$PROJECT_DIR"
+swift build -c "$BUILD_CONFIG"
+
+echo "==> Creating app bundle..."
+rm -rf "$APP_BUNDLE"
+mkdir -p "$APP_BUNDLE/Contents/MacOS"
+mkdir -p "$APP_BUNDLE/Contents/Library/LaunchDaemons"
+mkdir -p "$APP_BUNDLE/Contents/Resources"
+
+# Copy binaries
+cp "$BUILD_DIR/Aidente" "$APP_BUNDLE/Contents/MacOS/Aidente"
+cp "$BUILD_DIR/AidenteHelper" "$APP_BUNDLE/Contents/MacOS/AidenteHelper"
+
+# Copy launchd plist
+cp "$PROJECT_DIR/Resources/com.aidente.helper.plist" \
+   "$APP_BUNDLE/Contents/Library/LaunchDaemons/com.aidente.helper.plist"
+
+# Create Info.plist
+cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>Aidente</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.aidente.app</string>
+    <key>CFBundleName</key>
+    <string>Aidente</string>
+    <key>CFBundleDisplayName</key>
+    <string>Aidente</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+</dict>
+</plist>
+PLIST
+
+echo "    App bundle: $APP_BUNDLE"
+
+# Code signing
+if [[ -n "$SIGN_IDENTITY" ]]; then
+    echo "==> Signing..."
+    # Sign the helper first (innermost binary)
+    codesign --force --options runtime --sign "$SIGN_IDENTITY" \
+        "$APP_BUNDLE/Contents/MacOS/AidenteHelper"
+
+    # Sign the app bundle (outermost)
+    codesign --force --options runtime --sign "$SIGN_IDENTITY" \
+        "$APP_BUNDLE"
+
+    echo "    Verifying signature..."
+    codesign --verify --deep --strict "$APP_BUNDLE"
+    echo "    Signature OK"
+fi
+
+# Create DMG
+echo "==> Creating DMG..."
+rm -f "$DMG_PATH"
+
+DMG_STAGING="$OUTPUT_DIR/dmg-staging"
+rm -rf "$DMG_STAGING"
+mkdir -p "$DMG_STAGING"
+cp -R "$APP_BUNDLE" "$DMG_STAGING/"
+ln -s /Applications "$DMG_STAGING/Applications"
+
+hdiutil create -volname "$APP_NAME" \
+    -srcfolder "$DMG_STAGING" \
+    -ov -format UDZO \
+    "$DMG_PATH" > /dev/null
+
+rm -rf "$DMG_STAGING"
+
+if [[ -n "$SIGN_IDENTITY" ]]; then
+    codesign --force --sign "$SIGN_IDENTITY" "$DMG_PATH"
+fi
+
+echo "    DMG: $DMG_PATH"
+
+# Notarization
+if $NOTARIZE; then
+    if [[ -z "$SIGN_IDENTITY" ]]; then
+        echo "Error: --notarize requires --sign"
+        exit 1
+    fi
+    echo "==> Submitting for notarization..."
+    echo "    (This may take several minutes)"
+    xcrun notarytool submit "$DMG_PATH" \
+        --keychain-profile "Aidente" \
+        --wait
+    echo "==> Stapling notarization ticket..."
+    xcrun stapler staple "$DMG_PATH"
+    echo "    Notarization complete"
+fi
+
+echo ""
+echo "==> Build complete!"
+echo "    App: $APP_BUNDLE"
+echo "    DMG: $DMG_PATH"

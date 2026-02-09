@@ -179,6 +179,62 @@ final class HelperService: NSObject, AidenteHelperProtocol {
         }
     }
 
+    func getAuditLog(count: Int, reply: @escaping (Data?, NSError?) -> Void) {
+        let entries = AuditLog.shared.readEntries(count: max(1, min(count, 1000)))
+        do {
+            let data = try JSONEncoder().encode(entries)
+            reply(data, nil)
+        } catch {
+            reply(nil, helperError(.smcReadFailed, "Failed to encode audit log: \(error.localizedDescription)"))
+        }
+    }
+
+    func readSMCKeyValues(reply: @escaping (Data?, NSError?) -> Void) {
+        guard let smc = smcClient else {
+            reply(nil, helperError(.smcReadFailed, "SMC connection not available"))
+            return
+        }
+
+        var result: [String: String] = [:]
+
+        // Standard probe keys
+        let probeKeys = ["BCLM", "CH0B", "CH0C", "CH0I", "BSFC", "B0FC", "B0St"]
+
+        // Keys from detected hardware
+        let keys = hardware.smcKeys
+        var allKeys = Set(probeKeys)
+        if let k = keys.chargeLimitKey { allKeys.insert(k) }
+        if let k = keys.inhibitChargingKey { allKeys.insert(k) }
+        if let k = keys.inhibitChargingFallbackKey { allKeys.insert(k) }
+        if let k = keys.forceDischargeKey { allKeys.insert(k) }
+
+        for key in allKeys.sorted() {
+            if let val = try? smc.readKey(key) {
+                let hex = val.bytes.map { String(format: "%02x", $0) }.joined(separator: " ")
+                result[key] = "\(val.dataType) [\(val.dataSize)]: \(hex)"
+            } else {
+                result[key] = "(not readable)"
+            }
+        }
+
+        do {
+            let data = try JSONEncoder().encode(result)
+            reply(data, nil)
+        } catch {
+            reply(nil, helperError(.smcReadFailed, "Failed to encode SMC values: \(error.localizedDescription)"))
+        }
+    }
+
+    func prepareForUninstall(reply: @escaping (NSError?) -> Void) {
+        // Reset charging keys first
+        resetToDefault { (_: NSError?) in
+            // Delete audit log directory
+            let logDir = AuditLog.shared.directoryURL
+            try? FileManager.default.removeItem(at: logDir)
+            reply(nil)
+        }
+    }
+
     func heartbeat(reply: @escaping (NSError?) -> Void) {
         Watchdog.shared.receivedHeartbeat()
         reply(nil)
