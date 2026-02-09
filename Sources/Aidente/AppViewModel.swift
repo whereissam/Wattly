@@ -617,10 +617,12 @@ final class AppViewModel: ObservableObject {
             // Preserve SMC state but still clean up timers/monitors
             controller?.skipResetOnStop()
             controller?.stop()
+            controller = nil
             return
         }
         if autoResetOnQuit {
             controller?.stop()
+            controller = nil
             Task { try? await helperClient.resetToDefault() }
         }
     }
