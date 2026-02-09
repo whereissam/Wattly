@@ -262,6 +262,19 @@ final class HelperService: NSObject, AidenteHelperProtocol {
         reply(nil)
     }
 
+    func readSMCKey(key: String, reply: @escaping (UInt8, NSError?) -> Void) {
+        guard let smc = smcClient else {
+            reply(0, helperError(.smcReadFailed, "SMC connection not available"))
+            return
+        }
+
+        if let value = smc.readByte(key) {
+            reply(value, nil)
+        } else {
+            reply(0, helperError(.smcReadFailed, "Failed to read SMC key '\(key)'"))
+        }
+    }
+
     func getVersion(reply: @escaping (Int, String, NSError?) -> Void) {
         let version = kAidenteHelperProtocolVersion
         let build = "\(hardware.chipFamily.rawValue)/\(hardware.support.rawValue)"

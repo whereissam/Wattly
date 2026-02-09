@@ -28,6 +28,10 @@ final class AppViewModel: ObservableObject {
     // Calibration
     @Published var calibrationState: CalibrationController.CalibrationState?
     @Published var isCalibrating: Bool = false
+    @Published var calibrationPreconditions: CalibrationPrecondition?
+
+    // Charge override
+    @Published var chargeOverride: ChargeOverride?
 
     // MARK: - User Settings
 
@@ -51,6 +55,12 @@ final class AppViewModel: ObservableObject {
 
     // Notifications
     @AppStorage("notificationsEnabled") var notificationsEnabled: Bool = true
+
+    // Recommended mode
+    @AppStorage("recommendedModeEnabled") var recommendedModeEnabled: Bool = false
+
+    // Smart alerts
+    @AppStorage("smartAlertsEnabled") var smartAlertsEnabled: Bool = false
 
     // MARK: - Computed
 
@@ -81,6 +91,7 @@ final class AppViewModel: ObservableObject {
         startMonitoring()
         NotificationManager.shared.requestAuthorization()
         resumeCalibrationIfNeeded()
+        loadPersistedOverride()
     }
 
     // MARK: - Battery Reading
@@ -94,7 +105,13 @@ final class AppViewModel: ObservableObject {
     private func startMonitoring() {
         monitor.start { [weak self] _, status in
             Task { @MainActor in
-                self?.batteryStatus = status
+                guard let self else { return }
+                self.batteryStatus = status
+                self.checkChargeOverrideExpiry()
+                BatteryHistory.shared.recordSample(from: status)
+                if self.smartAlertsEnabled {
+                    SmartAlerts.shared.evaluate(status: status)
+                }
             }
         }
     }
@@ -112,7 +129,8 @@ final class AppViewModel: ObservableObject {
             return
         }
 
-        let ctrl = ChargeLimitController(helperClient: helperClient)
+        let hw = hardwareInfo ?? detector.detect()
+        let ctrl = ChargeLimitController(helperClient: helperClient, hardwareInfo: hw)
         ctrl.limitPercent = chargeLimitPercent
         ctrl.hardFloor = hardFloor
         ctrl.sailingModeEnabled = sailingModeEnabled
@@ -133,6 +151,9 @@ final class AppViewModel: ObservableObject {
                     NotificationManager.shared.postHeatProtectionCleared()
                 }
             }
+        }
+        ctrl.onDegradedTooLong = {
+            NotificationManager.shared.postControlDegraded()
         }
         ctrl.start()
         controller = ctrl
@@ -180,7 +201,71 @@ final class AppViewModel: ObservableObject {
         controller?.heatThresholdCelsius = celsius
     }
 
+    // MARK: - Recommended Mode
+
+    func enableRecommendedMode() {
+        recommendedModeEnabled = true
+        updateChargeLimit(RecommendedModeDefaults.chargeLimit)
+        updateSailingMode(RecommendedModeDefaults.sailingEnabled)
+        updateSailingSpread(RecommendedModeDefaults.sailingSpread)
+        updateHeatProtection(RecommendedModeDefaults.heatProtectionEnabled)
+        updateHeatThreshold(RecommendedModeDefaults.heatThresholdCelsius)
+        updateHardFloor(RecommendedModeDefaults.hardFloor)
+        notificationsEnabled = true
+        if !chargeControlEnabled {
+            startChargeControl()
+        }
+    }
+
+    func disableRecommendedMode() {
+        recommendedModeEnabled = false
+    }
+
+    // MARK: - Charge Override
+
+    func startChargeOverride(hours: Int) {
+        let override = ChargeOverride(
+            expiresAt: Date().addingTimeInterval(TimeInterval(hours * 3600)),
+            previousLimit: chargeLimitPercent
+        )
+        override.save()
+        chargeOverride = override
+        updateChargeLimit(100)
+    }
+
+    func cancelChargeOverride() {
+        guard let override = chargeOverride else { return }
+        updateChargeLimit(override.previousLimit)
+        ChargeOverride.clear()
+        chargeOverride = nil
+    }
+
+    private func checkChargeOverrideExpiry() {
+        guard let override = chargeOverride else { return }
+        if override.isExpired {
+            updateChargeLimit(override.previousLimit)
+            ChargeOverride.clear()
+            chargeOverride = nil
+        }
+    }
+
+    private func loadPersistedOverride() {
+        if let override = ChargeOverride.load() {
+            if override.isExpired {
+                updateChargeLimit(override.previousLimit)
+                ChargeOverride.clear()
+            } else {
+                chargeOverride = override
+            }
+        }
+    }
+
     // MARK: - Calibration
+
+    func refreshCalibrationPreconditions() {
+        let cal = CalibrationController(helperClient: helperClient)
+        calibrationPreconditions = cal.checkPreconditions()
+    }
 
     func startCalibration() {
         guard canStartCalibration else { return }
@@ -202,7 +287,18 @@ final class AppViewModel: ObservableObject {
                 }
             }
         }
-        cal.start()
+        cal.onAbort = { reason in
+            NotificationManager.shared.postCalibrationAborted(reason: reason)
+        }
+        let failure = cal.start()
+        if let failure {
+            calibrationPreconditions = failure
+            // Resume normal charge control since calibration didn't start
+            if chargeControlEnabled {
+                startChargeControl()
+            }
+            return
+        }
         calibrationController = cal
         isCalibrating = true
     }

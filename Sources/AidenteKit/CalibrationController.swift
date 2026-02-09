@@ -3,6 +3,27 @@ import BatteryKit
 import IOKit
 import IOKit.pwr_mgt
 
+/// Preconditions required before calibration can start.
+public struct CalibrationPrecondition: Sendable {
+    public let isACConnected: Bool
+    public let temperatureOK: Bool
+    public let thermalStateOK: Bool
+    public let healthOK: Bool
+
+    public var allMet: Bool {
+        isACConnected && temperatureOK && thermalStateOK && healthOK
+    }
+
+    public var failureReasons: [String] {
+        var reasons: [String] = []
+        if !isACConnected { reasons.append("AC adapter must be connected") }
+        if !temperatureOK { reasons.append("Battery temperature is too high") }
+        if !thermalStateOK { reasons.append("System thermal state is too high") }
+        if !healthOK { reasons.append("Battery health is too low (< 70%)") }
+        return reasons
+    }
+}
+
 /// Automated battery calibration controller.
 ///
 /// Runs a three-phase cycle to recalibrate the battery gauge:
@@ -102,6 +123,9 @@ public final class CalibrationController: @unchecked Sendable {
     /// Callback invoked on phase transitions (for notifications)
     public var onPhaseChange: (@Sendable (Phase) -> Void)?
 
+    /// Callback invoked when calibration is aborted due to unsafe conditions.
+    public var onAbort: (@Sendable (String) -> Void)?
+
     // MARK: - Internal State
 
     private var _state: CalibrationState
@@ -164,9 +188,27 @@ public final class CalibrationController: @unchecked Sendable {
         return phase == .chargingToFull || phase == .dischargingToFloor || phase == .rechargingToFull
     }
 
-    /// Start calibration. Transitions to charging phase.
-    public func start() {
-        guard let status = PowerSourceMonitor().currentStatus() else { return }
+    /// Check calibration preconditions against current battery state.
+    public func checkPreconditions() -> CalibrationPrecondition {
+        let status = PowerSourceMonitor().currentStatus()
+        let thermalState = ProcessInfo.processInfo.thermalState
+        let health = status?.healthPercent ?? 0
+        let temp = status?.temperature ?? 99
+
+        return CalibrationPrecondition(
+            isACConnected: status?.isACConnected ?? false,
+            temperatureOK: temp < 40,
+            thermalStateOK: thermalState == .nominal || thermalState == .fair,
+            healthOK: health > 70
+        )
+    }
+
+    /// Start calibration. Returns non-nil `CalibrationPrecondition` if preconditions fail.
+    public func start() -> CalibrationPrecondition? {
+        let preconditions = checkPreconditions()
+        guard preconditions.allMet else { return preconditions }
+
+        guard let status = PowerSourceMonitor().currentStatus() else { return preconditions }
 
         lock.lock()
         _state = CalibrationState(
@@ -187,6 +229,7 @@ public final class CalibrationController: @unchecked Sendable {
         onPhaseChange?(.chargingToFull)
 
         startMonitoring()
+        return nil
     }
 
     /// Cancel calibration and reset to defaults.
@@ -238,6 +281,12 @@ public final class CalibrationController: @unchecked Sendable {
         let phase = _state.phase
         lock.unlock()
 
+        // Continuous safety checks during calibration
+        if let abortReason = checkContinuousPreconditions(status: status, phase: phase) {
+            abortCalibration(reason: abortReason)
+            return
+        }
+
         switch phase {
         case .chargingToFull:
             if status.currentPercent >= 100 {
@@ -257,6 +306,43 @@ public final class CalibrationController: @unchecked Sendable {
 
         persistState()
         publishState()
+    }
+
+    private func checkContinuousPreconditions(status: BatteryStatus, phase: Phase) -> String? {
+        // AC must stay connected during charge phases
+        if (phase == .chargingToFull || phase == .rechargingToFull) && !status.isACConnected {
+            return "AC power disconnected during charging phase"
+        }
+
+        // Temperature check
+        if status.temperature >= 45 {
+            return String(format: "Battery temperature too high (%.1f\u{00B0}C)", status.temperature)
+        }
+
+        // Thermal state check
+        let thermalState = ProcessInfo.processInfo.thermalState
+        if thermalState == .serious || thermalState == .critical {
+            return "System thermal state is critical"
+        }
+
+        return nil
+    }
+
+    private func abortCalibration(reason: String) {
+        stopMonitoring()
+        releaseSleepAssertion()
+
+        lock.lock()
+        _state.phase = .cancelled
+        lock.unlock()
+
+        Task { try? await helperClient.resetToDefault() }
+
+        persistState()
+        publishState()
+        onPhaseChange?(.cancelled)
+        onAbort?(reason)
+        clearPersistedState()
     }
 
     private func transitionTo(_ newPhase: Phase, status: BatteryStatus) {

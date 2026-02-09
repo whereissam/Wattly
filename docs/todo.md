@@ -409,3 +409,125 @@
   * Option to show/hide percentage in menu bar icon
   * Configurable update interval for menu bar display (1s / 5s / 15s / 30s)
   * Option to show charging rate (wattage) in menu bar
+
+---
+
+## Step 9: Control Confidence & Write Verification
+
+> Formalize the reliability of charge control and surface it to the user. Prevents support hell from silent OS overrides.
+
+* [x] **Implement `ControlConfidence` model**
+  * Enum representing how reliable current charge control is:
+    ```swift
+    enum ControlConfidence {
+        case full          // hardware confirmed, writes verified
+        case degraded      // fallback logic active or OS override detected
+        case observational // read-only / advisory mode
+    }
+    ```
+  * Published via `ChargeControlState` for UI consumption
+  * Popover shows confidence as icon tint + tooltip:
+    * Full: green — "Charging control active"
+    * Degraded: yellow — "Charging control: degraded (macOS override detected)"
+    * Observational: gray — "Read-only mode"
+
+* [x] **Post-write verification**
+  * After every SMC write, read back the key to verify the observable effect
+  * If the written value doesn't match after a short delay (500ms), retry once
+  * If still mismatched, downgrade `ControlConfidence` to `.degraded`
+  * Log verification failures to audit log with before/after values
+  * Detects: macOS Optimized Charging overrides, `powerd` heuristics,
+    thermal pressure silently ignoring writes, competing apps (AlDente, etc.)
+
+* [x] **Automatic confidence recovery**
+  * Periodically (every 60s while degraded) re-attempt a write + verify cycle
+  * If verification succeeds, promote back to `.full`
+  * If degraded for >10 minutes, surface a notification:
+    "Charge control may be overridden by macOS — check System Settings > Battery"
+
+---
+
+## Step 10: Calibration Safety & Recommended Mode
+
+> Reduce misuse risk and make the app accessible to non-power-users.
+
+* [x] **Calibration hard preconditions**
+  * Before starting calibration, enforce all of:
+    * AC adapter connected
+    * Battery temperature < heat protection threshold
+    * Thermal state is `.nominal` or `.fair` (not `.serious`/`.critical`)
+    * Battery health > 70% (severely degraded batteries shouldn't be deep-cycled)
+  * If any precondition fails, show specific reason and block start:
+    "Calibration unavailable: battery temperature too high (38°C > 35°C threshold)"
+  * Log: "Calibration aborted: unsafe conditions — [reason]"
+  * Re-check preconditions continuously during calibration — abort if violated mid-cycle
+
+* [x] **"Recommended Mode" toggle**
+  * Single toggle in General preferences: "Recommended Battery Care"
+  * When enabled, automatically applies safe defaults:
+    * Charge limit: 80%
+    * Sailing mode: on (spread: 5%)
+    * Heat protection: on (threshold: 35°C)
+    * Notifications: on
+  * Disables manual discharge and calibration unless user explicitly opts in
+  * Aimed at non-technical users who want value without tuning
+  * Overrides revert to user's previous settings when toggled off
+
+* [x] **Temporary charge override**
+  * "Allow full charge until..." button in popover
+  * Options: "Tomorrow morning" / "In 4 hours" / "Custom time"
+  * Implementation:
+    * Temporarily sets charge limit to 100%
+    * Schedules auto-revert via `DispatchQueue.main.asyncAfter` + persisted timer
+    * If app restarts during override, check persisted expiry and revert if past
+  * Clearly logged in audit log: "Override started (expires: [time])" / "Override expired, limit restored to 80%"
+  * Prevents the common pattern: disable limit → forget → battery sits at 100% for days
+
+---
+
+## Step 11: Battery Insights & Smart Alerts
+
+> Turn raw data into actionable guidance without becoming noisy.
+
+* [x] **Battery aging insights (read-only)**
+  * Track and persist over time (Application Support JSON):
+    * `AppleRawMaxCapacity` samples (daily)
+    * Cycle count snapshots (daily)
+    * Health percentage trend
+  * Display in a new "Insights" section in the popover or preferences:
+    * Health delta over last 30 / 90 days
+    * Estimated full-charge equivalent cycles
+    * Average temperature while charging
+    * % of time spent above 90% charge
+    * % of time with charging inhibited
+  * No predictions or guarantees — purely observational data
+
+* [x] **Smart contextual alerts**
+  * Rare, actionable, and opt-in via preferences
+  * Alert types:
+    * "Battery has stayed above 90% for 6+ hours — consider enabling a charge limit"
+    * "Charging paused due to heat — consider improving airflow"
+    * "Health dropped 2% in last 3 months (within normal range)"
+    * "Calibration hasn't been run in 3+ months"
+  * Rate-limited: each alert type can fire at most once per 24 hours
+  * All alerts dismissable and individually disableable
+
+---
+
+## Design Principles (Feature Freeze Guide)
+
+> What Aidente is — and what it must never become.
+
+**Core identity:** Local, deterministic, boring, trustworthy.
+
+**Always add:**
+- Safety mechanisms, verification, graceful degradation
+- Read-only insights that help users understand their battery
+- Automation that prevents user mistakes (overrides expiring, preconditions)
+
+**Never add:**
+- Cloud sync, accounts, or telemetry
+- AI/ML optimization or predictions
+- Cross-device features
+- Social features or sharing
+- Anything that requires a network connection to function

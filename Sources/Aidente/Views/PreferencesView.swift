@@ -14,6 +14,9 @@ struct PreferencesView: View {
             SafetyTab(viewModel: viewModel)
                 .tabItem { Label("Safety", systemImage: "shield.fill") }
 
+            InsightsTab()
+                .tabItem { Label("Insights", systemImage: "chart.line.uptrend.xyaxis") }
+
             AdvancedTab(viewModel: viewModel)
                 .tabItem { Label("Advanced", systemImage: "wrench.and.screwdriver") }
 
@@ -23,7 +26,7 @@ struct PreferencesView: View {
             AboutTab(viewModel: viewModel)
                 .tabItem { Label("About", systemImage: "info.circle") }
         }
-        .frame(width: 500, height: 480)
+        .frame(width: 500, height: 520)
         .onAppear { viewModel.checkHelperStatus() }
     }
 }
@@ -35,6 +38,31 @@ private struct GeneralTab: View {
 
     var body: some View {
         Form {
+            Section("Recommended Battery Care") {
+                Toggle(isOn: Binding(
+                    get: { viewModel.recommendedModeEnabled },
+                    set: { enabled in
+                        if enabled {
+                            viewModel.enableRecommendedMode()
+                        } else {
+                            viewModel.disableRecommendedMode()
+                        }
+                    }
+                )) {
+                    HStack {
+                        Text("Recommended Battery Care")
+                        if viewModel.recommendedModeEnabled {
+                            Image(systemName: "checkmark.seal.fill")
+                                .foregroundStyle(.green)
+                                .font(.caption)
+                        }
+                    }
+                }
+                Text("Applies safe defaults: 80% limit, sailing mode, heat protection.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Charging") {
                 HStack {
                     Text("Default Charge Limit")
@@ -77,6 +105,36 @@ private struct GeneralTab: View {
                 }
             }
 
+            Section("Temporary Override") {
+                if let override = viewModel.chargeOverride {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Charging to 100%")
+                                .font(.subheadline.weight(.medium))
+                            Text(override.remainingDescription)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Cancel") {
+                            viewModel.cancelChargeOverride()
+                        }
+                        .font(.caption)
+                    }
+                } else {
+                    HStack {
+                        Text("Allow Full Charge For")
+                        Spacer()
+                        Button("2h") { viewModel.startChargeOverride(hours: 2) }
+                        Button("4h") { viewModel.startChargeOverride(hours: 4) }
+                        Button("8h") { viewModel.startChargeOverride(hours: 8) }
+                    }
+                    Text("Temporarily charges to 100%, then reverts to your limit.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             Section("Menu Bar") {
                 Toggle("Show battery percentage", isOn: $viewModel.showPercentInMenuBar)
                 Toggle("Show power (watts)", isOn: $viewModel.showWattsInMenuBar)
@@ -110,6 +168,11 @@ private struct GeneralTab: View {
             Section("Notifications") {
                 Toggle("Enable notifications", isOn: $viewModel.notificationsEnabled)
                 Text("Get notified when charge limits are reached, heat protection activates, and calibration progresses.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                Toggle("Smart battery alerts", isOn: $viewModel.smartAlertsEnabled)
+                Text("Occasional alerts for high cycle count, low health, or elevated temperature.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

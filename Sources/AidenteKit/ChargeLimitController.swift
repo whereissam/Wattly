@@ -100,6 +100,9 @@ public final class ChargeLimitController: @unchecked Sendable {
     /// Callback invoked when heat protection activates or deactivates.
     public var onHeatProtectionChange: (@Sendable (Bool) -> Void)?
 
+    /// Callback invoked when control has been degraded for >10 minutes.
+    public var onDegradedTooLong: (@Sendable () -> Void)?
+
     // MARK: - Internal State
 
     private var _limitPercent: Int = 100
@@ -115,13 +118,17 @@ public final class ChargeLimitController: @unchecked Sendable {
     private let sleepWake = SleepWakeHandler()
     private let helperClient: HelperClient
     private let reader = BatteryReader()
+    private let verifier: WriteVerifier
+    private let hardwareInfo: HardwareInfo
 
     /// Periodic check timer (runs while charging + limit active)
     private var checkTimer: DispatchSourceTimer?
     private let checkInterval: TimeInterval = 30.0
 
-    public init(helperClient: HelperClient) {
+    public init(helperClient: HelperClient, hardwareInfo: HardwareInfo) {
         self.helperClient = helperClient
+        self.hardwareInfo = hardwareInfo
+        self.verifier = WriteVerifier(helperClient: helperClient)
     }
 
     deinit {
@@ -135,6 +142,13 @@ public final class ChargeLimitController: @unchecked Sendable {
         lock.lock()
         _state = .monitoring
         lock.unlock()
+
+        verifier.onConfidenceChange = { [weak self] _ in
+            self?.publishState()
+        }
+        verifier.onDegradedTooLong = { [weak self] in
+            self?.onDegradedTooLong?()
+        }
 
         monitor.start { [weak self] event, status in
             self?.handlePowerEvent(event, status: status)
@@ -154,6 +168,7 @@ public final class ChargeLimitController: @unchecked Sendable {
         stopPeriodicCheck()
         monitor.stop()
         sleepWake.stop()
+        verifier.stop()
 
         lock.lock()
         let wasInhibiting = _inhibitActive
@@ -304,8 +319,13 @@ public final class ChargeLimitController: @unchecked Sendable {
         _lastInhibitReason = reason
         lock.unlock()
 
+        let keys = hardwareInfo.smcKeys
+        let verifyKey = keys.inhibitChargingKey ?? keys.inhibitChargingFallbackKey
         Task {
             try? await helperClient.setInhibitCharging(enabled: true)
+            if let key = verifyKey {
+                verifier.scheduleVerification(key: key, expectedValue: 0x01)
+            }
         }
 
         publishState()
@@ -317,8 +337,13 @@ public final class ChargeLimitController: @unchecked Sendable {
         _lastInhibitReason = reason
         lock.unlock()
 
+        let keys = hardwareInfo.smcKeys
+        let verifyKey = keys.inhibitChargingKey ?? keys.inhibitChargingFallbackKey
         Task {
             try? await helperClient.setInhibitCharging(enabled: false)
+            if let key = verifyKey {
+                verifier.scheduleVerification(key: key, expectedValue: 0x00)
+            }
         }
 
         publishState()
@@ -419,7 +444,8 @@ public final class ChargeLimitController: @unchecked Sendable {
             sailingUpperLimit: limit,
             sailingLowerLimit: max(limit - spread, floor),
             isHeatProtectionActive: _heatProtectionActive,
-            lastInhibitReason: _lastInhibitReason
+            lastInhibitReason: _lastInhibitReason,
+            confidence: verifier.confidence
         )
         lock.unlock()
 
@@ -439,6 +465,7 @@ public struct ChargeControlState: Sendable {
     public let sailingLowerLimit: Int
     public let isHeatProtectionActive: Bool
     public let lastInhibitReason: ChargeLimitController.InhibitReason?
+    public let confidence: ControlConfidence
 
     public init(
         controllerState: ChargeLimitController.State,
@@ -448,7 +475,8 @@ public struct ChargeControlState: Sendable {
         sailingUpperLimit: Int = 0,
         sailingLowerLimit: Int = 0,
         isHeatProtectionActive: Bool = false,
-        lastInhibitReason: ChargeLimitController.InhibitReason? = nil
+        lastInhibitReason: ChargeLimitController.InhibitReason? = nil,
+        confidence: ControlConfidence = .full
     ) {
         self.controllerState = controllerState
         self.limitPercent = limitPercent
@@ -458,6 +486,7 @@ public struct ChargeControlState: Sendable {
         self.sailingLowerLimit = sailingLowerLimit
         self.isHeatProtectionActive = isHeatProtectionActive
         self.lastInhibitReason = lastInhibitReason
+        self.confidence = confidence
     }
 
     public var isActive: Bool {

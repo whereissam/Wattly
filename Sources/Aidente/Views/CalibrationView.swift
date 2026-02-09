@@ -92,6 +92,22 @@ struct CalibrationView: View {
                         .font(.caption2)
                         .foregroundStyle(.orange)
                 }
+
+                if let preconditions = viewModel.calibrationPreconditions,
+                   !preconditions.allMet {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(preconditions.failureReasons, id: \.self) { reason in
+                            HStack(spacing: 4) {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.caption2)
+                                    .foregroundStyle(.red)
+                                Text(reason)
+                                    .font(.caption2)
+                                    .foregroundStyle(.red)
+                            }
+                        }
+                    }
+                }
             }
         }
     }

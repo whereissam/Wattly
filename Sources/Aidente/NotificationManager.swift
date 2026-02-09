@@ -85,6 +85,48 @@ final class NotificationManager: @unchecked Sendable {
         post(id: "calibration-complete", content: content)
     }
 
+    // MARK: - Control Confidence
+
+    func postControlDegraded() {
+        guard isEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Charge Control Degraded"
+        content.body = "macOS may be overriding charge control. Check System Settings > Battery."
+        content.sound = .default
+        post(id: "control-degraded", content: content)
+    }
+
+    func postControlRecovered() {
+        guard isEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Charge Control Restored"
+        content.body = "Write verification passed — full control resumed."
+        content.sound = .default
+        post(id: "control-recovered", content: content)
+    }
+
+    // MARK: - Calibration Abort
+
+    func postCalibrationAborted(reason: String) {
+        guard isEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Calibration Aborted"
+        content.body = reason
+        content.sound = .default
+        post(id: "calibration-aborted", content: content)
+    }
+
+    // MARK: - Smart Alerts
+
+    func postSmartAlert(title: String, body: String) {
+        guard isEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        post(id: "smart-alert-\(title.hashValue)", content: content)
+    }
+
     // MARK: - Version Mismatch
 
     func postVersionMismatch(appVersion: String, helperVersion: String) {

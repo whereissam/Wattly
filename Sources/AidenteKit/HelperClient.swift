@@ -203,6 +203,20 @@ public final class HelperClient: @unchecked Sendable {
         }
     }
 
+    /// Read a single SMC key value (first byte).
+    public func readSMCKey(_ key: String) async throws -> UInt8 {
+        let proxy = try getProxy()
+        return try await withCheckedThrowingContinuation { cont in
+            proxy.readSMCKey(key: key) { value, error in
+                if let error {
+                    cont.resume(throwing: error)
+                } else {
+                    cont.resume(returning: value)
+                }
+            }
+        }
+    }
+
     /// Reset charging to default and clean up logs before uninstall.
     public func prepareForUninstall() async throws {
         let proxy = try getProxy()

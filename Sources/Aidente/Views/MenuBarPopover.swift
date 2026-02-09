@@ -103,17 +103,25 @@ struct MenuBarPopover: View {
 
             // Health ring
             if let status = viewModel.batteryStatus {
-                ZStack {
-                    Circle()
-                        .stroke(.quaternary, lineWidth: 4)
-                    Circle()
-                        .trim(from: 0, to: status.healthPercent / 100.0)
-                        .stroke(healthColor(status.healthPercent), lineWidth: 4)
-                        .rotationEffect(.degrees(-90))
-                    Text("\(Int(status.healthPercent))%")
-                        .font(.system(size: 11, weight: .medium))
+                VStack(spacing: 2) {
+                    ZStack {
+                        Circle()
+                            .stroke(.quaternary, lineWidth: 4)
+                        Circle()
+                            .trim(from: 0, to: status.healthPercent / 100.0)
+                            .stroke(healthColor(status.healthPercent), lineWidth: 4)
+                            .rotationEffect(.degrees(-90))
+                        Text("\(Int(status.healthPercent))%")
+                            .font(.system(size: 11, weight: .medium))
+                    }
+                    .frame(width: 44, height: 44)
+
+                    if let delta = BatteryHistory.shared.healthDelta(days: 30) {
+                        Text(String(format: "%+.1f%%/30d", delta))
+                            .font(.system(size: 9))
+                            .foregroundStyle(delta < 0 ? .red : .green)
+                    }
                 }
-                .frame(width: 44, height: 44)
             }
         }
         .padding(.horizontal, 16)
@@ -189,6 +197,18 @@ struct MenuBarPopover: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
+
+                if state.confidence == .degraded {
+                    HStack(spacing: 4) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.yellow)
+                        Text("Control confidence degraded")
+                            .font(.caption2)
+                            .foregroundStyle(.yellow)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         }
         .padding(.horizontal, 16)
