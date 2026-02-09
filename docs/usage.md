@@ -41,13 +41,13 @@ swift build
 2. Drag `Aidente.app` into `/Applications`.
 3. Launch Aidente.
 
-> **Important:** Aidente is a **menu bar-only app**. It does **not** show a Dock icon or open a window. After launching, look for a **small battery icon in the menu bar** (top-right of your screen, near Wi-Fi and clock icons). If you don't see it, it may be hidden behind the notch on newer MacBooks — try holding Cmd and dragging other menu bar icons to make room.
+> Aidente is a **menu bar app**. It does not show a Dock icon. After launching, look for a **battery icon in the menu bar** (top-right of your screen, near Wi-Fi and clock icons). Click it to open the popover window showing battery status and controls.
 
 ### First launch
 
 1. **Click the battery icon** in the menu bar to open the popover.
-2. Click the **gear icon** ("Settings") at the bottom of the popover, or press **Cmd+,**.
-3. Go to **Advanced** tab and click **Install Helper** to install the privileged background daemon. macOS will show a "Background Items Added" notification — this is expected.
+2. Click the **gear icon** ("Settings") at the bottom of the popover to open the preferences window.
+3. Go to the **Advanced** tab and click **Install Helper** to install the privileged background daemon. macOS will show a "Background Items Added" notification — this is expected.
 
 ---
 

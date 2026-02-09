@@ -231,7 +231,10 @@ struct MenuBarPopover: View {
 
             Spacer()
 
-            SettingsLink {
+            Button {
+                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                NSApp.activate(ignoringOtherApps: true)
+            } label: {
                 Image(systemName: "gear")
                     .font(.caption)
                 Text("Settings")
