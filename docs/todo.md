@@ -680,7 +680,7 @@
 
 > Show a real-time Sankey-style diagram of power flowing through the system — from AC adapter to system and battery.
 
-* [ ] **Build `PowerFlowModel`**
+* [x] **Build `PowerFlowModel`**
   * Data sources (all already available in `BatteryReader`):
     * AC adapter wattage: `Voltage × InstantAmperage` (when AC connected)
     * Battery charge/discharge rate: `Voltage × |InstantAmperage|` (when on battery)
@@ -688,19 +688,19 @@
   * Refresh rate: match `menuBarUpdateInterval` (default 30s)
   * Struct with `adapterWatts`, `systemWatts`, `batteryWatts`, `direction` (charging/discharging/idle)
 
-* [ ] **Build `PowerFlowView` (SwiftUI Canvas or Shape-based)**
+* [x] **Build `PowerFlowView` (SwiftUI Canvas or Shape-based)**
   * Three nodes: AC Adapter → System → Battery
   * Animated flow lines with width proportional to wattage
   * Color coding: green (charging), orange (discharging), gray (idle)
   * Wattage labels on each flow path
   * Compact enough to fit in popover (≈200pt height)
 
-* [ ] **Integrate into popover**
+* [x] **Integrate into popover**
   * New section below battery stats, collapsible via DisclosureGroup
   * Toggle in preferences: "Show power flow diagram"
   * `@AppStorage("showPowerFlow")` default false
 
-* [ ] **Historical power data (optional enhancement)**
+* [ ] **Historical power data (optional enhancement)** *(deferred)*
   * Log power samples to Application Support (hourly averages)
   * Mini sparkline showing last 24h of power consumption
   * Useful for identifying power-hungry apps/behaviors
@@ -711,7 +711,7 @@
 
 > Let users define time-based rules for when charging should be active, covering "charge to 100% by 8am" and "never charge between 10pm and 6am" use cases.
 
-* [ ] **Build `ChargeSchedule` model**
+* [x] **Build `ChargeSchedule` model**
   * Stored in Application Support JSON (not UserDefaults — too complex)
   * Schedule entry:
     ```swift
@@ -729,26 +729,26 @@
   * Multiple schedules supported (e.g., weekday vs. weekend)
   * Conflict resolution: most restrictive schedule wins
 
-* [ ] **Build `ScheduleController`**
+* [x] **Build `ScheduleController`**
   * Timer-based evaluation: checks every 60s which schedule is active
   * On schedule transition, updates `ChargeLimitController.limitPercent`
   * Integrates with existing control loop — schedule just changes the target
   * Persists active schedule ID so it survives app restart
 
-* [ ] **"Ready by" mode**
+* [x] **"Ready by" mode**
   * User sets "I need 100% by 8:00 AM"
   * Controller calculates: given current %, charging speed, and time remaining → starts charging at the latest possible moment
   * Uses historical charge rate data (from `PowerFlowModel`) for prediction
   * Keeps battery at normal limit until the calculated start time
 
-* [ ] **Schedule UI**
+* [x] **Schedule UI**
   * New "Schedule" tab in preferences
   * List of schedule entries with enable/disable toggles
   * Add/edit sheet with day picker, time pickers, and percent sliders
   * "Ready by" quick-add: just pick a time and target percent
   * Active schedule shown in popover: "Charging to 100% (scheduled until 8:00 AM)"
 
-* [ ] **App Intent: `SetScheduleIntent`**
+* [x] **App Intent: `SetScheduleIntent`**
   * "Set Aidente to charge to 100% by 8 AM tomorrow"
   * Creates a one-time schedule entry that auto-deletes after execution
 

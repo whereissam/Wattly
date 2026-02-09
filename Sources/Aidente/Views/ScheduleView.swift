@@ -1,0 +1,310 @@
+import SwiftUI
+import AidenteKit
+
+/// Schedule management: list schedules, add/edit, quick "ready by" actions.
+struct ScheduleView: View {
+    @ObservedObject var viewModel: AppViewModel
+    @State private var showAddSheet = false
+    @State private var editingEntry: ScheduleEntry?
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                Form {
+                    schedulesSection
+                    quickActionsSection
+                    if let active = viewModel.activeSchedule {
+                        activeScheduleSection(active)
+                    }
+                }
+                .formStyle(.grouped)
+            }
+        }
+        .navigationTitle("Schedule")
+        .sheet(isPresented: $showAddSheet) {
+            ScheduleEditSheet(viewModel: viewModel, entry: nil)
+        }
+        .sheet(item: $editingEntry) { entry in
+            ScheduleEditSheet(viewModel: viewModel, entry: entry)
+        }
+    }
+
+    // MARK: - Sections
+
+    private var schedulesSection: some View {
+        Section("Charge Schedules") {
+            if viewModel.scheduleEntries.isEmpty {
+                Text("No schedules configured. Add one to automate charging.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(viewModel.scheduleEntries) { entry in
+                    scheduleRow(entry)
+                }
+            }
+
+            Button {
+                showAddSheet = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.caption)
+                    Text("Add Schedule")
+                }
+            }
+        }
+    }
+
+    private var quickActionsSection: some View {
+        Section("Quick Add") {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Ready by 8:00 AM at 100%")
+                        .font(.subheadline)
+                    Text("Charge to 100% by 8 AM daily, starting as late as possible.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Add") {
+                    let entry = ScheduleEntry(
+                        name: "Ready by 8:00",
+                        mode: .readyBy,
+                        days: Set(Weekday.allCases),
+                        endTime: DateComponents(hour: 8, minute: 0),
+                        targetPercent: 100,
+                        outsidePercent: viewModel.chargeLimitPercent
+                    )
+                    viewModel.saveScheduleEntry(entry)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+        }
+    }
+
+    private func activeScheduleSection(_ active: ScheduleEntry) -> some View {
+        Section("Currently Active") {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(.blue)
+                    .frame(width: 8, height: 8)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(active.name)
+                        .font(.subheadline.weight(.medium))
+                    Text(scheduleDescription(active))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    // MARK: - Row
+
+    private func scheduleRow(_ entry: ScheduleEntry) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(entry.name)
+                        .font(.subheadline.weight(.medium))
+                    if entry.isOneTime {
+                        Text("One-time")
+                            .font(.system(size: 8, weight: .medium))
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(.blue.opacity(0.2))
+                            .foregroundStyle(.blue)
+                            .clipShape(Capsule())
+                    }
+                }
+                Text(scheduleDescription(entry))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 2) {
+                    ForEach(Weekday.allCases) { day in
+                        Text(day.initial)
+                            .font(.system(size: 8, weight: entry.days.contains(day) ? .bold : .regular))
+                            .foregroundStyle(entry.days.contains(day) ? .primary : .quaternary)
+                    }
+                }
+            }
+
+            Spacer()
+
+            Toggle("", isOn: Binding(
+                get: { entry.enabled },
+                set: { viewModel.toggleScheduleEntry(entry.id, enabled: $0) }
+            ))
+            .labelsHidden()
+
+            Button {
+                editingEntry = entry
+            } label: {
+                Image(systemName: "pencil")
+                    .font(.caption)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                viewModel.removeScheduleEntry(entry.id)
+            } label: {
+                Image(systemName: "trash")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func scheduleDescription(_ entry: ScheduleEntry) -> String {
+        switch entry.mode {
+        case .window:
+            let start = ScheduleEntry.formatTime(entry.startTime)
+            let end = ScheduleEntry.formatTime(entry.endTime)
+            return "\(start)\u{2013}\(end): \(entry.targetPercent)%, otherwise \(entry.outsidePercent)%"
+        case .readyBy:
+            let time = ScheduleEntry.formatTime(entry.endTime)
+            return "Ready by \(time) at \(entry.targetPercent)%, otherwise \(entry.outsidePercent)%"
+        }
+    }
+}
+
+// MARK: - Edit Sheet
+
+private struct ScheduleEditSheet: View {
+    @ObservedObject var viewModel: AppViewModel
+    @Environment(\.dismiss) private var dismiss
+    let entry: ScheduleEntry?
+
+    @State private var name: String = ""
+    @State private var mode: ScheduleMode = .window
+    @State private var days: Set<Weekday> = Set(Weekday.allCases)
+    @State private var startTime = Calendar.current.date(from: DateComponents(hour: 22, minute: 0)) ?? Date()
+    @State private var endTime = Calendar.current.date(from: DateComponents(hour: 8, minute: 0)) ?? Date()
+    @State private var targetPercent: Int = 100
+    @State private var outsidePercent: Int = 80
+    @State private var isOneTime: Bool = false
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text(entry == nil ? "New Schedule" : "Edit Schedule")
+                .font(.headline)
+
+            Form {
+                TextField("Name", text: $name)
+
+                Picker("Mode", selection: $mode) {
+                    Text("Time Window").tag(ScheduleMode.window)
+                    Text("Ready By").tag(ScheduleMode.readyBy)
+                }
+
+                dayPicker
+
+                if mode == .window {
+                    DatePicker("Start", selection: $startTime, displayedComponents: .hourAndMinute)
+                    DatePicker("End", selection: $endTime, displayedComponents: .hourAndMinute)
+                } else {
+                    DatePicker("Ready by", selection: $endTime, displayedComponents: .hourAndMinute)
+                    Toggle("One-time (auto-delete after 24h)", isOn: $isOneTime)
+                }
+
+                HStack {
+                    Text("Target percent")
+                    Spacer()
+                    Text("\(targetPercent)%")
+                        .monospacedDigit()
+                    Stepper("", value: $targetPercent, in: 20...100, step: 5)
+                        .labelsHidden()
+                }
+
+                HStack {
+                    Text("Outside limit")
+                    Spacer()
+                    Text("\(outsidePercent)%")
+                        .monospacedDigit()
+                    Stepper("", value: $outsidePercent, in: 20...100, step: 5)
+                        .labelsHidden()
+                }
+            }
+            .formStyle(.grouped)
+
+            HStack {
+                Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Spacer()
+                Button(entry == nil ? "Add" : "Save") {
+                    save()
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(24)
+        .frame(width: 420, height: 500)
+        .onAppear { loadEntry() }
+    }
+
+    private var dayPicker: some View {
+        HStack(spacing: 4) {
+            ForEach(Weekday.allCases) { day in
+                Button {
+                    if days.contains(day) { days.remove(day) }
+                    else { days.insert(day) }
+                } label: {
+                    Text(day.initial)
+                        .font(.caption.weight(.medium))
+                        .frame(width: 28, height: 28)
+                }
+                .buttonStyle(.bordered)
+                .tint(days.contains(day) ? .blue : .gray)
+                .controlSize(.small)
+            }
+        }
+    }
+
+    private func loadEntry() {
+        guard let entry else { return }
+        name = entry.name
+        mode = entry.mode
+        days = entry.days
+        startTime = dateFrom(entry.startTime)
+        endTime = dateFrom(entry.endTime)
+        targetPercent = entry.targetPercent
+        outsidePercent = entry.outsidePercent
+        isOneTime = entry.isOneTime
+    }
+
+    private func save() {
+        let calendar = Calendar.current
+        let startComps = calendar.dateComponents([.hour, .minute], from: startTime)
+        let endComps = calendar.dateComponents([.hour, .minute], from: endTime)
+
+        let defaultName: String
+        if mode == .readyBy {
+            defaultName = "Ready by \(ScheduleEntry.formatTime(endComps))"
+        } else {
+            defaultName = "\(ScheduleEntry.formatTime(startComps))\u{2013}\(ScheduleEntry.formatTime(endComps))"
+        }
+
+        let newEntry = ScheduleEntry(
+            id: entry?.id ?? UUID(),
+            name: name.isEmpty ? defaultName : name,
+            enabled: entry?.enabled ?? true,
+            mode: mode,
+            days: days,
+            startTime: startComps,
+            endTime: endComps,
+            targetPercent: targetPercent,
+            outsidePercent: outsidePercent,
+            isOneTime: isOneTime,
+            createdAt: entry?.createdAt ?? Date()
+        )
+
+        viewModel.saveScheduleEntry(newEntry)
+    }
+
+    private func dateFrom(_ comps: DateComponents) -> Date {
+        Calendar.current.date(from: DateComponents(hour: comps.hour ?? 0, minute: comps.minute ?? 0)) ?? Date()
+    }
+}

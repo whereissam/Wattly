@@ -30,6 +30,12 @@ struct CompactPopover: View {
                 controlSection
             }
 
+            // Power flow diagram
+            if viewModel.showPowerFlow, let status = viewModel.batteryStatus {
+                Divider()
+                powerFlowSection(status)
+            }
+
             Divider()
 
             footerSection
@@ -276,6 +282,19 @@ struct CompactPopover: View {
                 }
             }
 
+            // Active schedule indicator
+            if let schedule = viewModel.activeSchedule {
+                HStack(spacing: 4) {
+                    Image(systemName: "calendar.badge.clock")
+                        .font(.caption2)
+                        .foregroundStyle(.blue)
+                    Text(schedule.name)
+                        .font(.caption2)
+                        .foregroundStyle(.blue)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             // Discharge button
             if viewModel.supportsDischarge && viewModel.chargeControlEnabled
                 && viewModel.controlState?.isDischarging != true {
@@ -411,6 +430,24 @@ struct CompactPopover: View {
                 }
             }
         }
+    }
+
+    // MARK: - Power Flow
+
+    private func powerFlowSection(_ status: BatteryStatus) -> some View {
+        DisclosureGroup {
+            PowerFlowView(data: PowerFlowData.from(status))
+                .padding(.top, 4)
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "arrow.left.arrow.right")
+                    .font(.caption2)
+                Text("Power Flow")
+                    .font(.caption)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
     }
 
     // MARK: - Footer

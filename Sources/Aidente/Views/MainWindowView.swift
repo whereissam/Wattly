@@ -9,6 +9,7 @@ struct MainWindowView: View {
     enum SidebarItem: String, CaseIterable, Identifiable {
         case dashboard = "Dashboard"
         case chargeControl = "Charge Control"
+        case schedule = "Schedule"
         case safety = "Safety"
         case insights = "Insights"
         case calibration = "Calibration"
@@ -21,6 +22,7 @@ struct MainWindowView: View {
             switch self {
             case .dashboard: return "square.grid.2x2"
             case .chargeControl: return "bolt.fill"
+            case .schedule: return "calendar.badge.clock"
             case .safety: return "shield.fill"
             case .insights: return "chart.line.uptrend.xyaxis"
             case .calibration: return "arrow.triangle.2.circlepath"
@@ -31,7 +33,7 @@ struct MainWindowView: View {
 
         var group: SidebarGroup {
             switch self {
-            case .dashboard, .chargeControl, .safety: return .battery
+            case .dashboard, .chargeControl, .schedule, .safety: return .battery
             case .insights, .calibration: return .analysis
             case .settings, .diagnostics: return .app
             }
@@ -113,6 +115,8 @@ struct MainWindowView: View {
             DashboardView(viewModel: viewModel)
         case .chargeControl:
             ChargeControlView(viewModel: viewModel)
+        case .schedule:
+            ScheduleView(viewModel: viewModel)
         case .safety:
             SafetyView(viewModel: viewModel)
         case .insights:

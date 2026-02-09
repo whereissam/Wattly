@@ -115,6 +115,47 @@ struct TopUpIntent: AppIntent {
     }
 }
 
+// MARK: - Set Schedule
+
+@available(macOS 14.0, *)
+struct SetScheduleIntent: AppIntent {
+    static let title: LocalizedStringResource = "Set Charge Schedule"
+    static let description = IntentDescription("Set Aidente to charge to a target percent by a specific time.")
+
+    @Parameter(title: "Target Percent", default: 100)
+    var targetPercent: Int
+
+    @Parameter(title: "Hour", default: 8)
+    var hour: Int
+
+    @Parameter(title: "Minute", default: 0)
+    var minute: Int
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Charge to \(\.$targetPercent)% by \(\.$hour):\(\.$minute)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let vm = AppViewModel.shared else {
+            return .result(dialog: "Aidente is not running.")
+        }
+
+        let entry = ScheduleEntry(
+            name: "Siri: Ready by \(hour):\(String(format: "%02d", minute))",
+            mode: .readyBy,
+            days: Set(Weekday.allCases),
+            endTime: DateComponents(hour: max(0, min(23, hour)), minute: max(0, min(59, minute))),
+            targetPercent: max(20, min(100, targetPercent)),
+            outsidePercent: vm.chargeLimitPercent,
+            isOneTime: true
+        )
+        vm.saveScheduleEntry(entry)
+
+        return .result(dialog: "Schedule set: charge to \(targetPercent)% by \(hour):\(String(format: "%02d", minute)).")
+    }
+}
+
 // MARK: - Toggle Charging
 
 @available(macOS 14.0, *)
@@ -176,6 +217,15 @@ struct AidenteShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Top Up Battery",
             systemImageName: "bolt.fill"
+        )
+
+        AppShortcut(
+            intent: SetScheduleIntent(),
+            phrases: [
+                "Set \(.applicationName) to charge to \(\.$targetPercent) percent by \(\.$hour) \(\.$minute)"
+            ],
+            shortTitle: "Set Charge Schedule",
+            systemImageName: "calendar.badge.clock"
         )
     }
 }

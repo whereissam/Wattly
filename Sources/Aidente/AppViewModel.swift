@@ -34,6 +34,10 @@ final class AppViewModel: ObservableObject {
     // Charge override
     @Published var chargeOverride: ChargeOverride?
 
+    // Schedule
+    @Published var activeSchedule: ScheduleEntry?
+    @Published var scheduleEntries: [ScheduleEntry] = []
+
     // MARK: - User Settings
 
     @AppStorage("chargeLimitPercent") var chargeLimitPercent: Int = 80
@@ -59,6 +63,9 @@ final class AppViewModel: ObservableObject {
 
     // MagSafe LED
     @AppStorage("magSafeLEDEnabled") var magSafeLEDEnabled: Bool = false
+
+    // Power flow
+    @AppStorage("showPowerFlow") var showPowerFlow: Bool = false
 
     // Menu bar display
     @AppStorage("showPercentInMenuBar") var showPercentInMenuBar: Bool = false
@@ -118,6 +125,7 @@ final class AppViewModel: ObservableObject {
     private var controller: ChargeLimitController?
     private var calibrationController: CalibrationController?
     private var topUpRevertTask: Task<Void, Never>?
+    private var scheduleController: ScheduleController?
 
     init() {
         Self.shared = self
@@ -127,11 +135,14 @@ final class AppViewModel: ObservableObject {
         NotificationManager.shared.requestAuthorization()
         resumeCalibrationIfNeeded()
         loadPersistedOverride()
+        loadSchedules()
 
         // Auto-start charge control if experimental was previously enabled
         if experimentalEnabled {
             startChargeControl()
         }
+
+        startScheduleController()
     }
 
     /// Called when the user toggles experimental mode on/off.
@@ -607,9 +618,72 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    // MARK: - Schedule Management
+
+    func saveScheduleEntry(_ entry: ScheduleEntry) {
+        if let index = scheduleEntries.firstIndex(where: { $0.id == entry.id }) {
+            scheduleEntries[index] = entry
+        } else {
+            scheduleEntries.append(entry)
+        }
+        ScheduleEntry.saveAll(scheduleEntries)
+        scheduleController?.setEntries(scheduleEntries)
+    }
+
+    func removeScheduleEntry(_ id: UUID) {
+        scheduleEntries.removeAll { $0.id == id }
+        ScheduleEntry.saveAll(scheduleEntries)
+        scheduleController?.setEntries(scheduleEntries)
+    }
+
+    func toggleScheduleEntry(_ id: UUID, enabled: Bool) {
+        guard let index = scheduleEntries.firstIndex(where: { $0.id == id }) else { return }
+        scheduleEntries[index].enabled = enabled
+        ScheduleEntry.saveAll(scheduleEntries)
+        scheduleController?.setEntries(scheduleEntries)
+    }
+
+    private func loadSchedules() {
+        scheduleEntries = ScheduleEntry.loadAll()
+    }
+
+    private func startScheduleController() {
+        let ctrl = ScheduleController()
+        ctrl.batteryStatusProvider = {
+            let reader = BatteryReader()
+            if let status = try? reader.readStatus() {
+                return (percent: status.currentPercent, minutesToFull: status.timeToFull)
+            }
+            return (percent: 100, minutesToFull: nil)
+        }
+        ctrl.onLimitChange = { [weak self] limit in
+            Task { @MainActor in
+                guard let self else { return }
+                // Don't override active charge override (top-up, timed)
+                guard self.chargeOverride == nil else { return }
+                self.controller?.limitPercent = limit
+            }
+        }
+        ctrl.onScheduleDeactivated = { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.controller?.limitPercent = self.chargeLimitPercent
+            }
+        }
+        ctrl.onActiveScheduleChange = { [weak self] entry in
+            Task { @MainActor in
+                self?.activeSchedule = entry
+            }
+        }
+        ctrl.setEntries(scheduleEntries)
+        ctrl.start()
+        scheduleController = ctrl
+    }
+
     // MARK: - Quit
 
     func onQuit() {
+        scheduleController?.stop()
         if isCalibrating {
             calibrationController?.cancel()
         }
