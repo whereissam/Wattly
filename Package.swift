@@ -11,6 +11,7 @@ let package = Package(
         .library(name: "SMCKit", targets: ["SMCKit"]),
         .library(name: "BatteryKit", targets: ["BatteryKit"]),
         .library(name: "AidenteKit", targets: ["AidenteKit"]),
+        .executable(name: "Aidente", targets: ["Aidente"]),
         .executable(name: "aidente-cli", targets: ["aidente-cli"]),
         .executable(name: "AidenteHelper", targets: ["AidenteHelper"]),
     ],
@@ -50,6 +51,13 @@ let package = Package(
             name: "AidenteKit",
             dependencies: ["SMCKit", "BatteryKit"],
             path: "Sources/AidenteKit"
+        ),
+
+        // Main menu bar app (SwiftUI)
+        .executableTarget(
+            name: "Aidente",
+            dependencies: ["AidenteKit"],
+            path: "Sources/Aidente"
         ),
 
         // Privileged helper daemon (runs as root via launchd)

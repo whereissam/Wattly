@@ -234,6 +234,9 @@ public final class ChargeLimitController: @unchecked Sendable {
     private func handleWake() {
         lock.lock()
         _state = .monitoring
+        // SMC registers may have been reset during sleep, so we can't trust
+        // _inhibitActive. Clear it to force evaluate() to re-apply if needed.
+        _inhibitActive = false
         lock.unlock()
 
         // Re-evaluate after wake — Apple Silicon CH0C may reset during sleep

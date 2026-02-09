@@ -22,6 +22,7 @@ public final class PowerSourceMonitor: @unchecked Sendable {
     public typealias EventHandler = @Sendable (PowerEvent, BatteryStatus) -> Void
 
     private var runLoopSource: CFRunLoopSource?
+    private var retainedSelf: UnsafeMutableRawPointer?
     private var handler: EventHandler?
     private let reader = BatteryReader()
 
@@ -44,8 +45,10 @@ public final class PowerSourceMonitor: @unchecked Sendable {
 
         self.handler = handler
 
-        // Create a bridging context to pass self into the C callback
+        // Create a bridging context to pass self into the C callback.
+        // Store the pointer so we can release the +1 retain in stop().
         let context = Unmanaged.passRetained(self).toOpaque()
+        self.retainedSelf = context
 
         let source = IOPSNotificationCreateRunLoopSource({ context in
             guard let context else { return }
@@ -68,6 +71,10 @@ public final class PowerSourceMonitor: @unchecked Sendable {
         if let source = runLoopSource {
             CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .defaultMode)
             runLoopSource = nil
+        }
+        if let context = retainedSelf {
+            Unmanaged<PowerSourceMonitor>.fromOpaque(context).release()
+            retainedSelf = nil
         }
         handler = nil
     }

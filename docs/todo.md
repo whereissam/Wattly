@@ -176,36 +176,37 @@
 
 > Build a minimal, native-feeling menu bar app.
 
-* [ ] **Menu bar app wrapper**
-  * `@main` App with `MenuBarExtra` (macOS 13+) or `NSStatusItem` fallback
-  * No Dock icon (`LSUIElement = true` in Info.plist)
-  * Dynamic icon: battery outline with fill level, overlay for limit-active / error states
+* [x] **Menu bar app wrapper**
+  * `@main` App with `MenuBarExtra` + `.menuBarExtraStyle(.window)` (AidenteApp.swift)
+  * Dynamic SF Symbol icon: battery level, charging bolt, limit-active circle (MenuBarIcon.swift)
+  * AppViewModel drives all state via @Published + @AppStorage
 
-* [ ] **Popover — main view**
-  * Current battery % (large, prominent)
-  * Charge limit slider (20–100%, snapping to 5% increments)
-  * "Inhibit Charging" toggle (disabled + tooltip if unsupported)
-  * Power source indicator (AC / Battery)
-  * "Experimental" badge on control features
-  * Settings gear icon → preferences
+* [x] **Popover — main view**
+  * Large battery % display with health ring
+  * Charge limit slider (20–100%, step 5) — disabled unless experimental mode on
+  * "Pause Charging" toggle with unsupported hardware warning tooltip
+  * Power source indicator (AC/Battery) with charging state
+  * "Experimental" capsule badge on control features
+  * Stats toggle + Settings link + Quit button in footer
 
-* [ ] **Popover — stats view**
-  * Health: `maxCapacity / designCapacity` as percentage + bar
-  * Cycle count (with context: "X of ~1000 recommended")
-  * Temperature gauge (green < 35C, yellow < 40C, red >= 40C)
-  * Voltage + amperage (collapsible detail)
+* [x] **Popover — stats view**
+  * Health: maxCapacity / designCapacity as % with detail row
+  * Cycle count with "of ~1000 recommended" context
+  * Temperature with color coding (green < 35C, yellow < 40C, red >= 40C)
+  * Electrical detail in collapsible DisclosureGroup (voltage, current, power in watts)
+  * Time to full / time remaining estimates
 
-* [ ] **Preferences window**
-  * General: Launch at login, charge limit default
-  * Safety: Hard floor for discharge (default 20%), auto-reset on quit
-  * Advanced: Enable/disable experimental features, diagnostics export
-  * About: Version, helper version, hardware support status
+* [x] **Preferences window**
+  * General: launch at login (SMAppService.mainApp), default charge limit picker
+  * Safety: hard floor picker (10-30%), auto-reset on quit toggle
+  * Advanced: experimental features toggle, helper install/uninstall, diagnostics export
+  * About: hardware info, chip family, support level, helper version
 
-* [ ] **Permissions flow**
-  * First launch: explain why admin password is needed to install helper
-  * Show "Install Helper" button → trigger `SMAppService.register()`
-  * Handle denial gracefully → run in read-only mode
-  * Show helper status in preferences (installed / not installed / version mismatch)
+* [x] **Permissions flow**
+  * Install/uninstall helper via `SMAppService.daemon` in Advanced preferences tab
+  * Helper status shown as Installed/Not Installed with version info
+  * App runs fully in read-only mode when helper not installed (controls disabled)
+  * checkHelperStatus() on preferences appear
 
 ---
 
