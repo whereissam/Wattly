@@ -112,6 +112,21 @@ public final class HelperClient: @unchecked Sendable {
         }
     }
 
+    /// Set MagSafe LED color via the helper (requires root).
+    /// Values: 1=auto, 3=green, 4=orange.
+    public func setMagSafeLED(value: UInt8) async throws {
+        let proxy = try getProxy()
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            proxy.setMagSafeLED(value: value) { error in
+                if let error {
+                    cont.resume(throwing: error)
+                } else {
+                    cont.resume()
+                }
+            }
+        }
+    }
+
     /// Enable/disable force discharge (CH0I) via the helper (requires root).
     public func setForceDischarge(enabled: Bool) async throws {
         let proxy = try getProxy()

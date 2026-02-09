@@ -112,6 +112,17 @@ public final class ChargeLimitController: @unchecked Sendable {
         }
     }
 
+    // MARK: - MagSafe LED
+
+    /// When enabled, control MagSafe LED color to reflect charging state.
+    /// Green when limit reached, orange when charging toward limit, auto when disabled.
+    public var magSafeLEDEnabled: Bool = false
+
+    /// MagSafe LED SMC key values
+    private static let ledAuto: UInt8 = 0x01
+    private static let ledGreen: UInt8 = 0x03
+    private static let ledOrange: UInt8 = 0x04
+
     // MARK: - Heat Protection
 
     /// Whether heat protection is enabled.
@@ -145,6 +156,7 @@ public final class ChargeLimitController: @unchecked Sendable {
     private var _dischargeEnabled = false
     private var _dischargeActive = false
     private var _preventSleepUntilLimit = false
+    private var _lastLEDValue: UInt8 = 0x01  // Track to avoid redundant writes
     private var _sailingModeEnabled = false
     private var _heatProtectionEnabled = false
     private var _heatProtectionActive = false
@@ -222,6 +234,7 @@ public final class ChargeLimitController: @unchecked Sendable {
         _dischargeActive = false
         _heatProtectionActive = false
         _lastInhibitReason = nil
+        _lastLEDValue = Self.ledAuto
         lock.unlock()
 
         if wasInhibiting || wasDischarging {
@@ -338,6 +351,9 @@ public final class ChargeLimitController: @unchecked Sendable {
 
         // --- Sleep prevention assertion ---
         updateSleepAssertion(status: status)
+
+        // --- MagSafe LED ---
+        updateMagSafeLED()
     }
 
     /// Evaluate heat protection. Returns true if charging should be inhibited due to heat.
@@ -516,6 +532,37 @@ public final class ChargeLimitController: @unchecked Sendable {
         } else if !needsAssertion && hasSleepAssertion {
             releaseSleepAssertion()
         }
+    }
+
+    // MARK: - MagSafe LED Control
+
+    private func updateMagSafeLED() {
+        guard magSafeLEDEnabled, hardwareInfo.smcKeys.magSafeLEDKey != nil else {
+            // Reset to auto if feature was just disabled
+            if _lastLEDValue != Self.ledAuto {
+                _lastLEDValue = Self.ledAuto
+                Task { try? await helperClient.setMagSafeLED(value: Self.ledAuto) }
+            }
+            return
+        }
+
+        lock.lock()
+        let inhibiting = _inhibitActive
+        let limit = _limitPercent
+        lock.unlock()
+
+        let desiredValue: UInt8
+        if limit >= 100 {
+            desiredValue = Self.ledAuto
+        } else if inhibiting {
+            desiredValue = Self.ledGreen
+        } else {
+            desiredValue = Self.ledOrange
+        }
+
+        guard desiredValue != _lastLEDValue else { return }
+        _lastLEDValue = desiredValue
+        Task { try? await helperClient.setMagSafeLED(value: desiredValue) }
     }
 
     // MARK: - Sleep/Wake

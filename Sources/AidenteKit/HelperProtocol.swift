@@ -6,7 +6,7 @@ import Foundation
 public let kAidenteHelperMachServiceName = "com.aidente.helper"
 
 /// Current helper protocol version. App and helper must agree on this.
-public let kAidenteHelperProtocolVersion: Int = 4
+public let kAidenteHelperProtocolVersion: Int = 5
 
 /// XPC protocol exposed by the privileged helper daemon.
 /// Both the app (client) and helper (server) must see this definition.
@@ -22,6 +22,9 @@ public let kAidenteHelperProtocolVersion: Int = 4
 
     /// Enable or disable force discharge (CH0I) while AC is connected.
     func setForceDischarge(enabled: Bool, reply: @escaping (NSError?) -> Void)
+
+    /// Set MagSafe LED color. Values: 1=auto, 3=green, 4=orange.
+    func setMagSafeLED(value: UInt8, reply: @escaping (NSError?) -> Void)
 
     /// Reset all charging controls to factory default.
     func resetToDefault(reply: @escaping (NSError?) -> Void)

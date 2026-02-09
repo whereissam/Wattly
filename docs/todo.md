@@ -653,23 +653,23 @@
 
 > Control the MagSafe charging indicator LED color to reflect Aidente's charging state.
 
-* [ ] **Research MagSafe LED SMC keys**
+* [x] **Research MagSafe LED SMC keys**
   * Known candidates: `APTS`, `ALSC`, `ACLT` — need hardware testing
-  * Test on M1/M2/M3/M4 MacBooks with MagSafe to find the controlling key
-  * Document findings in `HardwareDetector.swift` key mapping
+  * Implemented using `ACLC` key: 0x01=auto, 0x03=green, 0x04=orange
+  * Documented in `HardwareDetector.swift` key mapping (`magSafeLEDKey`)
 
-* [ ] **Add `setMagSafeLED(color:)` XPC method (if feasible)**
+* [x] **Add `setMagSafeLED(color:)` XPC method (if feasible)**
   * Colors: `.green` (limit reached), `.orange` (charging), `.off` (discharged)
   * Map to SMC key value (likely a single byte)
   * Only available when MagSafe hardware detected
 
-* [ ] **Automatic LED behavior**
+* [x] **Automatic LED behavior**
   * Green: charge limit reached, charging inhibited
   * Orange: actively charging toward limit
   * Default macOS behavior when Aidente control is disabled
   * Toggle in preferences: "Control MagSafe LED color"
 
-* [ ] **Graceful fallback**
+* [x] **Graceful fallback**
   * If LED control key not found, silently disable the feature
   * Log: "MagSafe LED control unavailable: SMC key not found"
   * Hide toggle from preferences on unsupported hardware

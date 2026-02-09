@@ -32,6 +32,9 @@ public struct SMCKeySet: Sendable {
     public let inhibitChargingFallbackKey: String?
     /// Key to force discharge (Apple Silicon: CH0I)
     public let forceDischargeKey: String?
+    /// Key to control MagSafe LED color (Apple Silicon: ACLC)
+    /// Values: 0x01 = auto (macOS default), 0x03 = green, 0x04 = orange
+    public let magSafeLEDKey: String?
 }
 
 /// Hardware information for the current machine.
@@ -109,21 +112,24 @@ public struct HardwareDetector: Sendable {
                 chargeLimitKey: "BCLM",
                 inhibitChargingKey: nil,
                 inhibitChargingFallbackKey: nil,
-                forceDischargeKey: nil
+                forceDischargeKey: nil,
+                magSafeLEDKey: nil
             )
         case .m1, .m2, .m3, .m4:
             return SMCKeySet(
                 chargeLimitKey: nil,  // No hardware charge limit on AS
                 inhibitChargingKey: "CH0C",
                 inhibitChargingFallbackKey: "CH0B",
-                forceDischargeKey: "CH0I"
+                forceDischargeKey: "CH0I",
+                magSafeLEDKey: "ACLC"  // MagSafe LED control
             )
         case .unknown:
             return SMCKeySet(
                 chargeLimitKey: nil,
                 inhibitChargingKey: nil,
                 inhibitChargingFallbackKey: nil,
-                forceDischargeKey: nil
+                forceDischargeKey: nil,
+                magSafeLEDKey: nil
             )
         }
     }

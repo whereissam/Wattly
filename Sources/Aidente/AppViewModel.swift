@@ -57,6 +57,9 @@ final class AppViewModel: ObservableObject {
     @AppStorage("persistOnQuit") var persistOnQuit: Bool = false
     @AppStorage("preventSleepUntilLimit") var preventSleepUntilLimit: Bool = false
 
+    // MagSafe LED
+    @AppStorage("magSafeLEDEnabled") var magSafeLEDEnabled: Bool = false
+
     // Menu bar display
     @AppStorage("showPercentInMenuBar") var showPercentInMenuBar: Bool = false
     @AppStorage("showWattsInMenuBar") var showWattsInMenuBar: Bool = false
@@ -91,6 +94,11 @@ final class AppViewModel: ObservableObject {
     /// Whether this hardware supports force discharge (CH0I key available).
     var supportsDischarge: Bool {
         hardwareInfo?.smcKeys.forceDischargeKey != nil
+    }
+
+    /// Whether this hardware supports MagSafe LED control (ACLC key available).
+    var supportsMagSafeLED: Bool {
+        hardwareInfo?.smcKeys.magSafeLEDKey != nil
     }
 
     /// Whether discharge can be started right now.
@@ -183,6 +191,7 @@ final class AppViewModel: ObservableObject {
         ctrl.dischargeEnabled = dischargeEnabled
         ctrl.inhibitChargingOnSleep = inhibitChargingOnSleep
         ctrl.preventSleepUntilLimit = preventSleepUntilLimit
+        ctrl.magSafeLEDEnabled = magSafeLEDEnabled
         ctrl.onStateChange = { [weak self] state in
             Task { @MainActor in
                 self?.controlState = state
@@ -264,6 +273,14 @@ final class AppViewModel: ObservableObject {
     func updatePreventSleepUntilLimit(_ enabled: Bool) {
         preventSleepUntilLimit = enabled
         controller?.preventSleepUntilLimit = enabled
+    }
+
+    // MARK: - MagSafe LED
+
+    func updateMagSafeLED(_ enabled: Bool) {
+        magSafeLEDEnabled = enabled
+        controller?.magSafeLEDEnabled = enabled
+        controller?.evaluateNow()
     }
 
     // MARK: - Recommended Mode

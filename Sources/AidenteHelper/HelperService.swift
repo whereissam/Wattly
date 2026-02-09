@@ -171,6 +171,39 @@ final class HelperService: NSObject, AidenteHelperProtocol {
         }
     }
 
+    func setMagSafeLED(value: UInt8, reply: @escaping (NSError?) -> Void) {
+        guard let smc = smcClient else {
+            reply(helperError(.smcWriteFailed, "SMC connection not available"))
+            return
+        }
+
+        let keys = hardware.smcKeys
+        guard let key = keys.magSafeLEDKey else {
+            reply(helperError(.smcWriteFailed,
+                              "MagSafe LED control not available for \(hardware.chipFamily.rawValue)"))
+            return
+        }
+
+        // Validate: only 0x01 (auto), 0x03 (green), 0x04 (orange) allowed
+        guard [0x01, 0x03, 0x04].contains(value) else {
+            reply(helperError(.invalidArgument, "Invalid LED value: \(value). Use 1=auto, 3=green, 4=orange"))
+            return
+        }
+
+        do {
+            let oldValue = smc.readByte(key)
+            try smc.writeKey(key, bytes: [value])
+            AuditLog.shared.log(action: "setMagSafeLED", key: key,
+                                oldValue: oldValue.map { String(format: "0x%02x", $0) } ?? "?",
+                                newValue: String(format: "0x%02x", value))
+            reply(nil)
+        } catch {
+            AuditLog.shared.log(action: "setMagSafeLED",
+                                result: "error: \(error.localizedDescription)")
+            reply(helperError(.smcWriteFailed, error.localizedDescription))
+        }
+    }
+
     func resetToDefault(reply: @escaping (NSError?) -> Void) {
         guard let smc = smcClient else {
             reply(helperError(.smcWriteFailed, "SMC connection not available"))
@@ -202,6 +235,15 @@ final class HelperService: NSObject, AidenteHelperProtocol {
             do {
                 try smc.writeKey(key, bytes: [0x00])
                 AuditLog.shared.log(action: "resetToDefault", key: key, newValue: "0x00")
+            } catch {
+                errors.append("\(key): \(error.localizedDescription)")
+            }
+        }
+
+        if let key = keys.magSafeLEDKey {
+            do {
+                try smc.writeKey(key, bytes: [0x01])  // 0x01 = auto (macOS default)
+                AuditLog.shared.log(action: "resetToDefault", key: key, newValue: "0x01")
             } catch {
                 errors.append("\(key): \(error.localizedDescription)")
             }
@@ -247,6 +289,7 @@ final class HelperService: NSObject, AidenteHelperProtocol {
         if let k = keys.inhibitChargingKey { allKeys.insert(k) }
         if let k = keys.inhibitChargingFallbackKey { allKeys.insert(k) }
         if let k = keys.forceDischargeKey { allKeys.insert(k) }
+        if let k = keys.magSafeLEDKey { allKeys.insert(k) }
 
         for key in allKeys.sorted() {
             if let val = try? smc.readKey(key) {

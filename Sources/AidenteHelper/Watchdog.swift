@@ -100,6 +100,16 @@ final class Watchdog: @unchecked Sendable {
             }
         }
 
+        if let key = keys.magSafeLEDKey {
+            do {
+                try smc.writeKey(key, bytes: [0x01])  // 0x01 = auto
+                AuditLog.shared.log(action: "safety_reset", key: key, newValue: "0x01")
+            } catch {
+                AuditLog.shared.log(action: "safety_reset", key: key,
+                                    result: "error: \(error.localizedDescription)")
+            }
+        }
+
         AuditLog.shared.log(action: "safety_reset", result: "complete")
     }
 }

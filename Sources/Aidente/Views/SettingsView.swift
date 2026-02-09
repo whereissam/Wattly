@@ -88,6 +88,18 @@ struct SettingsView: View {
 
                     sleepQuitSection
 
+                    if viewModel.supportsMagSafeLED {
+                        Section("MagSafe LED") {
+                            Toggle("Control MagSafe LED color", isOn: Binding(
+                                get: { viewModel.magSafeLEDEnabled },
+                                set: { viewModel.updateMagSafeLED($0) }
+                            ))
+                            Text("Green when limit reached, orange while charging toward limit. Reverts to default when disabled.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
                     Section("Notifications") {
                         Toggle("Enable notifications", isOn: $viewModel.notificationsEnabled)
                         Text("Get notified when charge limits are reached, heat protection activates, and calibration progresses.")
