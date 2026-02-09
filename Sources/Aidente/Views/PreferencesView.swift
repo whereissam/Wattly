@@ -157,6 +157,70 @@ private struct AdvancedTab: View {
         }
         .formStyle(.grouped)
         .padding()
+        .sheet(isPresented: $viewModel.showHelperInstallSheet) {
+            HelperInstallSheet(viewModel: viewModel)
+        }
+    }
+}
+
+// MARK: - Helper Install Pre-flight Sheet
+
+private struct HelperInstallSheet: View {
+    @ObservedObject var viewModel: AppViewModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "gearshape.2.fill")
+                .font(.system(size: 36))
+                .foregroundStyle(.secondary)
+
+            Text("Install Background Helper")
+                .font(.headline)
+
+            VStack(alignment: .leading, spacing: 10) {
+                Label {
+                    Text("Aidente needs a background helper to communicate with battery hardware.")
+                } icon: {
+                    Image(systemName: "bolt.batteryblock.fill")
+                        .foregroundStyle(.orange)
+                }
+
+                Label {
+                    Text("macOS will show a \"Background Items Added\" notification — this is expected.")
+                } icon: {
+                    Image(systemName: "bell.badge.fill")
+                        .foregroundStyle(.blue)
+                }
+
+                Label {
+                    Text("You can remove it at any time from Settings \u{2192} Advanced \u{2192} Uninstall Helper.")
+                } icon: {
+                    Image(systemName: "trash.fill")
+                        .foregroundStyle(.red)
+                }
+            }
+            .font(.subheadline)
+
+            Divider()
+
+            HStack {
+                Button("Cancel") {
+                    dismiss()
+                }
+                .keyboardShortcut(.cancelAction)
+
+                Spacer()
+
+                Button("Install Helper") {
+                    viewModel.confirmInstallHelper()
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(24)
+        .frame(width: 400)
     }
 }
 
@@ -270,6 +334,44 @@ private struct DiagnosticsTab: View {
         guard viewModel.helperInstalled else { return }
         viewModel.fetchAuditLog()
         viewModel.fetchSMCKeyValues()
+        viewModel.fetchHelperDiagnostics()
+    }
+
+    /// Known good default values per chip family for comparison.
+    private static let knownGoodValues: [String: [String: String]] = [
+        "Intel": [
+            "BCLM": "64 (100 = no limit)",
+        ],
+        "Apple M1": [
+            "CH0B": "00 (0x00 = charging enabled)",
+            "CH0C": "00 (0x00 = charging enabled)",
+            "CH0I": "00 (0x00 = discharge disabled)",
+        ],
+        "Apple M2": [
+            "CH0B": "00 (0x00 = charging enabled)",
+            "CH0C": "00 (0x00 = charging enabled)",
+            "CH0I": "00 (0x00 = discharge disabled)",
+        ],
+        "Apple M3": [
+            "CH0B": "00 (0x00 = charging enabled)",
+            "CH0C": "00 (0x00 = charging enabled)",
+            "CH0I": "00 (0x00 = discharge disabled)",
+        ],
+        "Apple M4": [
+            "CH0B": "00 (0x00 = charging enabled)",
+            "CH0C": "00 (0x00 = charging enabled)",
+            "CH0I": "00 (0x00 = discharge disabled)",
+        ],
+    ]
+
+    private static func thermalStateDescription(_ state: ProcessInfo.ThermalState) -> String {
+        switch state {
+        case .nominal: return "Nominal"
+        case .fair: return "Fair"
+        case .serious: return "Serious"
+        case .critical: return "Critical"
+        @unknown default: return "Unknown"
+        }
     }
 
     private func exportDiagnostics() {
@@ -304,8 +406,20 @@ private struct DiagnosticsTab: View {
         // System
         lines.append("--- System ---")
         lines.append("macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)")
+        lines.append("Thermal State: \(Self.thermalStateDescription(ProcessInfo.processInfo.thermalState))")
         lines.append("Helper Installed: \(viewModel.helperInstalled)")
         lines.append("Helper Version: \(viewModel.helperVersion)")
+        lines.append("")
+
+        // Helper Diagnostics
+        lines.append("--- Helper Diagnostics ---")
+        if viewModel.helperDiagnostics.isEmpty {
+            lines.append("(unavailable)")
+        } else {
+            for key in viewModel.helperDiagnostics.keys.sorted() {
+                lines.append("\(key): \(viewModel.helperDiagnostics[key] ?? "")")
+            }
+        }
         lines.append("")
 
         // Battery
@@ -343,13 +457,19 @@ private struct DiagnosticsTab: View {
         lines.append("Auto Reset on Quit: \(viewModel.autoResetOnQuit)")
         lines.append("")
 
-        // SMC Keys
+        // SMC Keys with known-good comparison
         lines.append("--- SMC Key Values ---")
         if viewModel.smcKeyValues.isEmpty {
             lines.append("(none)")
         } else {
+            let chipFamily = viewModel.hardwareInfo?.chipFamily.rawValue ?? ""
+            let goodValues = Self.knownGoodValues[chipFamily] ?? [:]
             for key in viewModel.smcKeyValues.keys.sorted() {
-                lines.append("\(key): \(viewModel.smcKeyValues[key] ?? "")")
+                var line = "\(key): \(viewModel.smcKeyValues[key] ?? "")"
+                if let good = goodValues[key] {
+                    line += "  (default: \(good))"
+                }
+                lines.append(line)
             }
         }
         lines.append("")

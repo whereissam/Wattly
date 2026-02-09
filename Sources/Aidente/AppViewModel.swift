@@ -19,6 +19,8 @@ final class AppViewModel: ObservableObject {
     @Published var chargeControlEnabled: Bool = false
     @Published var auditLogEntries: [String] = []
     @Published var smcKeyValues: [String: String] = [:]
+    @Published var helperDiagnostics: [String: String] = [:]
+    @Published var showHelperInstallSheet: Bool = false
 
     // MARK: - User Settings
 
@@ -103,6 +105,10 @@ final class AppViewModel: ObservableObject {
     // MARK: - Helper Management
 
     func installHelper() {
+        showHelperInstallSheet = true
+    }
+
+    func confirmInstallHelper() {
         do {
             let service = SMAppService.daemon(plistName: "com.aidente.helper.plist")
             try service.register()
@@ -170,6 +176,21 @@ final class AppViewModel: ObservableObject {
             } catch {
                 await MainActor.run {
                     smcKeyValues = ["error": error.localizedDescription]
+                }
+            }
+        }
+    }
+
+    func fetchHelperDiagnostics() {
+        Task {
+            do {
+                let info = try await helperClient.getHelperDiagnostics()
+                await MainActor.run {
+                    helperDiagnostics = info
+                }
+            } catch {
+                await MainActor.run {
+                    helperDiagnostics = ["error": error.localizedDescription]
                 }
             }
         }

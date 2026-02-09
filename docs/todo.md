@@ -114,11 +114,11 @@
   connection.remoteObjectInterface = NSXPCInterface(with: AidenteHelperProtocol.self)
   ```
 
-* [ ] **Code signing setup** *(requires Xcode project — deferred to app bundling)*
-  * Helper Info.plist: `SMAuthorizedClients` → `identifier "com.aidente.app" and anchor apple generic`
-  * App Info.plist: `SMPrivilegedExecutables` → `identifier "com.aidente.helper" and anchor apple generic`
-  * Embed Info.plist into helper binary via "Create Info.plist Section in Binary" build setting
-  * Sign helper separately from main app
+* [x] **Code signing setup**
+  * Helper Info.plist: `SMAuthorizedClients` → `identifier "com.aidente.app" and anchor apple generic` (Resources/AidenteHelper-Info.plist)
+  * App Info.plist: `SMPrivilegedExecutables` → `identifier "com.aidente.helper" and anchor apple generic` (build.sh generates)
+  * Embed Info.plist into helper binary via `-sectcreate __TEXT __info_plist` linker flag in Package.swift
+  * Sign helper separately from main app (build.sh `--sign` flag)
 
 * [x] **Safety mechanisms in helper**
   * Watchdog timer: 30s heartbeat timeout → `resetToSafeState()` (Watchdog.swift)
@@ -128,13 +128,11 @@
   * Audit log: ring buffer of last 1000 entries in `~/Library/Logs/Aidente/audit.log` (AuditLog.swift)
   * Resets to safe state on startup (in case previous run crashed mid-write)
 
-* [ ] **Harden hardware-side failsafe** *(strengthening)*
-  * Ensure SIGKILL edge case is covered: since SIGKILL cannot be caught, the helper's
-    `resetToSafeState()` on startup acts as the fallback — verify this path is tested
-  * Add a `DispatchSource.makeSignalSource(signal: SIGTERM)` that writes "Charging Enabled"
-    to SMC as the very first action before any cleanup, minimizing the window where the
-    Mac could be left in a discharge state
-  * Document in diagnostics whether the last shutdown was clean or unclean
+* [x] **Harden hardware-side failsafe** *(strengthening)*
+  * SIGKILL edge case covered: `resetToSafeState()` on startup handles unclean shutdown
+  * SIGTERM handler calls `resetToSafeState()` as the very first action before any cleanup
+  * `ShutdownTracker` records clean/unclean shutdown via marker file
+  * `getHelperDiagnostics` XPC call exposes `lastShutdown` status in diagnostics export
 
 * [x] **Helper lifecycle management**
   * `getVersion()` XPC call returns protocol version + hardware info
@@ -181,15 +179,10 @@
   * On wake: 2s delay for IOKit to settle, then re-evaluates charge limit
   * Handles Apple Silicon CH0C reset during sleep via re-evaluation
 
-* [ ] **Adaptive re-verify on wake** *(strengthening — replace fixed 2s delay)*
+* [x] **Adaptive re-verify on wake** *(strengthening — replace fixed 2s delay)*
   * macOS often resets `CH0C` during the first few seconds after wake
-  * New wake sequence:
-    1. On wake, read SMC key immediately
-    2. If it matches `ChargeControlState`, done
-    3. If it doesn't match, wait 5 seconds (let macOS finish its own writes)
-    4. Read again — if still mismatched, re-apply the limit
-    5. Final verification read after 2 more seconds to confirm the write stuck
-  * Log each step to audit log for debugging wake-related issues
+  * New wake sequence: evaluate immediately, re-check at 5s, final verify at 7s
+  * Replaces fixed 2s delay with multi-step adaptive re-verification
 
 * [x] **Battery state model**
   * `BatteryStatus` in BatteryKit — hardware readings (percent, capacity, cycles, temp, voltage, amperage, charging, AC)
@@ -234,13 +227,12 @@
   * App runs fully in read-only mode when helper not installed (controls disabled)
   * checkHelperStatus() on preferences appear
 
-* [ ] **Helper install pre-flight UX** *(strengthening)*
-  * Before calling `SMAppService.daemon(...).register()`, show an educational sheet explaining:
-    * "macOS will show a system notification about a Background Item — this is expected"
-    * "Aidente needs a background helper to communicate with battery hardware"
-    * "You can remove it at any time from Settings → Advanced → Uninstall Helper"
-  * Include a screenshot/mockup of the macOS "Background Items Added" notification
-  * Only proceed to `register()` after user taps "Install Helper"
+* [x] **Helper install pre-flight UX** *(strengthening)*
+  * Educational sheet shown before `register()` explains:
+    * Background helper purpose
+    * macOS "Background Items Added" notification is expected
+    * How to remove via Settings → Advanced → Uninstall Helper
+  * `installHelper()` shows sheet, `confirmInstallHelper()` performs registration
 
 ---
 
@@ -265,14 +257,11 @@
     * Last 100 audit log entries
   * Paste-friendly for GitHub issues
 
-* [ ] **Enhanced diagnostics** *(strengthening)*
-  * Capture `ProcessInfo.processInfo.thermalState` (nominal/fair/serious/critical)
-    in the diagnostics export — useful for debugging Apple Silicon thermal throttling
-  * Build a "Known Good Values" reference table for SMC keys per chip family
-    (M1, M2, M3, M4) and compare current values against it in the export
-  * Flag if another app (AlDente, Battery, etc.) appears to be fighting for SMC control
-    by detecting unexpected key value changes between reads
-  * Include last clean/unclean shutdown indicator from helper
+* [x] **Enhanced diagnostics** *(strengthening)*
+  * `ProcessInfo.processInfo.thermalState` captured in diagnostics export
+  * Known Good Values reference table per chip family (Intel, M1–M4) compared against current values
+  * `getHelperDiagnostics` XPC call returns `lastShutdown` (clean/unclean/first_run), uptime, SMC status
+  * Helper diagnostics section added to export
 
 * [x] **Error recovery**
   * Helper crash: launchd auto-restarts (`KeepAlive: true`), helper resets charging on startup

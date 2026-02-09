@@ -38,6 +38,10 @@ public let kAidenteHelperProtocolVersion: Int = 2
 
     /// Reset charging keys to default and delete audit logs. Call before uninstall.
     func prepareForUninstall(reply: @escaping (NSError?) -> Void)
+
+    /// Get helper diagnostics info as JSON-encoded [String: String].
+    /// Includes shutdown status, uptime, etc.
+    func getHelperDiagnostics(reply: @escaping (Data?, NSError?) -> Void)
 }
 
 // MARK: - XPC Error Domain

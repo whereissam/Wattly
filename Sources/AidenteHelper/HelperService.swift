@@ -225,6 +225,24 @@ final class HelperService: NSObject, AidenteHelperProtocol {
         }
     }
 
+    func getHelperDiagnostics(reply: @escaping (Data?, NSError?) -> Void) {
+        var info: [String: String] = [:]
+        info["lastShutdown"] = ShutdownTracker.shared.statusDescription
+        info["protocolVersion"] = "\(kAidenteHelperProtocolVersion)"
+        info["chipFamily"] = hardware.chipFamily.rawValue
+        info["support"] = hardware.support.rawValue
+        info["model"] = hardware.modelIdentifier
+        info["uptime"] = String(format: "%.0f", ProcessInfo.processInfo.systemUptime)
+        info["smcAvailable"] = smcClient != nil ? "true" : "false"
+
+        do {
+            let data = try JSONEncoder().encode(info)
+            reply(data, nil)
+        } catch {
+            reply(nil, helperError(.smcReadFailed, "Failed to encode diagnostics: \(error.localizedDescription)"))
+        }
+    }
+
     func prepareForUninstall(reply: @escaping (NSError?) -> Void) {
         // Reset charging keys first
         resetToDefault { (error: NSError?) in

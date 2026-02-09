@@ -239,15 +239,22 @@ public final class ChargeLimitController: @unchecked Sendable {
         _inhibitActive = false
         lock.unlock()
 
-        // Re-evaluate after wake — Apple Silicon CH0C may reset during sleep
         startPeriodicCheck()
+        publishState()
 
-        // Small delay to let IOKit settle after wake
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
+        // Adaptive re-verify: macOS often resets CH0C during the first seconds after wake.
+        // Step 1: Evaluate immediately
+        evaluateNow()
+
+        // Step 2: Re-check after 5s (macOS may overwrite our SMC write)
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5.0) { [weak self] in
             self?.evaluateNow()
         }
 
-        publishState()
+        // Step 3: Final verification after 7s to confirm the write stuck
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 7.0) { [weak self] in
+            self?.evaluateNow()
+        }
     }
 
     // MARK: - Periodic Check

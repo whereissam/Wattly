@@ -64,7 +64,16 @@ let package = Package(
         .executableTarget(
             name: "AidenteHelper",
             dependencies: ["AidenteKit"],
-            path: "Sources/AidenteHelper"
+            path: "Sources/AidenteHelper",
+            linkerSettings: [
+                // Embed Info.plist into __TEXT,__info_plist section for SMAuthorizedClients
+                .unsafeFlags([
+                    "-Xlinker", "-sectcreate",
+                    "-Xlinker", "__TEXT",
+                    "-Xlinker", "__info_plist",
+                    "-Xlinker", "Resources/AidenteHelper-Info.plist",
+                ]),
+            ]
         ),
 
         // CLI prototype for feasibility testing

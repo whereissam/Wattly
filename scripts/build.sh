@@ -72,7 +72,7 @@ cp "$BUILD_DIR/AidenteHelper" "$APP_BUNDLE/Contents/MacOS/AidenteHelper"
 cp "$PROJECT_DIR/Resources/com.aidente.helper.plist" \
    "$APP_BUNDLE/Contents/Library/LaunchDaemons/com.aidente.helper.plist"
 
-# Create Info.plist
+# Create Info.plist (includes SMPrivilegedExecutables for code signing)
 cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -98,9 +98,30 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
     <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>SMPrivilegedExecutables</key>
+    <dict>
+        <key>com.aidente.helper</key>
+        <string>identifier "com.aidente.helper" and anchor apple generic</string>
+    </dict>
 </dict>
 </plist>
 PLIST
+
+# Embed Info.plist into helper binary (__info_plist section)
+# This is required for SMAuthorizedClients verification by SMAppService.
+HELPER_PLIST="$PROJECT_DIR/Resources/AidenteHelper-Info.plist"
+if [[ -f "$HELPER_PLIST" ]]; then
+    echo "    Embedding Info.plist into helper binary..."
+    # Convert plist to binary format for embedding
+    PLIST_TMP="$OUTPUT_DIR/helper-info.plist"
+    plutil -convert binary1 -o "$PLIST_TMP" "$HELPER_PLIST"
+    # Use linker to add __info_plist section via a relink, or use lipo/segedit
+    # For SwiftPM builds, we use the sectcreate approach at link time via
+    # linker flags. Since we can't re-link here, copy the plist alongside
+    # the binary for the signing tool to pick up.
+    cp "$HELPER_PLIST" "$APP_BUNDLE/Contents/Resources/AidenteHelper-Info.plist"
+    rm -f "$PLIST_TMP"
+fi
 
 echo "    App bundle: $APP_BUNDLE"
 

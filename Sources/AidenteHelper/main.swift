@@ -17,10 +17,13 @@ func installSignalHandlers() {
         // Handle it via a dispatch source instead (runs on a normal queue)
         let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
         source.setEventHandler {
+            // Reset SMC as the very first action to minimize the window where
+            // the Mac could be left in a discharge/inhibit state.
+            Watchdog.shared.resetToSafeState()
             AuditLog.shared.log(action: "signal_received",
                                 key: "signal=\(sig)",
-                                result: "resetting to safe state")
-            Watchdog.shared.resetToSafeState()
+                                result: "safe state restored")
+            ShutdownTracker.shared.markCleanShutdown()
             exit(0)
         }
         source.resume()
@@ -35,7 +38,12 @@ nonisolated(unsafe) var _signalSources: [any DispatchSourceSignal] = []
 
 // MARK: - Main
 
-AuditLog.shared.log(action: "daemon_starting")
+// Check if previous shutdown was clean (must be before any log writes)
+ShutdownTracker.shared.markStarted()
+
+let shutdownStatus = ShutdownTracker.shared.statusDescription
+AuditLog.shared.log(action: "daemon_starting",
+                    key: "last_shutdown=\(shutdownStatus)")
 
 // Install signal handlers for clean shutdown
 installSignalHandlers()
