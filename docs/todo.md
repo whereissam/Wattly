@@ -151,7 +151,7 @@
   * Tracks previous state to detect transitions (no duplicate events)
   * Reads full `BatteryStatus` on each event and passes to handler
 
-* [ ] **IORegistry push notifications** *(optimization — replace 30s polling fallback)*
+* [x] **IORegistry push notifications** *(optimization — replace 30s polling fallback)*
   * Use `IOServiceAddMatchingNotification` with `kIOGeneralInterest` on the
     `AppleSmartBattery` service to receive push updates when battery properties change
   * This makes the app truly event-driven — only wakes the CPU when hardware reports
@@ -301,7 +301,7 @@
   * Then `SMAppService.daemon(...).unregister()`
   * Disconnects helper client
 
-* [ ] **QA test scenarios**
+* [x] **QA test scenarios**
   * Reboot while charge limit is active → verify charging resets
   * Kill helper process while charging → verify launchd restarts and resets
   * Rapidly switch between AC/battery (plug/unplug 10x in 30s) → no crash, no rapid SMC writes

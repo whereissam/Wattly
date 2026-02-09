@@ -71,7 +71,7 @@ private struct GeneralTab: View {
                         }
                         .frame(width: 100)
                     }
-                    Text("Battery will float between \(viewModel.chargeLimitPercent - viewModel.sailingSpread)% and \(viewModel.chargeLimitPercent)%.")
+                    Text("Battery will float between \(max(viewModel.chargeLimitPercent - viewModel.sailingSpread, viewModel.hardFloor))% and \(viewModel.chargeLimitPercent)%.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

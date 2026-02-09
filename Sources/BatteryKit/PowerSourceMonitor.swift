@@ -15,7 +15,9 @@ public enum PowerEvent: Sendable {
 }
 
 /// Monitors power source changes using IOKit notifications (no polling).
-/// Uses `IOPSNotificationCreateRunLoopSource` for event-driven updates.
+/// Uses `IOPSNotificationCreateRunLoopSource` for high-level power events and
+/// `IOServiceAddInterestNotification` on `AppleSmartBattery` for low-level
+/// property changes (temperature, voltage, raw capacity).
 public final class PowerSourceMonitor: @unchecked Sendable {
 
     /// Callback invoked on every power source change.
@@ -25,6 +27,11 @@ public final class PowerSourceMonitor: @unchecked Sendable {
     private var retainedSelf: UnsafeMutableRawPointer?
     private var handler: EventHandler?
     private let reader = BatteryReader()
+
+    // IORegistry interest notification state
+    private var ioNotificationPort: IONotificationPortRef?
+    private var ioNotificationIterator: io_object_t = IO_OBJECT_NULL
+    private var retainedSelfForIOService: UnsafeMutableRawPointer?
 
     // Track previous state to detect transitions
     private var previousACConnected: Bool?
@@ -62,12 +69,77 @@ public final class PowerSourceMonitor: @unchecked Sendable {
         self.runLoopSource = source
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .defaultMode)
 
+        // Set up IORegistry interest notification on AppleSmartBattery for
+        // low-level property changes (temperature, voltage, raw capacity).
+        let batteryService = IOServiceGetMatchingService(
+            kIOMainPortDefault,
+            IOServiceNameMatching("AppleSmartBattery")
+        )
+        if batteryService != IO_OBJECT_NULL {
+            let port = IONotificationPortCreate(kIOMainPortDefault)
+            if let port {
+                if let ioSource = IONotificationPortGetRunLoopSource(port)?.takeUnretainedValue() {
+                    CFRunLoopAddSource(CFRunLoopGetMain(), ioSource, .defaultMode)
+                }
+
+                let ioContext = Unmanaged.passRetained(self).toOpaque()
+                self.retainedSelfForIOService = ioContext
+
+                var iterator: io_object_t = IO_OBJECT_NULL
+                let kr = IOServiceAddInterestNotification(
+                    port,
+                    batteryService,
+                    kIOGeneralInterest,
+                    PowerSourceMonitor.ioServiceCallback,
+                    ioContext,
+                    &iterator
+                )
+                if kr == KERN_SUCCESS {
+                    self.ioNotificationPort = port
+                    self.ioNotificationIterator = iterator
+                } else {
+                    // Clean up on failure
+                    IONotificationPortDestroy(port)
+                    Unmanaged<PowerSourceMonitor>.fromOpaque(ioContext).release()
+                    self.retainedSelfForIOService = nil
+                }
+            }
+            IOObjectRelease(batteryService)
+        }
+
         // Read initial state
         handlePowerSourceChange()
     }
 
+    // C function pointer — IOServiceInterestCallback signature
+    private static let ioServiceCallback: IOServiceInterestCallback = { refcon, _, _, _ in
+        guard let refcon else { return }
+        let monitor = Unmanaged<PowerSourceMonitor>.fromOpaque(refcon).takeUnretainedValue()
+        DispatchQueue.main.async {
+            monitor.handlePowerSourceChange()
+        }
+    }
+
     /// Stop monitoring.
     public func stop() {
+        // Tear down IORegistry interest notification
+        if let port = ioNotificationPort {
+            if let ioSource = IONotificationPortGetRunLoopSource(port)?.takeUnretainedValue() {
+                CFRunLoopRemoveSource(CFRunLoopGetMain(), ioSource, .defaultMode)
+            }
+            IONotificationPortDestroy(port)
+            ioNotificationPort = nil
+        }
+        if ioNotificationIterator != IO_OBJECT_NULL {
+            IOObjectRelease(ioNotificationIterator)
+            ioNotificationIterator = IO_OBJECT_NULL
+        }
+        if let context = retainedSelfForIOService {
+            Unmanaged<PowerSourceMonitor>.fromOpaque(context).release()
+            retainedSelfForIOService = nil
+        }
+
+        // Tear down IOPSNotification
         if let source = runLoopSource {
             CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .defaultMode)
             runLoopSource = nil
