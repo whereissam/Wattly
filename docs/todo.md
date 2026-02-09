@@ -139,62 +139,36 @@
 
 > Implement the charge control logic that ties power events to SMC writes.
 
-* [ ] **Power source notification handler (replace polling)**
-  * Use `IOPSNotificationCreateRunLoopSource` for event-driven updates:
-    ```swift
-    let source = IOPSNotificationCreateRunLoopSource({ _ in
-        // Read power source info, update state
-    }, nil)
-    CFRunLoopAddSource(CFRunLoopGetCurrent(), source?.takeRetainedValue(), .defaultMode)
-    ```
-  * Detect: AC connected → check if should inhibit charging
-  * Detect: AC disconnected → no action needed
-  * Detect: charging state changed → update UI
+* [x] **Power source notification handler (replace polling)**
+  * `PowerSourceMonitor` in BatteryKit uses `IOPSNotificationCreateRunLoopSource`
+  * Emits `PowerEvent`: `.acConnected`, `.acDisconnected`, `.chargingStateChanged`, `.batteryLevelChanged`
+  * Tracks previous state to detect transitions (no duplicate events)
+  * Reads full `BatteryStatus` on each event and passes to handler
 
-* [ ] **Charge limit controller**
-  * On AC connect: if current % >= limit, send `setInhibitCharging(true)` via XPC
-  * On battery drop below limit: send `setInhibitCharging(false)` via XPC
-  * Hysteresis: don't toggle rapidly — use 2% buffer (e.g. stop at 80%, resume at 78%)
-  * Apple Silicon note: only 80% and 100% are reliably enforced by firmware; for other values, use active toggle approach
+* [x] **Charge limit controller**
+  * `ChargeLimitController` in AidenteKit wires PowerSourceMonitor → HelperClient
+  * Hysteresis: stops at `limit`, resumes at `limit - buffer` (default buffer=2%)
+  * Configurable `hardFloor` (default 20%) — never discharges below this
+  * Periodic 30s re-check while charging (catches missed IOKit notifications)
+  * States: `.disabled` / `.monitoring` / `.paused`
+  * Publishes `ChargeControlState` for UI consumption
 
-* [ ] **SMC write implementation (in helper)**
-  * Intel — `BCLM` key:
-    * Data type: `ui8` (unsigned 8-bit)
-    * Write target percentage (account for ~3% overshoot: to display 80%, write 77)
-    * Also set `BFCL` to match MagSafe LED behavior
-  * Apple Silicon — `CH0B` / `CH0C` keys:
-    * `CH0C` preferred (more consistent, requires firmware >= 13.0)
-    * Write `00` to enable charging, non-zero to disable
-    * `CH0I`: write `01` to force discharge, `00` to stop discharge
-    * Handle edge case: `CH0B` can trigger charging during sleep
+* [x] **SMC write implementation (in helper)**
+  * Implemented in Step 1 (`HelperService.swift`)
+  * Intel: writes BCLM (adjusted -3 for overshoot)
+  * Apple Silicon: writes CH0C (preferred) or CH0B (fallback) + CH0I for discharge
+  * Rate limited (5s minimum between writes)
 
-* [ ] **Sleep/wake handler**
-  * Register for `NSWorkspace.willSleepNotification` / `didWakeNotification`
-  * On sleep: pause all monitoring, no SMC writes
-  * On wake: re-read battery state, re-apply limit if needed
-  * On wake from sleep with Apple Silicon: re-check CH0C (may reset during sleep)
+* [x] **Sleep/wake handler**
+  * `SleepWakeHandler` in AidenteKit listens for `willSleepNotification` / `didWakeNotification`
+  * On sleep: controller pauses, stops periodic checks, no SMC writes
+  * On wake: 2s delay for IOKit to settle, then re-evaluates charge limit
+  * Handles Apple Silicon CH0C reset during sleep via re-evaluation
 
-* [ ] **Battery state model**
-  ```swift
-  struct BatteryStatus: Codable {
-      let currentPercent: Int
-      let maxCapacity: Int           // mAh
-      let designCapacity: Int        // mAh
-      let cycleCount: Int
-      let temperature: Double        // Celsius
-      let voltage: Double            // Volts
-      let amperage: Double           // mA
-      let isCharging: Bool
-      let isACConnected: Bool
-      let healthPercent: Double      // maxCapacity / designCapacity * 100
-      let timeToFull: Int?           // minutes
-      let timeToEmpty: Int?          // minutes
-      let chargeLimitActive: Bool
-      let chargeLimitPercent: Int?
-      let inhibitChargingActive: Bool
-      let hardwareSupport: HardwareSupport // .full / .partial / .readOnly
-  }
-  ```
+* [x] **Battery state model**
+  * `BatteryStatus` in BatteryKit — hardware readings (percent, capacity, cycles, temp, voltage, amperage, charging, AC)
+  * `ChargeControlState` in AidenteKit — controller state (limit, inhibiting, active)
+  * Separation: BatteryStatus is pure hardware data, ChargeControlState is app-level control state
 
 ---
 

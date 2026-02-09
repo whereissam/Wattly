@@ -10,10 +10,11 @@ final class HelperService: NSObject, AidenteHelperProtocol {
     private let hardware: HardwareInfo
     private let smcClient: SMCClient?
 
-    /// Rate limiting: minimum interval between SMC writes
+    /// Global rate limiting: shared across all connections so multiple
+    /// clients cannot bypass the write interval by opening separate connections.
     private static let minWriteInterval: TimeInterval = 5.0
-    private var lastWriteTime: Date = .distantPast
-    private let writeLock = NSLock()
+    nonisolated(unsafe) private static var lastWriteTime: Date = .distantPast
+    private static let writeLock = NSLock()
 
     override init() {
         self.hardware = detector.detect()
@@ -192,10 +193,10 @@ final class HelperService: NSObject, AidenteHelperProtocol {
     // MARK: - Rate Limiting
 
     private func checkRateLimit() -> NSError? {
-        writeLock.lock()
-        defer { writeLock.unlock() }
+        Self.writeLock.lock()
+        defer { Self.writeLock.unlock() }
 
-        let elapsed = Date().timeIntervalSince(lastWriteTime)
+        let elapsed = Date().timeIntervalSince(Self.lastWriteTime)
         if elapsed < Self.minWriteInterval {
             let wait = Self.minWriteInterval - elapsed
             AuditLog.shared.log(action: "rate_limited",
@@ -207,8 +208,8 @@ final class HelperService: NSObject, AidenteHelperProtocol {
     }
 
     private func recordWrite() {
-        writeLock.lock()
-        lastWriteTime = Date()
-        writeLock.unlock()
+        Self.writeLock.lock()
+        Self.lastWriteTime = Date()
+        Self.writeLock.unlock()
     }
 }

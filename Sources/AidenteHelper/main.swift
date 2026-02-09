@@ -1,22 +1,37 @@
 import Foundation
 import AidenteKit
 
-// MARK: - Signal Handlers
+// MARK: - Signal Handling (async-signal-safe)
 
-/// Install signal handlers to reset charging on termination.
+// Signal handlers must only call async-signal-safe functions.
+// We use dispatch sources instead of signal() to handle termination
+// signals safely — the handler runs on a GCD queue, not in signal context.
+
 func installSignalHandlers() {
-    let handler: @convention(c) (Int32) -> Void = { signal in
-        AuditLog.shared.log(action: "signal_received",
-                            key: "signal=\(signal)",
-                            result: "resetting to safe state")
-        Watchdog.shared.resetToSafeState()
-        exit(0)
-    }
+    let signals: [Int32] = [SIGTERM, SIGINT, SIGHUP]
 
-    signal(SIGTERM, handler)
-    signal(SIGINT, handler)
-    signal(SIGHUP, handler)
+    for sig in signals {
+        // Block the signal so it doesn't terminate the process
+        signal(sig, SIG_IGN)
+
+        // Handle it via a dispatch source instead (runs on a normal queue)
+        let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
+        source.setEventHandler {
+            AuditLog.shared.log(action: "signal_received",
+                                key: "signal=\(sig)",
+                                result: "resetting to safe state")
+            Watchdog.shared.resetToSafeState()
+            exit(0)
+        }
+        source.resume()
+
+        // Keep a strong reference so the source isn't deallocated
+        _signalSources.append(source)
+    }
 }
+
+// Must keep dispatch sources alive for the lifetime of the process
+nonisolated(unsafe) var _signalSources: [any DispatchSourceSignal] = []
 
 // MARK: - Main
 
