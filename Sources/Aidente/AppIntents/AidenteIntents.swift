@@ -83,6 +83,38 @@ struct StartCalibrationIntent: AppIntent {
     }
 }
 
+// MARK: - Top Up
+
+@available(macOS 14.0, *)
+struct TopUpIntent: AppIntent {
+    static let title: LocalizedStringResource = "Top Up Battery"
+    static let description = IntentDescription("Charge to 100% until you unplug, then revert to your normal limit.")
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let vm = AppViewModel.shared else {
+            return .result(dialog: "Aidente is not running.")
+        }
+
+        guard vm.chargeControlEnabled else {
+            return .result(dialog: "Charge control is not enabled.")
+        }
+
+        vm.startTopUp()
+
+        let percent = vm.batteryStatus?.currentPercent ?? 0
+        var text = "Top up started at \(percent)%. Charging to 100%."
+        if let ttf = vm.batteryStatus?.timeToFull, ttf > 0 {
+            let h = ttf / 60
+            let m = ttf % 60
+            text += h > 0 ? " Estimated \(h)h \(m)m to full." : " Estimated \(m)m to full."
+        }
+        text += " Will revert to \(vm.chargeLimitPercent)% when you unplug."
+
+        return .result(dialog: IntentDialog(stringLiteral: text))
+    }
+}
+
 // MARK: - Toggle Charging
 
 @available(macOS 14.0, *)
@@ -134,6 +166,16 @@ struct AidenteShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Battery Status",
             systemImageName: "battery.100percent"
+        )
+
+        AppShortcut(
+            intent: TopUpIntent(),
+            phrases: [
+                "Top up battery with \(.applicationName)",
+                "Charge to full until I unplug with \(.applicationName)"
+            ],
+            shortTitle: "Top Up Battery",
+            systemImageName: "bolt.fill"
         )
     }
 }

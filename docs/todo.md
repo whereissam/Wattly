@@ -596,23 +596,23 @@
 
 > Allow the battery to charge to 100% temporarily and auto-revert when unplugged, covering the "I need a full charge for my flight" use case without forgetting to re-enable the limit.
 
-* [ ] **Extend `ChargeOverride` with an "until unplug" mode**
+* [x] **Extend `ChargeOverride` with an "until unplug" mode**
   * New override type: `.untilUnplug` (in addition to existing timed overrides)
   * When AC disconnects, automatically revert to the user's normal charge limit
   * Persisted to disk so it survives app restart
 
-* [ ] **"Top Up" button in popover**
+* [x] **"Top Up" button in popover**
   * Visible when charge limit < 100% and AC is connected
   * One tap: sets limit to 100% with `.untilUnplug` override
   * Shows "Charging to 100% — will revert on unplug" status text
   * Cancel button to revert immediately
 
-* [ ] **Power source monitoring for auto-revert**
+* [x] **Power source monitoring for auto-revert**
   * `PowerSourceMonitor` `.acDisconnected` event triggers override expiry
   * Small delay (5s) before reverting to handle brief AC fluctuations
   * Log: "Top-up override reverted: AC disconnected"
 
-* [ ] **App Intent: `TopUpIntent`**
+* [x] **App Intent: `TopUpIntent`**
   * "Charge to full until I unplug" shortcut
   * Returns confirmation with current battery % and estimated time to full
 

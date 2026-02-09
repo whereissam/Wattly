@@ -104,6 +104,7 @@ final class AppViewModel: ObservableObject {
     private let helperClient = HelperClient()
     private var controller: ChargeLimitController?
     private var calibrationController: CalibrationController?
+    private var topUpRevertTask: Task<Void, Never>?
 
     init() {
         Self.shared = self
@@ -139,11 +140,12 @@ final class AppViewModel: ObservableObject {
     // MARK: - Power Monitoring
 
     private func startMonitoring() {
-        monitor.start { [weak self] _, status in
+        monitor.start { [weak self] event, status in
             Task { @MainActor in
                 guard let self else { return }
                 self.batteryStatus = status
                 self.checkChargeOverrideExpiry()
+                self.handleTopUpACEvent(event)
                 BatteryHistory.shared.recordSample(from: status)
                 if self.smartAlertsEnabled {
                     SmartAlerts.shared.evaluate(status: status)
@@ -277,7 +279,16 @@ final class AppViewModel: ObservableObject {
         updateChargeLimit(100)
     }
 
+    func startTopUp() {
+        let override = ChargeOverride(untilUnplug: chargeLimitPercent)
+        override.save()
+        chargeOverride = override
+        updateChargeLimit(100)
+    }
+
     func cancelChargeOverride() {
+        topUpRevertTask?.cancel()
+        topUpRevertTask = nil
         guard let override = chargeOverride else { return }
         updateChargeLimit(override.previousLimit)
         ChargeOverride.clear()
@@ -290,6 +301,36 @@ final class AppViewModel: ObservableObject {
             updateChargeLimit(override.previousLimit)
             ChargeOverride.clear()
             chargeOverride = nil
+        }
+    }
+
+    /// Handle AC connect/disconnect for "until unplug" top-up overrides.
+    /// Uses a 5-second delay to handle brief AC fluctuations.
+    private func handleTopUpACEvent(_ event: PowerEvent) {
+        guard let override = chargeOverride, override.mode == .untilUnplug else {
+            topUpRevertTask?.cancel()
+            topUpRevertTask = nil
+            return
+        }
+
+        switch event {
+        case .acDisconnected:
+            // Start 5s delay before reverting
+            topUpRevertTask?.cancel()
+            topUpRevertTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                guard !Task.isCancelled else { return }
+                guard let current = self.chargeOverride, current.mode == .untilUnplug else { return }
+                self.updateChargeLimit(current.previousLimit)
+                ChargeOverride.clear()
+                self.chargeOverride = nil
+            }
+        case .acConnected:
+            // AC reconnected within the delay — cancel the revert
+            topUpRevertTask?.cancel()
+            topUpRevertTask = nil
+        default:
+            break
         }
     }
 

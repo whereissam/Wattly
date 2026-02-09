@@ -283,6 +283,48 @@ struct CompactPopover: View {
                 .opacity(viewModel.canStartDischarge ? 1.0 : 0.5)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+
+            // Top Up / Override status
+            if let override = viewModel.chargeOverride {
+                HStack {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(override.mode == .untilUnplug
+                             ? "Charging to 100% — reverts on unplug"
+                             : "Charging to 100%")
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(.blue)
+                        Text(override.remainingDescription)
+                            .font(.system(size: 10))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button {
+                        viewModel.cancelChargeOverride()
+                    } label: {
+                        Text("Cancel")
+                            .font(.caption2)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.blue)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else if viewModel.chargeControlEnabled
+                        && viewModel.chargeLimitPercent < 100
+                        && viewModel.batteryStatus?.isACConnected == true {
+                Button {
+                    viewModel.startTopUp()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "bolt.fill")
+                            .font(.caption2)
+                        Text("Top Up to 100%")
+                            .font(.caption2)
+                    }
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.blue)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

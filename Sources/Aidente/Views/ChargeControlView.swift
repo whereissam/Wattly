@@ -161,39 +161,68 @@ struct ChargeControlView: View {
                         }
                     }
 
-                    Section("Temporary Override") {
-                        if let override = viewModel.chargeOverride {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Charging to 100%")
-                                        .font(.subheadline.weight(.medium))
-                                    Text(override.remainingDescription)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Button("Cancel") {
-                                    viewModel.cancelChargeOverride()
-                                }
-                                .font(.caption)
-                            }
-                        } else {
-                            HStack {
-                                Text("Allow Full Charge For")
-                                Spacer()
-                                Button("2h") { viewModel.startChargeOverride(hours: 2) }
-                                Button("4h") { viewModel.startChargeOverride(hours: 4) }
-                                Button("8h") { viewModel.startChargeOverride(hours: 8) }
-                            }
-                            Text("Temporarily charges to 100%, then reverts to your limit.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
+                    overrideSection
                 }
                 .formStyle(.grouped)
             }
         }
         .navigationTitle("Charge Control")
+    }
+
+    // MARK: - Override Section
+
+    private var overrideSection: some View {
+        Section("Temporary Override") {
+            if let override = viewModel.chargeOverride {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(override.mode == .untilUnplug
+                             ? "Top Up — charging to 100%"
+                             : "Charging to 100%")
+                            .font(.subheadline.weight(.medium))
+                        Text(override.remainingDescription)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Cancel") {
+                        viewModel.cancelChargeOverride()
+                    }
+                    .font(.caption)
+                }
+                if override.mode == .untilUnplug {
+                    Text("Will revert to \(override.previousLimit)% when you unplug.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Button {
+                    viewModel.startTopUp()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "bolt.fill")
+                            .font(.caption)
+                        Text("Top Up to 100%")
+                    }
+                }
+                .disabled(viewModel.batteryStatus?.isACConnected != true)
+                Text("Charge to 100% and automatically revert to your limit when you unplug.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                Divider()
+
+                HStack {
+                    Text("Timed Override")
+                    Spacer()
+                    Button("2h") { viewModel.startChargeOverride(hours: 2) }
+                    Button("4h") { viewModel.startChargeOverride(hours: 4) }
+                    Button("8h") { viewModel.startChargeOverride(hours: 8) }
+                }
+                Text("Temporarily charges to 100% for a fixed duration.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 }
