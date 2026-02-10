@@ -1,16 +1,83 @@
 import SwiftUI
 
-/// Modern slider with colored fill track and round thumb.
+/// Modern slider with colored fill track, round thumb, and editable text field.
 struct StyledSlider: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
     var step: Double = 1
     var tint: Color = .accentColor
     var disabled: Bool = false
+    var suffix: String = ""
+    var intOnly: Bool = true
 
     @State private var isDragging = false
+    @State private var isEditing = false
+    @State private var editText = ""
+    @FocusState private var textFieldFocused: Bool
 
     var body: some View {
+        HStack(spacing: 10) {
+            slider
+            valueField
+        }
+        .opacity(disabled ? 0.4 : 1.0)
+    }
+
+    // MARK: - Editable Value
+
+    private var valueField: some View {
+        Group {
+            if isEditing {
+                TextField("", text: $editText)
+                    .textFieldStyle(.plain)
+                    .scaledFont(.subheadline, weight: .medium)
+                    .monospacedDigit()
+                    .multilineTextAlignment(.center)
+                    .focused($textFieldFocused)
+                    .onSubmit { commitEdit() }
+                    .onChange(of: textFieldFocused) { _, focused in
+                        if !focused { commitEdit() }
+                    }
+                    .frame(width: 52)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+            } else {
+                Text(displayText)
+                    .scaledFont(.subheadline, weight: .medium)
+                    .monospacedDigit()
+                    .frame(width: 52)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture {
+                        guard !disabled else { return }
+                        editText = intOnly ? "\(Int(value))" : String(format: "%.1f", value)
+                        isEditing = true
+                        textFieldFocused = true
+                    }
+            }
+        }
+    }
+
+    private var displayText: String {
+        if intOnly {
+            return "\(Int(value))\(suffix)"
+        } else {
+            return "\(String(format: "%.0f", value))\(suffix)"
+        }
+    }
+
+    private func commitEdit() {
+        isEditing = false
+        guard let parsed = Double(editText) else { return }
+        let stepped = (parsed / step).rounded() * step
+        value = min(max(stepped, range.lowerBound), range.upperBound)
+    }
+
+    // MARK: - Slider Track
+
+    private var slider: some View {
         GeometryReader { geo in
             let width = geo.size.width
             let thumbSize: CGFloat = 20
@@ -20,17 +87,14 @@ struct StyledSlider: View {
             let thumbX = clampedFraction * (width - thumbSize) + thumbSize / 2
 
             ZStack(alignment: .leading) {
-                // Background track
                 Capsule()
                     .fill(Color(.separatorColor))
                     .frame(height: trackHeight)
 
-                // Filled track
                 Capsule()
                     .fill(disabled ? Color(.separatorColor) : tint)
                     .frame(width: max(thumbX, 0), height: trackHeight)
 
-                // Thumb
                 Circle()
                     .fill(.white)
                     .shadow(color: .black.opacity(0.18), radius: 2, x: 0, y: 1)
@@ -45,8 +109,8 @@ struct StyledSlider: View {
                     .onChanged { drag in
                         guard !disabled else { return }
                         isDragging = true
-                        let fraction = (drag.location.x - thumbSize / 2) / (width - thumbSize)
-                        let clamped = min(max(fraction, 0), 1)
+                        let frac = (drag.location.x - thumbSize / 2) / (width - thumbSize)
+                        let clamped = min(max(frac, 0), 1)
                         let raw = range.lowerBound + clamped * (range.upperBound - range.lowerBound)
                         let stepped = (raw / step).rounded() * step
                         value = min(max(stepped, range.lowerBound), range.upperBound)
@@ -58,6 +122,5 @@ struct StyledSlider: View {
             .animation(.easeOut(duration: 0.15), value: isDragging)
         }
         .frame(height: 24)
-        .opacity(disabled ? 0.4 : 1.0)
     }
 }

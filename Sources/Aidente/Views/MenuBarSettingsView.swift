@@ -60,14 +60,9 @@ struct MenuBarSettingsView: View {
     private var layoutCard: some View {
         MetricCard(title: "Menu Bar Layout", icon: Image(systemName: "ruler.fill"), iconColor: .indigo) {
             VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Item Spacing")
-                    Spacer()
-                    Text("\(Int(viewModel.menuBarItemSpacing)) pt")
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                StyledSlider(value: $viewModel.menuBarItemSpacing, range: 0...20, step: 1, tint: .indigo)
+                Text("Item Spacing")
+
+                StyledSlider(value: $viewModel.menuBarItemSpacing, range: 0...20, step: 1, tint: .indigo, suffix: "pt")
 
                 // Live preview
                 HStack {

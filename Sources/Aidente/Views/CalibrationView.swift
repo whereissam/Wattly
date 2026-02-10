@@ -59,7 +59,7 @@ struct CalibrationView: View {
                 }
 
                 // Cancel button
-                Button("Cancel Calibration") {
+                Button("Cancel Calibration", role: .destructive) {
                     viewModel.cancelCalibration()
                 }
                 .buttonStyle(.destructiveCapsuleSmall)

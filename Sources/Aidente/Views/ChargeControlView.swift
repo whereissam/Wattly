@@ -102,10 +102,6 @@ struct ChargeControlView: View {
                     }
 
                     Spacer()
-
-                    Text("\(viewModel.chargeLimitPercent)%")
-                        .scaledFont(.subheadline, monospacedDigit: true)
-                        .foregroundStyle(.secondary)
                 }
 
                 StyledSlider(
@@ -116,7 +112,8 @@ struct ChargeControlView: View {
                     range: 20...100,
                     step: 5,
                     tint: .orange,
-                    disabled: !viewModel.experimentalEnabled
+                    disabled: !viewModel.experimentalEnabled,
+                    suffix: "%"
                 )
 
                 if viewModel.managedPolicy.isManaged {
