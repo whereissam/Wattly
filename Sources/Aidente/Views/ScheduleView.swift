@@ -1,6 +1,5 @@
 import SwiftUI
 import AidenteKit
-import LucideIcons
 
 /// Schedule management: list schedules, add/edit, quick "ready by" actions.
 struct ScheduleView: View {

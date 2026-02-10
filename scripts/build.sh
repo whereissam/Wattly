@@ -68,6 +68,13 @@ mkdir -p "$APP_BUNDLE/Contents/Resources"
 cp "$BUILD_DIR/Aidente" "$APP_BUNDLE/Contents/MacOS/Aidente"
 cp "$BUILD_DIR/AidenteHelper" "$APP_BUNDLE/Contents/MacOS/AidenteHelper"
 
+# Copy SPM resource bundles (e.g. LucideIcons)
+# SPM's generated Bundle.module looks at Bundle.main.bundleURL (the .app root),
+# so resource bundles must live directly inside the .app directory.
+for bundle in "$BUILD_DIR"/*.bundle; do
+    [ -d "$bundle" ] && cp -R "$bundle" "$APP_BUNDLE/"
+done
+
 # Copy launchd plist
 cp "$PROJECT_DIR/Resources/com.aidente.helper.plist" \
    "$APP_BUNDLE/Contents/Library/LaunchDaemons/com.aidente.helper.plist"

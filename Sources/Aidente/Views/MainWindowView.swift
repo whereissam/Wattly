@@ -1,6 +1,5 @@
 import SwiftUI
 import AidenteKit
-import LucideIcons
 
 /// Main window with sidebar navigation and detail area.
 struct MainWindowView: View {

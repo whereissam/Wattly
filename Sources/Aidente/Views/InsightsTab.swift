@@ -1,7 +1,6 @@
 import SwiftUI
 import Charts
 import AidenteKit
-import LucideIcons
 
 /// Battery insights tab showing health trends and cycle data with interactive charts.
 struct InsightsTab: View {

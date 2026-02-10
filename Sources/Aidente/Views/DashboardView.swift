@@ -2,7 +2,6 @@ import SwiftUI
 import Charts
 import AidenteKit
 import BatteryKit
-import LucideIcons
 
 /// Card-based dashboard showing all battery metrics at a glance.
 struct DashboardView: View {

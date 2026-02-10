@@ -1,7 +1,6 @@
 import SwiftUI
 import AidenteKit
 import UniformTypeIdentifiers
-import LucideIcons
 
 /// Diagnostics view with audit log and SMC key viewer.
 struct DiagnosticsView: View {

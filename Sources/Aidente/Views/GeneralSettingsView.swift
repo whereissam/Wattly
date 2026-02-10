@@ -1,7 +1,6 @@
 import SwiftUI
 import ServiceManagement
 import AidenteKit
-import LucideIcons
 
 /// General settings: helper daemon, startup, text size, MagSafe LED, sleep & quit, about.
 struct GeneralSettingsView: View {

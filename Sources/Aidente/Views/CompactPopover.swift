@@ -1,6 +1,5 @@
 import SwiftUI
 import AidenteKit
-import LucideIcons
 
 /// Menu bar popover with full battery status, controls, and quick actions.
 struct CompactPopover: View {
