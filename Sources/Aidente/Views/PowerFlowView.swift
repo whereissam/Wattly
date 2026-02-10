@@ -1,164 +1,138 @@
 import SwiftUI
 import AidenteKit
 
-/// Animated power flow diagram: AC Adapter → System → Battery.
-///
-/// Three gradient-filled node circles connected by lines with animated
-/// flowing particles showing the direction and magnitude of power flow.
+/// Sankey-style power flow diagram showing energy paths between
+/// adapter, battery, and system. Four layouts handle every scenario:
+///   1. Idle / Charge-limit — adapter → system
+///   2. Discharge — battery → system
+///   3. Charging — adapter → battery + system (split)
+///   4. Underpowered charger — adapter + battery → system (merge)
 struct PowerFlowView: View {
     let data: PowerFlowData
 
-    @State private var particlePhase: CGFloat = 0
-
     var body: some View {
-        HStack(spacing: 0) {
-            nodeCircle(
-                icon: "bolt.fill",
-                label: "AC",
-                watts: data.direction != .discharging ? data.adapterWatts : 0,
-                active: data.direction != .discharging && data.adapterWatts > 0.1
-            )
-
-            connector(
-                active: data.direction != .discharging && data.adapterWatts > 0.1,
-                reversed: false
-            )
-
-            nodeCircle(
-                icon: "laptopcomputer",
-                label: "System",
+        switch data.direction {
+        case .idle:
+            singleBand(
+                sourceIcon: "bolt.fill",
+                sourceColor: .blue,
                 watts: data.systemWatts,
-                active: true
+                destIcon: "laptopcomputer"
             )
-
-            connector(
-                active: data.batteryWatts > 0.1,
-                reversed: data.direction == .discharging
-            )
-
-            nodeCircle(
-                icon: "battery.100percent",
-                label: "Battery",
+        case .discharging:
+            singleBand(
+                sourceIcon: "minus.plus.batteryblock.fill",
+                sourceColor: .orange,
                 watts: data.batteryWatts,
-                active: data.batteryWatts > 0.1
+                destIcon: "laptopcomputer"
             )
-        }
-        .frame(height: 80)
-        .onAppear {
-            withAnimation(.linear(duration: 1.8).repeatForever(autoreverses: false)) {
-                particlePhase = 1
-            }
+        case .charging:
+            chargingSplit
+        case .supplementing:
+            supplementingMerge
         }
     }
 
-    // MARK: - Colors
+    // MARK: - Case 1 & 2: Single Band
 
-    private var accentColor: Color {
-        switch data.direction {
-        case .charging: return .green
-        case .discharging: return .orange
-        case .idle: return .gray
+    /// One source → one destination.
+    private func singleBand(
+        sourceIcon: String,
+        sourceColor: Color,
+        watts: Double,
+        destIcon: String
+    ) -> some View {
+        HStack(spacing: 8) {
+            nodeIcon(sourceIcon, color: sourceColor)
+            flowBand(watts: watts, color: sourceColor)
+            nodeIcon(destIcon, color: .secondary)
         }
     }
 
-    private var gradientColors: [Color] {
-        switch data.direction {
-        case .charging: return [.green, .mint]
-        case .discharging: return [.orange, .yellow]
-        case .idle: return [.gray, .gray.opacity(0.6)]
-        }
-    }
+    // MARK: - Case 3: Charging Split (adapter → battery + system)
 
-    // MARK: - Node Circle
-
-    private func nodeCircle(icon: String, label: String, watts: Double, active: Bool) -> some View {
-        VStack(spacing: 4) {
-            ZStack {
-                // Glow when active
-                if active {
-                    Circle()
-                        .fill(accentColor.opacity(0.25))
-                        .frame(width: 40, height: 40)
-                        .blur(radius: 6)
-                }
-
-                // Background circle
-                Circle()
-                    .fill(
-                        active
-                            ? LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing)
-                            : LinearGradient(colors: [.gray.opacity(0.15), .gray.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    )
-                    .frame(width: 34, height: 34)
-
-                // Icon
-                Image(systemName: icon)
-                    .scaledFont(size: 15, weight: .semibold)
-                    .foregroundStyle(active ? .white : .secondary)
-            }
-            .frame(width: 44, height: 44)
-
-            Text(label)
-                .scaledFont(size: 9)
-                .foregroundStyle(.secondary)
-
-            if watts > 0.1 {
-                Text(String(format: "%.1fW", watts))
+    private var chargingSplit: some View {
+        HStack(alignment: .center, spacing: 8) {
+            // Source: adapter with total wattage
+            VStack(spacing: 2) {
+                nodeIcon("bolt.fill", color: .green)
+                Text(String(format: "%.0fW", data.adapterWatts))
                     .scaledFont(size: 9, weight: .medium, design: .monospaced)
-                    .foregroundStyle(accentColor)
-            } else {
-                Text(" ")
-                    .scaledFont(size: 9)
+                    .lineLimit(1)
+                    .foregroundStyle(.green)
+            }
+            .frame(width: 36)
+
+            // Two destination bands
+            VStack(spacing: 4) {
+                HStack(spacing: 8) {
+                    flowBand(watts: data.batteryWatts, color: .green)
+                    nodeIcon("battery.100percent.bolt", color: .green, small: true)
+                }
+                HStack(spacing: 8) {
+                    flowBand(watts: data.systemWatts, color: .green)
+                    nodeIcon("laptopcomputer", color: .secondary, small: true)
+                }
             }
         }
-        .frame(width: 56)
     }
 
-    // MARK: - Connector with Particles
+    // MARK: - Case 4: Supplementing Merge (adapter + battery → system)
 
-    private func connector(active: Bool, reversed: Bool) -> some View {
-        GeometryReader { geo in
-            let midY = geo.size.height / 2 - 6 // align with node circle centers
-            let lineStart: CGFloat = 4
-            let lineEnd = geo.size.width - 4
-
-            // Base line
-            Path { p in
-                p.move(to: CGPoint(x: lineStart, y: midY))
-                p.addLine(to: CGPoint(x: lineEnd, y: midY))
-            }
-            .stroke(
-                active ? accentColor.opacity(0.3) : Color.gray.opacity(0.15),
-                lineWidth: active ? 2 : 1
-            )
-
-            if active {
-                // Flowing particles
-                let particleCount = 3
-                ForEach(0..<particleCount, id: \.self) { i in
-                    let offset = CGFloat(i) / CGFloat(particleCount)
-                    let raw = (particlePhase + offset).truncatingRemainder(dividingBy: 1.0)
-                    let t = reversed ? (1.0 - raw) : raw
-                    let x = lineStart + t * (lineEnd - lineStart)
-
-                    Circle()
-                        .fill(accentColor)
-                        .frame(width: 5, height: 5)
-                        .shadow(color: accentColor.opacity(0.6), radius: 3)
-                        .position(x: x, y: midY)
+    private var supplementingMerge: some View {
+        HStack(alignment: .center, spacing: 8) {
+            // Two source bands
+            VStack(spacing: 4) {
+                HStack(spacing: 8) {
+                    nodeIcon("bolt.fill", color: .blue, small: true)
+                    flowBand(watts: data.adapterWatts, color: .blue)
                 }
-
-                // Arrow at destination end
-                let tipX = reversed ? lineStart + 4 : lineEnd - 4
-                let dir: CGFloat = reversed ? 1 : -1
-                Path { p in
-                    p.move(to: CGPoint(x: tipX, y: midY))
-                    p.addLine(to: CGPoint(x: tipX + dir * 5, y: midY - 3.5))
-                    p.move(to: CGPoint(x: tipX, y: midY))
-                    p.addLine(to: CGPoint(x: tipX + dir * 5, y: midY + 3.5))
+                HStack(spacing: 8) {
+                    nodeIcon("minus.plus.batteryblock.fill", color: .orange, small: true)
+                    flowBand(watts: data.batteryWatts, color: .orange)
                 }
-                .stroke(accentColor, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
             }
+
+            // Destination: system with total wattage
+            VStack(spacing: 2) {
+                nodeIcon("laptopcomputer", color: .secondary)
+                Text(String(format: "%.0fW", data.systemWatts))
+                    .scaledFont(size: 9, weight: .medium, design: .monospaced)
+                    .lineLimit(1)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(width: 36)
         }
+    }
+
+    // MARK: - Components
+
+    private func nodeIcon(_ name: String, color: Color, small: Bool = false) -> some View {
+        let size: CGFloat = small ? 13 : 16
+        let frame: CGFloat = small ? 24 : 28
+        return Image(systemName: name)
+            .scaledFont(size: size, weight: .semibold)
+            .foregroundStyle(color)
+            .frame(width: frame, height: frame)
+            .background(
+                Circle().fill(color.opacity(0.1))
+            )
+    }
+
+    private func flowBand(watts: Double, color: Color) -> some View {
+        Text(String(format: "%.2f W", watts))
+            .scaledFont(size: 12, weight: .medium, design: .monospaced)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(color.opacity(0.08))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(color.opacity(0.15), lineWidth: 1)
+            )
     }
 }

@@ -168,6 +168,8 @@ func runPowerFlow() {
             print("  [AC ⚡]     [System 💻] ←── [Battery 🔋]")
         case .idle:
             print("  [AC ⚡] ··· [System 💻] ··· [Battery 🔋]")
+        case .supplementing:
+            print("  [AC ⚡] ──→ [System 💻] ←── [Battery 🔋]")
         }
     } catch {
         print("Error: \(error.localizedDescription)")

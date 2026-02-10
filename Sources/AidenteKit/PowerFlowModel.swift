@@ -8,6 +8,8 @@ public struct PowerFlowData: Sendable {
         case charging
         case discharging
         case idle
+        /// AC connected but underpowered — battery supplements the charger.
+        case supplementing
     }
 
     /// Power from AC adapter in watts (estimated from battery charge rate)
@@ -44,6 +46,17 @@ public struct PowerFlowData: Sendable {
                 systemWatts: systemPower,
                 batteryWatts: batteryPower,
                 direction: .charging
+            )
+        }
+
+        // AC connected but battery discharging → underpowered charger.
+        if status.amperage < 0 && batteryPower > 0.1 {
+            let adapterPower = status.adapterWatts ?? 0
+            return PowerFlowData(
+                adapterWatts: adapterPower,
+                systemWatts: adapterPower + batteryPower,
+                batteryWatts: batteryPower,
+                direction: .supplementing
             )
         }
 
