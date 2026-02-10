@@ -22,6 +22,7 @@ struct MetricCard<Content: View>: View {
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(.secondary.opacity(0.2), lineWidth: 1))
         .shadow(color: .black.opacity(0.06), radius: 8, x: 0, y: 2)
     }
 }

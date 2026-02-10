@@ -487,12 +487,12 @@ struct MasonryLayout: Layout {
 
         for subview in subviews {
             let shortest = columnHeights.enumerated().min(by: { $0.element < $1.element })!.offset
+            let gap: CGFloat = columnHeights[shortest] > 0 ? spacing : 0
             let size = subview.sizeThatFits(.init(width: columnWidth, height: nil))
-            columnHeights[shortest] += size.height + (columnHeights[shortest] > 0 ? spacing : 0)
+            columnHeights[shortest] += gap + size.height
         }
 
-        let maxHeight = columnHeights.max() ?? 0
-        return CGSize(width: width, height: maxHeight)
+        return CGSize(width: width, height: columnHeights.max() ?? 0)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
@@ -501,12 +501,13 @@ struct MasonryLayout: Layout {
 
         for subview in subviews {
             let shortest = columnHeights.enumerated().min(by: { $0.element < $1.element })!.offset
+            let gap: CGFloat = columnHeights[shortest] > 0 ? spacing : 0
             let x = bounds.minX + CGFloat(shortest) * (columnWidth + spacing)
-            let y = bounds.minY + columnHeights[shortest]
+            let y = bounds.minY + columnHeights[shortest] + gap
             let size = subview.sizeThatFits(.init(width: columnWidth, height: nil))
 
             subview.place(at: CGPoint(x: x, y: y), proposal: .init(width: columnWidth, height: size.height))
-            columnHeights[shortest] += size.height + spacing
+            columnHeights[shortest] += gap + size.height
         }
     }
 }
