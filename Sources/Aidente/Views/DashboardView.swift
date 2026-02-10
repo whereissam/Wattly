@@ -6,21 +6,24 @@ struct DashboardView: View {
     @ObservedObject var viewModel: AppViewModel
 
     private let columns = [
-        GridItem(.flexible(), spacing: 20),
-        GridItem(.flexible(), spacing: 20),
+        GridItem(.flexible(), spacing: 24),
+        GridItem(.flexible(), spacing: 24),
     ]
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: columns, spacing: 20) {
+            LazyVGrid(columns: columns, spacing: 24) {
                 batteryLevelCard
                 healthCard
                 temperatureCard
                 cyclesCard
                 powerCard
                 chargeStatusCard
+                if let status = viewModel.batteryStatus {
+                    powerFlowCard(status)
+                }
             }
-            .padding(24)
+            .padding(28)
         }
         .navigationTitle("Dashboard")
     }
@@ -31,22 +34,22 @@ struct DashboardView: View {
         MetricCard(title: "Battery Level", icon: "battery.100percent", iconColor: .green) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
-                    .font(.system(size: 36, weight: .medium, design: .rounded))
+                    .scaledFont(size: 36, weight: .medium, design: .rounded)
                     .monospacedDigit()
 
                 HStack(spacing: 4) {
                     Image(systemName: viewModel.batteryStatus?.isACConnected == true
                           ? "powerplug.fill" : "battery.100percent")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.secondary)
                     Text(viewModel.batteryStatus?.powerSourceDescription ?? "Unknown")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
 
                 if viewModel.chargeControlEnabled {
                     Text("Limit: \(viewModel.chargeLimitPercent)%")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.blue)
                 }
             }
@@ -59,18 +62,18 @@ struct DashboardView: View {
                 Text(viewModel.batteryStatus.map {
                     String(format: "%.1f%%", $0.healthPercent)
                 } ?? "--")
-                    .font(.system(size: 36, weight: .medium, design: .rounded))
+                    .scaledFont(size: 36, weight: .medium, design: .rounded)
                     .monospacedDigit()
 
                 if let status = viewModel.batteryStatus {
                     Text("\(status.maxCapacity) / \(status.designCapacity) mAh")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
 
                 if let delta = BatteryHistory.shared.healthDelta(days: 30) {
                     Text(String(format: "%+.2f%%/30d", delta))
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(delta < 0 ? .red : .green)
                 }
             }
@@ -82,15 +85,15 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let temp = viewModel.batteryStatus?.temperature, temp > 0 {
                     Text(String(format: "%.1f\u{00B0}C", temp))
-                        .font(.system(size: 36, weight: .medium, design: .rounded))
+                        .scaledFont(size: 36, weight: .medium, design: .rounded)
                         .monospacedDigit()
 
                     Text(temperatureLabel(temp))
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(tempColor)
                 } else {
                     Text("--")
-                        .font(.system(size: 36, weight: .medium, design: .rounded))
+                        .scaledFont(size: 36, weight: .medium, design: .rounded)
                 }
             }
         }
@@ -100,16 +103,16 @@ struct DashboardView: View {
         MetricCard(title: "Cycles", icon: "arrow.triangle.2.circlepath", iconColor: .blue) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(viewModel.batteryStatus?.cycleCount ?? 0)")
-                    .font(.system(size: 36, weight: .medium, design: .rounded))
+                    .scaledFont(size: 36, weight: .medium, design: .rounded)
                     .monospacedDigit()
 
                 Text("of ~1000 recommended")
-                    .font(.caption)
+                    .scaledFont(.caption)
                     .foregroundStyle(.secondary)
 
                 if let delta = BatteryHistory.shared.cyclesDelta(days: 30) {
                     Text("+\(delta) in 30 days")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -121,16 +124,16 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let watts = viewModel.currentWatts {
                     Text(String(format: "%.1f W", watts))
-                        .font(.system(size: 36, weight: .medium, design: .rounded))
+                        .scaledFont(size: 36, weight: .medium, design: .rounded)
                         .monospacedDigit()
                 } else {
                     Text("-- W")
-                        .font(.system(size: 36, weight: .medium, design: .rounded))
+                        .scaledFont(size: 36, weight: .medium, design: .rounded)
                 }
 
                 if let status = viewModel.batteryStatus {
                     Text(String(format: "%.2fV / %.0f mA", status.voltage, status.amperage))
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -141,20 +144,20 @@ struct DashboardView: View {
         MetricCard(title: "Charge Status", icon: "bolt.batteryblock", iconColor: statusColor) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(chargeStatusLabel)
-                    .font(.system(size: 20, weight: .medium, design: .rounded))
+                    .scaledFont(size: 20, weight: .medium, design: .rounded)
 
                 if let state = viewModel.controlState {
                     Text(state.statusDescription)
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
 
                     if state.confidence == .degraded {
                         HStack(spacing: 4) {
                             Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.caption2)
+                                .scaledFont(.caption2)
                                 .foregroundStyle(.yellow)
                             Text("Confidence degraded")
-                                .font(.caption2)
+                                .scaledFont(.caption2)
                                 .foregroundStyle(.yellow)
                         }
                     }
@@ -162,25 +165,31 @@ struct DashboardView: View {
 
                 if let ttf = viewModel.batteryStatus?.timeToFull, ttf > 0 {
                     Text(formatMinutes(ttf) + " to full")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 } else if let tte = viewModel.batteryStatus?.timeToEmpty, tte > 0 {
                     Text(formatMinutes(tte) + " remaining")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
 
                 if viewModel.controlState?.isHeatProtectionActive == true {
                     HStack(spacing: 4) {
                         Image(systemName: "thermometer.sun.fill")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundStyle(.red)
                         Text("Heat protection active")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundStyle(.red)
                     }
                 }
             }
+        }
+    }
+
+    private func powerFlowCard(_ status: BatteryStatus) -> some View {
+        MetricCard(title: "Power Flow", icon: "arrow.left.arrow.right", iconColor: .teal) {
+            PowerFlowView(data: PowerFlowData.from(status))
         }
     }
 

@@ -19,7 +19,7 @@ struct CalibrationView: View {
                             || state.phase == .complete
                     )
                     Image(systemName: "chevron.right")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.secondary)
                     phaseIndicator(
                         label: "Discharge",
@@ -29,7 +29,7 @@ struct CalibrationView: View {
                             || state.phase == .complete
                     )
                     Image(systemName: "chevron.right")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.secondary)
                     phaseIndicator(
                         label: "Recharge",
@@ -45,7 +45,7 @@ struct CalibrationView: View {
 
                 // Description + time estimate
                 Text(state.phaseDescription)
-                    .font(.caption)
+                    .scaledFont(.caption)
                     .foregroundStyle(.secondary)
 
                 if let remaining = state.estimatedTimeRemaining, remaining > 60 {
@@ -54,7 +54,7 @@ struct CalibrationView: View {
                     Text(hours > 0
                          ? "~\(hours)h \(minutes)m remaining"
                          : "~\(minutes)m remaining")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.tertiary)
                 }
 
@@ -62,19 +62,19 @@ struct CalibrationView: View {
                 Button("Cancel Calibration", role: .destructive) {
                     viewModel.cancelCalibration()
                 }
-                .font(.caption)
+                .scaledFont(.caption)
             } else {
                 // Not calibrating — show start button + info
                 Text("Runs a full charge-discharge-recharge cycle to recalibrate the battery gauge.")
-                    .font(.caption)
+                    .scaledFont(.caption)
                     .foregroundStyle(.secondary)
 
                 HStack(spacing: 4) {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.yellow)
                     Text("Keep your Mac plugged in throughout calibration.")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.secondary)
                 }
 
@@ -86,27 +86,27 @@ struct CalibrationView: View {
                 if viewModel.isCalibrationDisabledByPolicy {
                     HStack(spacing: 4) {
                         Image(systemName: "lock.fill")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundStyle(.secondary)
                         Text("Calibration disabled by your organization")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundStyle(.secondary)
                     }
                 } else if !viewModel.helperInstalled {
                     Text("Install the helper daemon first (below).")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.orange)
                 } else if !viewModel.experimentalEnabled {
                     Text("Enable charge control in Experimental Features (above).")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.orange)
                 } else if !viewModel.chargeControlEnabled {
                     Text("Turn on \"Pause Charging\" in the popover first.")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.orange)
                 } else if viewModel.batteryStatus?.isACConnected != true {
                     Text("Connect AC power to start.")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.orange)
                 }
 
@@ -116,10 +116,10 @@ struct CalibrationView: View {
                         ForEach(preconditions.failureReasons, id: \.self) { reason in
                             HStack(spacing: 4) {
                                 Image(systemName: "xmark.circle.fill")
-                                    .font(.caption2)
+                                    .scaledFont(.caption2)
                                     .foregroundStyle(.red)
                                 Text(reason)
-                                    .font(.caption2)
+                                    .scaledFont(.caption2)
                                     .foregroundStyle(.red)
                             }
                         }
@@ -136,11 +136,11 @@ struct CalibrationView: View {
                     .fill(isComplete ? .green : (isActive ? .orange : .gray.opacity(0.3)))
                     .frame(width: 24, height: 24)
                 Image(systemName: isComplete ? "checkmark" : icon)
-                    .font(.system(size: 10, weight: .bold))
+                    .scaledFont(size: 10, weight: .bold)
                     .foregroundStyle(.white)
             }
             Text(label)
-                .font(.system(size: 9))
+                .scaledFont(size: 9)
                 .foregroundStyle(isActive ? .primary : .secondary)
         }
     }

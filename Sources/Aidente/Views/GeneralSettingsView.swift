@@ -2,35 +2,14 @@ import SwiftUI
 import ServiceManagement
 import AidenteKit
 
-/// App settings: experimental, helper, startup, menu bar, notifications, about.
-struct SettingsView: View {
+/// General settings: helper daemon, startup, text size, MagSafe LED, sleep & quit, about.
+struct GeneralSettingsView: View {
     @ObservedObject var viewModel: AppViewModel
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
                 Form {
-                    Section("Charge Control") {
-                        Toggle("Enable charge control", isOn: Binding(
-                            get: { viewModel.experimentalEnabled },
-                            set: { viewModel.setExperimentalEnabled($0) }
-                        ))
-                        Text("Controls charging via SMC keys. Charge control activates immediately when enabled.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-
-                        if viewModel.experimentalEnabled {
-                            HStack(spacing: 6) {
-                                Circle()
-                                    .fill(viewModel.chargeControlEnabled ? .green : .red)
-                                    .frame(width: 8, height: 8)
-                                Text(viewModel.chargeControlEnabled ? "Active" : "Not connected — install helper first")
-                                    .font(.caption)
-                                    .foregroundStyle(viewModel.chargeControlEnabled ? .green : .red)
-                            }
-                        }
-                    }
-
                     Section("Helper Daemon") {
                         helperDaemonSection
                     }
@@ -61,33 +40,8 @@ struct SettingsView: View {
                             .frame(width: 140)
                         }
                         Text("Adjusts text size throughout the app.")
-                            .font(.caption)
+                            .scaledFont(.caption)
                             .foregroundStyle(.secondary)
-                    }
-
-                    Section("Menu Bar") {
-                        Toggle("Show battery percentage", isOn: $viewModel.showPercentInMenuBar)
-                        Toggle("Show power (watts)", isOn: $viewModel.showWattsInMenuBar)
-                        Toggle("Show hardware battery percentage", isOn: $viewModel.showHardwarePercent)
-                        Toggle("Show power flow diagram", isOn: $viewModel.showPowerFlow)
-                        Text("Animated diagram of power flowing between AC, system, and battery in the popover.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Text("Shows the raw battery percentage from hardware alongside the macOS-smoothed value.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-
-                        HStack {
-                            Text("Update Interval")
-                            Spacer()
-                            Picker("", selection: $viewModel.menuBarUpdateInterval) {
-                                Text("1s").tag(1.0)
-                                Text("5s").tag(5.0)
-                                Text("15s").tag(15.0)
-                                Text("30s").tag(30.0)
-                            }
-                            .frame(width: 100)
-                        }
                     }
 
                     sleepQuitSection
@@ -99,21 +53,9 @@ struct SettingsView: View {
                                 set: { viewModel.updateMagSafeLED($0) }
                             ))
                             Text("Green when limit reached, orange while charging toward limit. Reverts to default when disabled.")
-                                .font(.caption)
+                                .scaledFont(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                    }
-
-                    Section("Notifications") {
-                        Toggle("Enable notifications", isOn: $viewModel.notificationsEnabled)
-                        Text("Get notified when charge limits are reached, heat protection activates, and calibration progresses.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-
-                        Toggle("Smart battery alerts", isOn: $viewModel.smartAlertsEnabled)
-                        Text("Occasional alerts for high cycle count, low health, or elevated temperature.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
                     }
 
                     Section("About") {
@@ -121,12 +63,12 @@ struct SettingsView: View {
                             Spacer()
                             VStack(spacing: 8) {
                                 Image(systemName: "battery.100percent.circle.fill")
-                                    .font(.system(size: 36))
+                                    .scaledFont(size: 36)
                                     .foregroundStyle(.green)
                                 Text("Aidente")
-                                    .font(.headline)
+                                    .scaledFont(.headline)
                                 Text("Battery charge limiter for macOS")
-                                    .font(.caption)
+                                    .scaledFont(.caption)
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
@@ -151,7 +93,7 @@ struct SettingsView: View {
                 .formStyle(.grouped)
             }
         }
-        .navigationTitle("Settings")
+        .navigationTitle("General")
         .onAppear { viewModel.checkHelperStatus() }
         .sheet(isPresented: $viewModel.showHelperInstallSheet) {
             HelperInstallSheet(viewModel: viewModel)
@@ -169,29 +111,28 @@ struct SettingsView: View {
                 .foregroundStyle(viewModel.helperInstalled ? .green : .secondary)
         }
 
-        // Show warning when running outside .app bundle
         if !isRunningFromAppBundle {
             HStack(spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
-                    .font(.subheadline)
+                    .scaledFont(.subheadline)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Not running from app bundle")
-                        .font(.caption.weight(.medium))
+                        .scaledFont(.caption, weight: .medium)
                         .foregroundStyle(.orange)
                     Text("The helper daemon requires a signed .app bundle. Build first, then launch from the bundle.")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.secondary)
                 }
             }
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Run in Terminal:")
-                    .font(.caption.weight(.medium))
+                    .scaledFont(.caption, weight: .medium)
 
                 HStack {
                     Text("./scripts/build.sh && open .build/bundle/Aidente.app")
-                        .font(.system(.caption2, design: .monospaced))
+                        .scaledFont(size: 9, design: .monospaced)
                         .textSelection(.enabled)
                         .padding(8)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -203,7 +144,7 @@ struct SettingsView: View {
                         NSPasteboard.general.setString(cmd, forType: .string)
                     } label: {
                         Image(systemName: "doc.on.doc")
-                            .font(.caption)
+                            .scaledFont(.caption)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -226,13 +167,13 @@ struct SettingsView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.yellow)
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Helper update available")
-                            .font(.caption.weight(.medium))
+                            .scaledFont(.caption, weight: .medium)
                             .foregroundStyle(.yellow)
                         Text("Reinstall to enable new features.")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -256,13 +197,13 @@ struct SettingsView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.red)
-                            .font(.caption)
+                            .scaledFont(.caption)
                         Text("Install failed")
-                            .font(.caption.weight(.medium))
+                            .scaledFont(.caption, weight: .medium)
                             .foregroundStyle(.red)
                     }
                     Text(error)
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }
@@ -279,12 +220,12 @@ struct SettingsView: View {
                 set: { viewModel.updateInhibitChargingOnSleep($0) }
             ))
             Text("Inhibit charging when the Mac goes to sleep. Prevents overnight charging to 100%.")
-                .font(.caption)
+                .scaledFont(.caption)
                 .foregroundStyle(.secondary)
 
             Toggle("Keep charging state on quit", isOn: $viewModel.persistOnQuit)
             Text("Charging will remain paused even after quitting Aidente. Apple Silicon only.")
-                .font(.caption)
+                .scaledFont(.caption)
                 .foregroundStyle(.orange)
 
             Toggle("Prevent sleep until limit reached", isOn: Binding(
@@ -292,16 +233,16 @@ struct SettingsView: View {
                 set: { viewModel.updatePreventSleepUntilLimit($0) }
             ))
             Text("Keeps the Mac awake while charging toward the limit. Auto-releases after 4 hours.")
-                .font(.caption)
+                .scaledFont(.caption)
                 .foregroundStyle(.secondary)
 
             if viewModel.controlState?.isPreventingSleep == true {
                 HStack(spacing: 6) {
                     Image(systemName: "moon.zzz.fill")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.blue)
                     Text("Sleep prevention active")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.blue)
                 }
             }
@@ -322,11 +263,11 @@ private struct HelperInstallSheet: View {
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: "gearshape.2.fill")
-                .font(.system(size: 36))
+                .scaledFont(size: 36)
                 .foregroundStyle(.secondary)
 
             Text("Install Background Helper")
-                .font(.headline)
+                .scaledFont(.headline)
 
             VStack(alignment: .leading, spacing: 10) {
                 Label {
@@ -350,7 +291,7 @@ private struct HelperInstallSheet: View {
                         .foregroundStyle(.red)
                 }
             }
-            .font(.subheadline)
+            .scaledFont(.subheadline)
 
             Divider()
 

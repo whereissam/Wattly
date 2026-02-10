@@ -9,11 +9,13 @@ struct MainWindowView: View {
     enum SidebarItem: String, CaseIterable, Identifiable {
         case dashboard = "Dashboard"
         case chargeControl = "Charge Control"
-        case schedule = "Schedule"
         case safety = "Safety"
         case insights = "Insights"
         case calibration = "Calibration"
-        case settings = "Settings"
+        case schedule = "Schedule"
+        case menuBar = "Menu Bar"
+        case notifications = "Notifications"
+        case general = "General"
         case diagnostics = "Diagnostics"
 
         var id: String { rawValue }
@@ -22,28 +24,34 @@ struct MainWindowView: View {
             switch self {
             case .dashboard: return "square.grid.2x2"
             case .chargeControl: return "bolt.fill"
-            case .schedule: return "calendar.badge.clock"
             case .safety: return "shield.fill"
             case .insights: return "chart.line.uptrend.xyaxis"
             case .calibration: return "arrow.triangle.2.circlepath"
-            case .settings: return "gear"
+            case .schedule: return "calendar.badge.clock"
+            case .menuBar: return "menubar.rectangle"
+            case .notifications: return "bell.fill"
+            case .general: return "gear"
             case .diagnostics: return "stethoscope"
             }
         }
 
         var group: SidebarGroup {
             switch self {
-            case .dashboard, .chargeControl, .schedule, .safety: return .battery
-            case .insights, .calibration: return .analysis
-            case .settings, .diagnostics: return .app
+            case .dashboard: return .top
+            case .chargeControl, .safety, .insights, .calibration: return .batteryCare
+            case .schedule: return .automations
+            case .menuBar, .notifications: return .appearance
+            case .general, .diagnostics: return .system
             }
         }
     }
 
     enum SidebarGroup: String, CaseIterable {
-        case battery = "Battery"
-        case analysis = "Analysis"
-        case app = "App"
+        case top = ""
+        case batteryCare = "Battery Care"
+        case automations = "Automations"
+        case appearance = "Appearance"
+        case system = "System"
     }
 
     var body: some View {
@@ -60,10 +68,23 @@ struct MainWindowView: View {
     private var sidebar: some View {
         List(selection: $selection) {
             ForEach(SidebarGroup.allCases, id: \.self) { group in
-                Section(group.rawValue) {
-                    ForEach(SidebarItem.allCases.filter { $0.group == group }) { item in
+                let items = SidebarItem.allCases.filter { $0.group == group }
+                if group == .top {
+                    ForEach(items) { item in
                         Label(item.rawValue, systemImage: item.icon)
+                            .scaledFont(.body)
                             .tag(item)
+                    }
+                } else {
+                    Section {
+                        ForEach(items) { item in
+                            Label(item.rawValue, systemImage: item.icon)
+                                .scaledFont(.body)
+                                .tag(item)
+                        }
+                    } header: {
+                        Text(group.rawValue)
+                            .scaledFont(.subheadline, weight: .medium)
                     }
                 }
             }
@@ -80,15 +101,14 @@ struct MainWindowView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
-                    .font(.caption.weight(.medium))
-                    .monospacedDigit()
+                    .scaledFont(.caption, weight: .medium, monospacedDigit: true)
                 Text("|")
-                    .font(.caption2)
+                    .scaledFont(.caption2)
                     .foregroundStyle(.quaternary)
                 Text(viewModel.batteryStatus.map {
                     String(format: "%.0f%% health", $0.healthPercent)
                 } ?? "-- health")
-                    .font(.caption)
+                    .scaledFont(.caption)
                     .foregroundStyle(.secondary)
             }
 
@@ -98,7 +118,7 @@ struct MainWindowView: View {
                         .fill(.green)
                         .frame(width: 6, height: 6)
                     Text("Charge control active")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -115,8 +135,6 @@ struct MainWindowView: View {
             DashboardView(viewModel: viewModel)
         case .chargeControl:
             ChargeControlView(viewModel: viewModel)
-        case .schedule:
-            ScheduleView(viewModel: viewModel)
         case .safety:
             SafetyView(viewModel: viewModel)
         case .insights:
@@ -124,8 +142,14 @@ struct MainWindowView: View {
                 .navigationTitle("Insights")
         case .calibration:
             CalibrationDetailView(viewModel: viewModel)
-        case .settings:
-            SettingsView(viewModel: viewModel)
+        case .schedule:
+            ScheduleView(viewModel: viewModel)
+        case .menuBar:
+            MenuBarSettingsView(viewModel: viewModel)
+        case .notifications:
+            NotificationsSettingsView(viewModel: viewModel)
+        case .general:
+            GeneralSettingsView(viewModel: viewModel)
         case .diagnostics:
             DiagnosticsView(viewModel: viewModel)
         }

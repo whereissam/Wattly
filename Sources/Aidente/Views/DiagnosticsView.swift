@@ -65,7 +65,7 @@ struct DiagnosticsView: View {
                     } else {
                         ForEach(Array(viewModel.auditLogEntries.enumerated()), id: \.offset) { index, entry in
                             Text(entry)
-                                .font(.system(.caption, design: .monospaced))
+                                .scaledFont(size: 10, design: .monospaced)
                                 .textSelection(.enabled)
                                 .id(index)
                         }
@@ -93,11 +93,11 @@ struct DiagnosticsView: View {
                     ForEach(viewModel.smcKeyValues.keys.sorted(), id: \.self) { key in
                         HStack(alignment: .top) {
                             Text(key)
-                                .font(.system(.caption, design: .monospaced))
+                                .scaledFont(size: 10, design: .monospaced)
                                 .fontWeight(.semibold)
                                 .frame(width: 50, alignment: .leading)
                             Text(viewModel.smcKeyValues[key] ?? "")
-                                .font(.system(.caption, design: .monospaced))
+                                .scaledFont(size: 10, design: .monospaced)
                                 .textSelection(.enabled)
                         }
                     }

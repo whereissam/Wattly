@@ -60,7 +60,7 @@ struct CompactPopover: View {
             Image(systemName: "thermometer.sun.fill")
                 .foregroundStyle(.red)
             Text("Heat protection active — charging paused")
-                .font(.caption)
+                .scaledFont(.caption)
                 .foregroundStyle(.red)
         }
         .padding(.horizontal, 16)
@@ -79,7 +79,7 @@ struct CompactPopover: View {
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .foregroundStyle(.orange)
                 Text(state.phaseDescription)
-                    .font(.caption.weight(.medium))
+                    .scaledFont(.caption, weight: .medium)
                     .foregroundStyle(.orange)
             }
             ProgressView(value: state.progress)
@@ -100,7 +100,7 @@ struct CompactPopover: View {
             Image(systemName: "lock.fill")
                 .foregroundStyle(.secondary)
             Text("Managed by your organization")
-                .font(.caption)
+                .scaledFont(.caption)
                 .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 16)
@@ -118,14 +118,14 @@ struct CompactPopover: View {
             Image(systemName: "person.2.fill")
                 .foregroundStyle(.purple)
             Text("Another session is controlling charging")
-                .font(.caption)
+                .scaledFont(.caption)
                 .foregroundStyle(.purple)
             Spacer()
             Button {
                 viewModel.takeSessionControl()
             } label: {
                 Text("Take Control")
-                    .font(.caption2)
+                    .scaledFont(.caption2)
             }
             .buttonStyle(.plain)
             .foregroundStyle(.purple)
@@ -145,14 +145,14 @@ struct CompactPopover: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
-                        .font(.system(size: 40, weight: .medium, design: .rounded))
+                        .scaledFont(size: 40, weight: .medium, design: .rounded)
                         .monospacedDigit()
 
                     if viewModel.showHardwarePercent,
                        let raw = viewModel.batteryStatus?.rawPercent,
                        raw != viewModel.batteryStatus?.currentPercent {
                         Text("HW: \(raw)%")
-                            .font(.system(size: 13, weight: .medium, design: .rounded))
+                            .scaledFont(size: 13, weight: .medium, design: .rounded)
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
                     }
@@ -161,20 +161,20 @@ struct CompactPopover: View {
                 HStack(spacing: 4) {
                     Image(systemName: viewModel.batteryStatus?.isACConnected == true
                           ? "powerplug.fill" : "battery.100percent")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
 
                     Text(viewModel.batteryStatus?.powerSourceDescription ?? "Unknown")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
 
                     if viewModel.controlState?.isDischarging == true {
                         Text("Discharging")
-                            .font(.caption)
+                            .scaledFont(.caption)
                             .foregroundStyle(.orange)
                     } else if viewModel.batteryStatus?.isCharging == true {
                         Text("Charging")
-                            .font(.caption)
+                            .scaledFont(.caption)
                             .foregroundStyle(.green)
                     }
                 }
@@ -193,13 +193,13 @@ struct CompactPopover: View {
                             .stroke(healthColor(status.healthPercent), lineWidth: 4)
                             .rotationEffect(.degrees(-90))
                         Text("\(Int(status.healthPercent))%")
-                            .font(.system(size: 11, weight: .medium))
+                            .scaledFont(size: 11, weight: .medium)
                     }
                     .frame(width: 50, height: 50)
 
                     if let delta = BatteryHistory.shared.healthDelta(days: 30) {
                         Text(String(format: "%+.1f%%/30d", delta))
-                            .font(.system(size: 9))
+                            .scaledFont(size: 9)
                             .foregroundStyle(delta < 0 ? .red : .green)
                     }
                 }
@@ -217,11 +217,11 @@ struct CompactPopover: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("Charge Limit")
-                        .font(.subheadline.weight(.medium))
+                        .scaledFont(.subheadline, weight: .medium)
 
                     if viewModel.experimentalEnabled {
                         Text("Experimental")
-                            .font(.system(size: 9, weight: .medium))
+                            .scaledFont(size: 9, weight: .medium)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
                             .background(.orange.opacity(0.2))
@@ -232,7 +232,7 @@ struct CompactPopover: View {
                     Spacer()
 
                     Text("\(viewModel.chargeLimitPercent)%")
-                        .font(.subheadline.monospacedDigit())
+                        .scaledFont(.subheadline, monospacedDigit: true)
                         .foregroundStyle(.secondary)
                 }
 
@@ -251,10 +251,10 @@ struct CompactPopover: View {
             if !viewModel.experimentalEnabled {
                 HStack(spacing: 4) {
                     Image(systemName: "info.circle")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.secondary)
                     Text("Enable charge control in Settings to enforce limits.")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -264,17 +264,17 @@ struct CompactPopover: View {
                         .fill(.green)
                         .frame(width: 6, height: 6)
                     Text("Charge control active")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.green)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 HStack(spacing: 4) {
                     Image(systemName: "exclamationmark.circle")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.red)
                     Text("Helper not connected — install in Settings.")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.red)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -288,14 +288,14 @@ struct CompactPopover: View {
                                 .fill(.orange)
                                 .frame(width: 6, height: 6)
                             Text("\(viewModel.batteryStatus?.currentPercent ?? 0)% → \(state.limitPercent)%")
-                                .font(.caption.monospacedDigit())
+                                .scaledFont(.caption, monospacedDigit: true)
                                 .foregroundStyle(.orange)
                             Spacer()
                             Button {
                                 viewModel.updateDischargeEnabled(false)
                             } label: {
                                 Text("Cancel")
-                                    .font(.caption2)
+                                    .scaledFont(.caption2)
                             }
                             .buttonStyle(.plain)
                             .foregroundStyle(.orange)
@@ -311,7 +311,7 @@ struct CompactPopover: View {
                     }
                 } else {
                     Text(state.statusDescription)
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -319,10 +319,10 @@ struct CompactPopover: View {
                 if state.confidence == .degraded {
                     HStack(spacing: 4) {
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundStyle(.yellow)
                         Text("Control confidence degraded")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundStyle(.yellow)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -331,10 +331,10 @@ struct CompactPopover: View {
                 if state.isPreventingSleep {
                     HStack(spacing: 4) {
                         Image(systemName: "moon.zzz.fill")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundStyle(.blue)
                         Text("Preventing sleep until \(state.limitPercent)%")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundStyle(.blue)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -345,10 +345,10 @@ struct CompactPopover: View {
             if let schedule = viewModel.activeSchedule {
                 HStack(spacing: 4) {
                     Image(systemName: "calendar.badge.clock")
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.blue)
                     Text(schedule.name)
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.blue)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -362,9 +362,9 @@ struct CompactPopover: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "arrow.down.to.line")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                         Text("Discharge to \(viewModel.chargeLimitPercent)%")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                     }
                 }
                 .buttonStyle(.plain)
@@ -381,10 +381,10 @@ struct CompactPopover: View {
                         Text(override.mode == .untilUnplug
                              ? "Charging to 100% — reverts on unplug"
                              : "Charging to 100%")
-                            .font(.caption2.weight(.medium))
+                            .scaledFont(.caption2, weight: .medium)
                             .foregroundStyle(.blue)
                         Text(override.remainingDescription)
-                            .font(.system(size: 10))
+                            .scaledFont(size: 10)
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -392,7 +392,7 @@ struct CompactPopover: View {
                         viewModel.cancelChargeOverride()
                     } label: {
                         Text("Cancel")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.blue)
@@ -406,9 +406,9 @@ struct CompactPopover: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "bolt.fill")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                         Text("Top Up to 100%")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                     }
                 }
                 .buttonStyle(.plain)
@@ -472,19 +472,19 @@ struct CompactPopover: View {
                          detail: String? = nil, color: Color? = nil) -> some View {
         HStack {
             Image(systemName: icon)
-                .font(.caption)
+                .scaledFont(.caption)
                 .foregroundStyle(color ?? .secondary)
                 .frame(width: 16)
             Text(label)
-                .font(.subheadline)
+                .scaledFont(.subheadline)
             Spacer()
             VStack(alignment: .trailing, spacing: 1) {
                 Text(value)
-                    .font(.subheadline.monospacedDigit().weight(.medium))
+                    .scaledFont(.subheadline, weight: .medium, monospacedDigit: true)
                     .foregroundStyle(color ?? .primary)
                 if let detail {
                     Text(detail)
-                        .font(.system(size: 10))
+                        .scaledFont(size: 10)
                         .foregroundStyle(.tertiary)
                 }
             }
@@ -500,9 +500,9 @@ struct CompactPopover: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: "arrow.left.arrow.right")
-                    .font(.caption2)
+                    .scaledFont(.caption2)
                 Text("Power Flow")
-                    .font(.caption)
+                    .scaledFont(.caption)
             }
         }
         .padding(.horizontal, 16)
@@ -517,9 +517,9 @@ struct CompactPopover: View {
                 showStats.toggle()
             } label: {
                 Image(systemName: showStats ? "chevron.left" : "chart.bar.fill")
-                    .font(.caption)
+                    .scaledFont(.caption)
                 Text(showStats ? "Back" : "Stats")
-                    .font(.caption)
+                    .scaledFont(.caption)
             }
             .buttonStyle(.plain)
 
@@ -530,9 +530,9 @@ struct CompactPopover: View {
                 NSApp.activate(ignoringOtherApps: true)
             } label: {
                 Image(systemName: "macwindow")
-                    .font(.caption)
+                    .scaledFont(.caption)
                 Text("Open Aidente")
-                    .font(.caption)
+                    .scaledFont(.caption)
             }
             .buttonStyle(.plain)
 
@@ -543,9 +543,9 @@ struct CompactPopover: View {
                 NSApp.terminate(nil)
             } label: {
                 Image(systemName: "power")
-                    .font(.caption)
+                    .scaledFont(.caption)
                 Text("Quit")
-                    .font(.caption)
+                    .scaledFont(.caption)
             }
             .buttonStyle(.plain)
         }

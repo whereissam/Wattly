@@ -92,9 +92,21 @@ final class AppViewModel: ObservableObject {
     @AppStorage("smartAlertsEnabled") var smartAlertsEnabled: Bool = true
 
     // UI text size (0=small, 1=default, 2=large, 3=extra large)
-    @AppStorage("uiTextSize") var uiTextSize: Int = 2
+    @Published var uiTextSize: Int = UserDefaults.standard.object(forKey: "uiTextSize") as? Int ?? 2 {
+        didSet { UserDefaults.standard.set(uiTextSize, forKey: "uiTextSize") }
+    }
 
     // MARK: - Computed
+
+    /// Font scale factor derived from `uiTextSize` for the custom scaled-font system.
+    var fontScale: CGFloat {
+        switch uiTextSize {
+        case 0: return 0.85
+        case 2: return 1.15
+        case 3: return 1.3
+        default: return 1.0
+        }
+    }
 
     /// Current power in watts (voltage × |amperage| / 1000).
     var currentWatts: Double? {

@@ -23,7 +23,7 @@ struct SafetyView: View {
                             .frame(width: 100)
                         }
                         Text("Battery will never be drained below this level.")
-                            .font(.caption)
+                            .scaledFont(.caption)
                             .foregroundStyle(.secondary)
                     }
 
@@ -33,7 +33,7 @@ struct SafetyView: View {
                             set: { viewModel.updateHeatProtection($0) }
                         ))
                         Text("Automatically pause charging when battery temperature is too high.")
-                            .font(.caption)
+                            .scaledFont(.caption)
                             .foregroundStyle(.secondary)
 
                         if viewModel.heatProtectionEnabled {

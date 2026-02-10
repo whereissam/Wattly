@@ -32,7 +32,7 @@ struct InsightsTab: View {
                 }
                 if healthDelta30 == nil && healthDelta90 == nil {
                     Text("Not enough data yet. Check back after a few days.")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -60,20 +60,20 @@ struct InsightsTab: View {
             Section("Capacity History") {
                 if samples.isEmpty {
                     Text("No recorded samples yet.")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 } else {
                     let recentSamples = Array(samples.suffix(7))
                     ForEach(recentSamples, id: \.date) { sample in
                         HStack {
                             Text(sample.date, style: .date)
-                                .font(.caption)
+                                .scaledFont(.caption)
                             Spacer()
                             Text("\(sample.maxCapacity) / \(sample.designCapacity) mAh")
-                                .font(.caption.monospacedDigit())
+                                .scaledFont(.caption, monospacedDigit: true)
                                 .foregroundStyle(.secondary)
                             Text(String(format: "%.1f%%", sample.healthPercent))
-                                .font(.caption.monospacedDigit())
+                                .scaledFont(.caption, monospacedDigit: true)
                                 .frame(width: 55, alignment: .trailing)
                         }
                     }
@@ -97,11 +97,11 @@ struct InsightsTab: View {
                             .monospacedDigit()
                     }
                     Text("Based on observed data. Actual degradation varies.")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 } else {
                     Text("Insufficient data for degradation estimates.")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
             }

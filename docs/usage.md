@@ -11,8 +11,8 @@
 ### Build
 
 ```bash
-# Debug build
-swift build
+# Debug build (app bundle + DMG)
+./scripts/build.sh
 
 # Release build + app bundle + DMG
 ./scripts/build.sh --release
@@ -24,30 +24,34 @@ swift build
 ./scripts/build.sh --release --sign "..." --notarize
 ```
 
-The build script produces `Aidente.app` in the `build/` directory and optionally a `.dmg` installer.
+The build script produces `Aidente.app` in `.build/bundle/` and a `.dmg` installer.
+
+> **Note:** Running the raw binary (`.build/debug/Aidente`) directly will show the main window but **not** the menu bar icon. macOS requires a proper `.app` bundle for `MenuBarExtra` to work. Always use `./scripts/build.sh && open .build/bundle/Aidente.app` for full functionality.
 
 ### Run (development)
 
-The quickest way to test during development — run the binary directly:
-
 ```bash
-swift build
-.build/debug/Aidente
+# Build the .app bundle and launch it
+./scripts/build.sh && open .build/bundle/Aidente.app
+
+# Kill previous instance first if needed
+killall Aidente 2>/dev/null; sleep 1; ./scripts/build.sh && open .build/bundle/Aidente.app
 ```
 
 ### Install (release)
 
-1. Run `./scripts/build.sh` to create the `.app` bundle in `.build/bundle/`.
+1. Run `./scripts/build.sh --release` to create the `.app` bundle in `.build/bundle/`.
 2. Drag `Aidente.app` into `/Applications`.
 3. Launch Aidente.
 
-> Aidente is a **menu bar app**. It does not show a Dock icon. After launching, look for a **battery icon in the menu bar** (top-right of your screen, near Wi-Fi and clock icons). Click it to open the popover window showing battery status and controls.
+After launching, look for a **battery icon in the menu bar** (top-right of your screen, near Wi-Fi and clock icons). Click it to open the popover showing battery status and controls. The main window is also accessible from the Dock icon or by clicking **Open Aidente** in the popover.
 
 ### First launch
 
 1. **Click the battery icon** in the menu bar to open the popover.
-2. Click the **gear icon** ("Settings") at the bottom of the popover to open the preferences window.
-3. Go to the **Advanced** tab and click **Install Helper** to install the privileged background daemon. macOS will show a "Background Items Added" notification — this is expected.
+2. Click **Open Aidente** in the popover footer to open the main window.
+3. Navigate to **Settings** in the sidebar and click **Install Helper** to install the privileged background daemon. macOS will show a "Background Items Added" notification — this is expected.
+4. Toggle **Enable charge control** ON in the Charge Control section.
 
 ---
 
@@ -57,67 +61,145 @@ swift build
 
 Click the Aidente icon in the menu bar to see:
 
-- **Battery percentage** (large display)
+- **Battery percentage** (large display) with optional hardware percentage
 - **Power source** (AC / Battery) and charging state
 - **Health ring** — visual indicator of battery health, with a 30-day trend delta
-- **Charge limit slider** — drag to set your desired limit (requires Experimental mode)
-- **Pause Charging toggle** — enable/disable active charge control
+- **Charge limit slider** — drag to set your desired limit (requires charge control enabled)
 - **Control status** — shows current state (e.g., "Limit set to 80%", "Sailing at 80%")
 - **Control confidence** — if macOS overrides your settings, a yellow warning appears
+- **Discharge button** — discharge to your limit (supported hardware only)
+- **Top Up** — temporarily charge to 100%, reverts on unplug
+- **Power Flow** — animated diagram showing power flowing between AC, system, and battery
 
 Bottom bar:
-- **Stats** — detailed battery statistics (health, cycles, temperature, electrical data)
-- **Settings** — opens the preferences window
+- **Stats** — detailed battery statistics (health, cycles, temperature, power data)
+- **Open Aidente** — opens the main window
 - **Quit** — exits the app (resets charging to default if configured)
+
+### Main Window
+
+The main window uses a sidebar with these sections:
+
+**Battery:**
+- **Dashboard** — card-based overview of battery level, health, temperature, cycles, power, and charge status
+- **Charge Control** — charge limit slider, sailing mode, temporary override, and recommended mode
+- **Schedule** — time-based charge schedules
+- **Safety** — hard floor, heat protection settings
+
+**Analysis:**
+- **Insights** — battery health trends, cycle count history, degradation estimates
+- **Calibration** — full charge-discharge-recharge cycle to recalibrate battery gauge
+
+**App:**
+- **Settings** — charge control toggle, helper daemon, appearance, menu bar, startup, sleep/quit, MagSafe LED, notifications
+- **Diagnostics** — audit log, SMC key values, helper diagnostics
 
 ---
 
 ## Settings
 
-Open Settings via the menu bar popover or `Cmd+,`.
+Navigate to **Settings** in the sidebar.
 
-### General Tab
+### Charge Control
 
-**Recommended Battery Care** — One-click toggle that applies safe defaults:
+**Enable charge control** — must be enabled before any charge limiting works. This is a safety gate to ensure users consciously opt in to SMC writes. Requires the helper daemon to be installed.
+
+### Helper Daemon
+
+Install or uninstall the privileged background helper. The helper is required for all charge control features. Shows connection status, version, and version mismatch warnings. Supports reinstalling to update the helper.
+
+> **Important:** The helper requires a signed `.app` bundle. The Install button is disabled when running the raw debug binary.
+
+### Appearance
+
+**Text Size** — adjusts text size throughout the app (Small, Default, Large, Extra Large).
+
+### Menu Bar
+
+Customize what's shown in the menu bar icon and popover:
+- **Show battery percentage** — display battery % next to the menu bar icon
+- **Show power (watts)** — display current power draw next to the menu bar icon
+- **Show hardware battery percentage** — show the raw hardware % alongside the macOS-smoothed value
+- **Show power flow diagram** — animated diagram of power flow in the popover
+- **Update interval** — how often the menu bar refreshes (1s / 5s / 15s / 30s)
+
+### Startup
+
+**Launch at Login** — start Aidente automatically when you log in.
+
+### Sleep & Quit
+
+- **Stop charging when sleeping** — inhibit charging when the Mac goes to sleep, preventing overnight charging to 100%
+- **Keep charging state on quit** — charging remains paused even after quitting (Apple Silicon only)
+- **Prevent sleep until limit reached** — keeps the Mac awake while charging toward the limit (auto-releases after 4 hours)
+
+### MagSafe LED
+
+**Control MagSafe LED color** — green when limit reached, orange while charging toward limit. Only shown on supported hardware.
+
+### Notifications
+
+- **Enable notifications** — get notified when charge limits are reached, heat protection activates, and calibration progresses
+- **Smart battery alerts** — contextual alerts for high cycle count (>900), low health (<80%), elevated temperature (>40C), and rapid health degradation (>2% loss in 90 days). Each alert fires at most once per 24 hours.
+
+---
+
+## Charge Control
+
+Navigate to **Charge Control** in the sidebar.
+
+**Charge Limit** — set your desired charge limit (20-100%). Managed policies may restrict the available range.
+
+**Sailing Mode** — instead of hard-stopping at the limit, the battery floats in a range. For example, with limit=80% and spread=5%, charging stops at 80% and resumes at 75%. This reduces micro-charging cycles and SMC write frequency.
+
+**Temporary Override** — need to charge to 100% for a trip? Click **2h**, **4h**, or **8h** to temporarily allow full charging. The limit automatically reverts when the timer expires. Persists across app restarts.
+
+**Top Up** — charge to 100% until AC is unplugged (available from the popover).
+
+**Recommended Mode** — one-click toggle that applies safe defaults:
 - Charge limit: 80%
 - Sailing mode: on (spread: 5%)
 - Heat protection: on (threshold: 35C)
 - Notifications: on
 
-This is the best starting point for most users.
+---
 
-**Charging** — Set a custom default charge limit (20–100%).
+## Safety
 
-**Sailing Mode** — Instead of hard-stopping at the limit, the battery floats in a range. For example, with limit=80% and spread=5%, charging stops at 80% and resumes at 75%. This reduces micro-charging cycles and SMC write frequency.
+Navigate to **Safety** in the sidebar.
 
-**Temporary Override** — Need to charge to 100% for a trip? Click **2h**, **4h**, or **8h** to temporarily allow full charging. The limit automatically reverts when the time expires. Persists across app restarts.
+**Hard Floor** — minimum battery level (default 20%). Aidente will never drain below this.
 
-**Menu Bar** — Customize what's shown in the menu bar:
-- Battery percentage
-- Power draw in watts
-- Update interval (1s / 5s / 15s / 30s)
+**Heat Protection** — automatically pauses charging when battery temperature exceeds the threshold (configurable, 30-45C). Resumes when temperature drops 2C below threshold. Also triggers on macOS thermal states `.serious` and `.critical`.
 
-**Startup** — Toggle Launch at Login.
+---
 
-**Notifications** — Enable/disable charge limit, heat protection, and calibration notifications.
+## Schedule
 
-**Smart Battery Alerts** — Opt-in contextual alerts for:
-- High cycle count (>900)
-- Low health (<80%)
-- Elevated temperature while not charging (>40C)
-- Rapid health degradation (>2% loss in 90 days)
+Navigate to **Schedule** in the sidebar.
 
-Each alert fires at most once per 24 hours.
+Create time-based charge schedules that automatically adjust the charge limit. Each schedule has a name, target limit, start/end time, and can be enabled/disabled independently.
 
-### Safety Tab
+---
 
-**Hard Floor** — Minimum battery level (default 20%). Aidente will never drain below this.
+## Calibration
 
-**Heat Protection** — Automatically pauses charging when battery temperature exceeds the threshold (configurable, 30–45C). Resumes when temperature drops 2C below the threshold. Also triggers on macOS thermal states `.serious` and `.critical`.
+Navigate to **Calibration** in the sidebar.
 
-**On Quit** — Reset charging to default when the app exits (recommended, on by default).
+Runs a full charge-discharge-recharge cycle to recalibrate the battery gauge. Preconditions are enforced:
+- AC adapter must be connected
+- Battery temperature must be below 40C
+- System thermal state must be nominal or fair
+- Battery health must be above 70%
+- Charge control must be enabled
 
-### Insights Tab
+If conditions become unsafe mid-calibration (AC disconnected, temperature spike, thermal pressure), calibration is automatically aborted and charging is reset. Progress is persisted to disk for crash recovery.
+
+---
+
+## Insights
+
+Navigate to **Insights** in the sidebar.
 
 Battery health trends based on daily data collection:
 
@@ -127,32 +209,6 @@ Battery health trends based on daily data collection:
 - **Degradation Estimate** — estimated monthly and yearly health loss based on observed data
 
 Data is collected automatically (one sample per calendar day, kept for 365 days) and stored locally in `~/Library/Application Support/Aidente/battery-history.json`.
-
-### Advanced Tab
-
-**Experimental Features** — Must be enabled before charge control works. This is a safety gate to ensure users consciously opt in to SMC writes.
-
-**Battery Calibration** — Runs a full charge-discharge-recharge cycle to recalibrate the battery gauge. Preconditions are enforced before starting:
-- AC adapter must be connected
-- Battery temperature must be below 40C
-- System thermal state must be nominal or fair
-- Battery health must be above 70%
-
-If conditions become unsafe mid-calibration (AC disconnected, temperature spike, thermal pressure), calibration is automatically aborted and charging is reset.
-
-**Charging Reset** — Resets all SMC charging keys to factory defaults.
-
-**Helper Daemon** — Install or uninstall the privileged background helper. The helper is required for all charge control features. Uninstalling resets all charging keys and deletes audit logs.
-
-### Diagnostics Tab
-
-- **Audit Log** — every SMC write logged with timestamp, key, old/new values
-- **SMC Keys** — current values of all detected SMC keys
-- **Export Diagnostics** — generates a comprehensive text file for troubleshooting
-
-### About Tab
-
-Shows hardware model, chip family, support level, and helper version.
 
 ---
 
@@ -180,16 +236,15 @@ This detects macOS Optimized Charging overrides, `powerd` heuristics, thermal th
 
 ---
 
-## How Temporary Override Works
+## Multi-Session Conflict
 
-When you need a full charge (e.g., before a flight):
+If another Aidente instance (or process) is actively controlling charging, a purple banner appears in the popover with a **Take Control** button. This prevents two sessions from fighting over SMC keys.
 
-1. Go to **Settings > General > Temporary Override**
-2. Click **2h**, **4h**, or **8h**
-3. The charge limit is set to 100% temporarily
-4. A countdown is shown in Settings
-5. When the timer expires, the previous limit is restored automatically
-6. If the app restarts during an override, the persisted expiry is checked and the override continues or reverts as appropriate
+---
+
+## Managed Policy (MDM)
+
+Organizations can enforce charge limits via MDM configuration profiles. When a managed policy is active, a banner appears in the popover and certain settings may be locked or restricted.
 
 ---
 
@@ -202,6 +257,7 @@ All data is stored locally. No network connections are ever made.
 | Battery history | `~/Library/Application Support/Aidente/battery-history.json` | Daily capacity/health/cycle samples |
 | Calibration state | `~/Library/Application Support/Aidente/calibration-state.json` | Crash recovery for in-progress calibration |
 | Charge override | `~/Library/Application Support/Aidente/charge-override.json` | Temporary override expiry + previous limit |
+| Schedules | `~/Library/Application Support/Aidente/schedules.json` | Saved charge schedules |
 | Audit log | `~/Library/Logs/Aidente/audit.log` | Ring buffer of last 1000 SMC operations |
 | User preferences | `~/Library/Preferences/` (UserDefaults) | All settings (charge limit, modes, toggles) |
 
@@ -209,7 +265,7 @@ All data is stored locally. No network connections are ever made.
 
 ## Uninstalling
 
-1. Open **Settings > Advanced > Helper Daemon**
+1. Open **Settings** in the sidebar
 2. Click **Uninstall Helper & Reset** — this resets all charging keys, deletes audit logs, and unregisters the daemon
 3. Quit Aidente
 4. Delete `Aidente.app` from `/Applications`

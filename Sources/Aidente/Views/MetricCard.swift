@@ -11,16 +11,17 @@ struct MetricCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
-                    .font(.subheadline)
+                    .scaledFont(.subheadline)
                     .foregroundStyle(iconColor)
                 Text(title)
-                    .font(.headline.weight(.medium))
+                    .scaledFont(.headline, weight: .medium)
                     .foregroundStyle(.secondary)
             }
             content()
         }
-        .padding(20)
+        .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
+        .shadow(color: .black.opacity(0.06), radius: 8, x: 0, y: 2)
     }
 }

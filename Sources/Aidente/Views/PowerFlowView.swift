@@ -53,18 +53,18 @@ struct PowerFlowView: View {
     private func nodeView(icon: String, label: String, watts: Double, active: Bool) -> some View {
         VStack(spacing: 3) {
             Image(systemName: icon)
-                .font(.system(size: 18))
+                .scaledFont(size: 18)
                 .foregroundStyle(active ? flowColor : Color.gray.opacity(0.4))
             Text(label)
-                .font(.system(size: 9))
+                .scaledFont(size: 9)
                 .foregroundStyle(.secondary)
             if watts > 0.1 {
                 Text(String(format: "%.1fW", watts))
-                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .scaledFont(size: 9, weight: .medium, design: .monospaced)
                     .foregroundStyle(flowColor)
             } else {
                 Text(" ")
-                    .font(.system(size: 9))
+                    .scaledFont(size: 9)
             }
         }
     }

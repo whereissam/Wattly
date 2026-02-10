@@ -35,7 +35,7 @@ struct ScheduleView: View {
         Section("Charge Schedules") {
             if viewModel.scheduleEntries.isEmpty {
                 Text("No schedules configured. Add one to automate charging.")
-                    .font(.caption)
+                    .scaledFont(.caption)
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(viewModel.scheduleEntries) { entry in
@@ -48,7 +48,7 @@ struct ScheduleView: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "plus.circle.fill")
-                        .font(.caption)
+                        .scaledFont(.caption)
                     Text("Add Schedule")
                 }
             }
@@ -60,9 +60,9 @@ struct ScheduleView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Ready by 8:00 AM at 100%")
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                     Text("Charge to 100% by 8 AM daily, starting as late as possible.")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -91,9 +91,9 @@ struct ScheduleView: View {
                     .frame(width: 8, height: 8)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(active.name)
-                        .font(.subheadline.weight(.medium))
+                        .scaledFont(.subheadline, weight: .medium)
                     Text(scheduleDescription(active))
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -107,10 +107,10 @@ struct ScheduleView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(entry.name)
-                        .font(.subheadline.weight(.medium))
+                        .scaledFont(.subheadline, weight: .medium)
                     if entry.isOneTime {
                         Text("One-time")
-                            .font(.system(size: 8, weight: .medium))
+                            .scaledFont(size: 8, weight: .medium)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)
                             .background(.blue.opacity(0.2))
@@ -119,12 +119,12 @@ struct ScheduleView: View {
                     }
                 }
                 Text(scheduleDescription(entry))
-                    .font(.caption)
+                    .scaledFont(.caption)
                     .foregroundStyle(.secondary)
                 HStack(spacing: 2) {
                     ForEach(Weekday.allCases) { day in
                         Text(day.initial)
-                            .font(.system(size: 8, weight: entry.days.contains(day) ? .bold : .regular))
+                            .scaledFont(size: 8, weight: entry.days.contains(day) ? .bold : .regular)
                             .foregroundStyle(entry.days.contains(day) ? .primary : .quaternary)
                     }
                 }
@@ -142,7 +142,7 @@ struct ScheduleView: View {
                 editingEntry = entry
             } label: {
                 Image(systemName: "pencil")
-                    .font(.caption)
+                    .scaledFont(.caption)
             }
             .buttonStyle(.plain)
 
@@ -150,7 +150,7 @@ struct ScheduleView: View {
                 viewModel.removeScheduleEntry(entry.id)
             } label: {
                 Image(systemName: "trash")
-                    .font(.caption)
+                    .scaledFont(.caption)
                     .foregroundStyle(.red)
             }
             .buttonStyle(.plain)
@@ -189,7 +189,7 @@ private struct ScheduleEditSheet: View {
     var body: some View {
         VStack(spacing: 16) {
             Text(entry == nil ? "New Schedule" : "Edit Schedule")
-                .font(.headline)
+                .scaledFont(.headline)
 
             Form {
                 TextField("Name", text: $name)
@@ -253,7 +253,7 @@ private struct ScheduleEditSheet: View {
                     else { days.insert(day) }
                 } label: {
                     Text(day.initial)
-                        .font(.caption.weight(.medium))
+                        .scaledFont(.caption, weight: .medium)
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.bordered)

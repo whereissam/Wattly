@@ -18,7 +18,7 @@ struct MenuBarIcon: View {
                 limitActive: limitActive,
                 heatActive: heatActive
             ))
-            .symbolRenderingMode(.hierarchical)
+            .font(.system(size: 14))
 
             if viewModel.showPercentInMenuBar {
                 if viewModel.showHardwarePercent,

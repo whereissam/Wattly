@@ -9,6 +9,27 @@ struct ChargeControlView: View {
         ScrollView {
             VStack(spacing: 0) {
                 Form {
+                    Section("Charge Control") {
+                        Toggle("Enable charge control", isOn: Binding(
+                            get: { viewModel.experimentalEnabled },
+                            set: { viewModel.setExperimentalEnabled($0) }
+                        ))
+                        Text("Controls charging via SMC keys. Charge control activates immediately when enabled.")
+                            .scaledFont(.caption)
+                            .foregroundStyle(.secondary)
+
+                        if viewModel.experimentalEnabled {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(viewModel.chargeControlEnabled ? .green : .red)
+                                    .frame(width: 8, height: 8)
+                                Text(viewModel.chargeControlEnabled ? "Active" : "Not connected — install helper first")
+                                    .scaledFont(.caption)
+                                    .foregroundStyle(viewModel.chargeControlEnabled ? .green : .red)
+                            }
+                        }
+                    }
+
                     Section("Recommended Battery Care") {
                         Toggle(isOn: Binding(
                             get: { viewModel.recommendedModeEnabled },
@@ -25,12 +46,12 @@ struct ChargeControlView: View {
                                 if viewModel.recommendedModeEnabled {
                                     Image(systemName: "checkmark.seal.fill")
                                         .foregroundStyle(.green)
-                                        .font(.caption)
+                                        .scaledFont(.caption)
                                 }
                             }
                         }
                         Text("Applies safe defaults: 80% limit, sailing mode, heat protection.")
-                            .font(.caption)
+                            .scaledFont(.caption)
                             .foregroundStyle(.secondary)
                     }
 
@@ -38,11 +59,11 @@ struct ChargeControlView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
                                 Text("Charge Limit")
-                                    .font(.subheadline.weight(.medium))
+                                    .scaledFont(.subheadline, weight: .medium)
 
                                 if viewModel.experimentalEnabled {
                                     Text("Experimental")
-                                        .font(.system(size: 9, weight: .medium))
+                                        .scaledFont(size: 9, weight: .medium)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 1)
                                         .background(.orange.opacity(0.2))
@@ -53,7 +74,7 @@ struct ChargeControlView: View {
                                 Spacer()
 
                                 Text("\(viewModel.chargeLimitPercent)%")
-                                    .font(.subheadline.monospacedDigit())
+                                    .scaledFont(.subheadline, monospacedDigit: true)
                                     .foregroundStyle(.secondary)
                             }
 
@@ -70,20 +91,20 @@ struct ChargeControlView: View {
                             if viewModel.managedPolicy.isManaged {
                                 HStack(spacing: 4) {
                                     Image(systemName: "lock.fill")
-                                        .font(.caption2)
+                                        .scaledFont(.caption2)
                                         .foregroundStyle(.secondary)
                                     if let min = viewModel.managedPolicy.minChargeLimit,
                                        let max = viewModel.managedPolicy.maxChargeLimit {
                                         Text("Limit restricted by policy (\(min)%–\(max)%)")
-                                            .font(.caption2)
+                                            .scaledFont(.caption2)
                                             .foregroundStyle(.secondary)
                                     } else if let max = viewModel.managedPolicy.maxChargeLimit {
                                         Text("Limit restricted by policy (max \(max)%)")
-                                            .font(.caption2)
+                                            .scaledFont(.caption2)
                                             .foregroundStyle(.secondary)
                                     } else if let min = viewModel.managedPolicy.minChargeLimit {
                                         Text("Limit restricted by policy (min \(min)%)")
-                                            .font(.caption2)
+                                            .scaledFont(.caption2)
                                             .foregroundStyle(.secondary)
                                     }
                                 }
@@ -97,7 +118,7 @@ struct ChargeControlView: View {
                                     .fill(.green)
                                     .frame(width: 8, height: 8)
                                 Text("Charge control active")
-                                    .font(.caption)
+                                    .scaledFont(.caption)
                                     .foregroundStyle(.green)
                             }
                         } else if viewModel.experimentalEnabled {
@@ -106,27 +127,27 @@ struct ChargeControlView: View {
                                     .fill(.red)
                                     .frame(width: 8, height: 8)
                                 Text("Helper not connected — install in Settings")
-                                    .font(.caption)
+                                    .scaledFont(.caption)
                                     .foregroundStyle(.red)
                             }
                         } else {
                             Text("Enable charge control in Settings to enforce limits.")
-                                .font(.caption)
+                                .scaledFont(.caption)
                                 .foregroundStyle(.secondary)
                         }
 
                         if let state = viewModel.controlState {
                             Text(state.statusDescription)
-                                .font(.caption)
+                                .scaledFont(.caption)
                                 .foregroundStyle(.secondary)
 
                             if state.confidence == .degraded {
                                 HStack(spacing: 4) {
                                     Image(systemName: "exclamationmark.triangle.fill")
-                                        .font(.caption2)
+                                        .scaledFont(.caption2)
                                         .foregroundStyle(.yellow)
                                     Text("Control confidence degraded")
-                                        .font(.caption2)
+                                        .scaledFont(.caption2)
                                         .foregroundStyle(.yellow)
                                 }
                             }
@@ -139,7 +160,7 @@ struct ChargeControlView: View {
                             set: { viewModel.updateSailingMode($0) }
                         ))
                         Text("Let the battery float in a range instead of hard-stopping at the limit.")
-                            .font(.caption)
+                            .scaledFont(.caption)
                             .foregroundStyle(.secondary)
 
                         if viewModel.sailingModeEnabled {
@@ -157,7 +178,7 @@ struct ChargeControlView: View {
                                 .frame(width: 100)
                             }
                             Text("Battery will float between \(max(viewModel.chargeLimitPercent - viewModel.sailingSpread, viewModel.hardFloor))% and \(viewModel.chargeLimitPercent)%.")
-                                .font(.caption)
+                                .scaledFont(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -169,16 +190,16 @@ struct ChargeControlView: View {
                         ))
                         .disabled(viewModel.isDischargeDisabledByPolicy)
                         Text("Actively drain the battery to the charge limit while plugged in using force discharge.")
-                            .font(.caption)
+                            .scaledFont(.caption)
                             .foregroundStyle(.secondary)
 
                         if viewModel.isDischargeDisabledByPolicy {
                             HStack(spacing: 4) {
                                 Image(systemName: "lock.fill")
-                                    .font(.caption2)
+                                    .scaledFont(.caption2)
                                     .foregroundStyle(.secondary)
                                 Text("Disabled by your organization")
-                                    .font(.caption2)
+                                    .scaledFont(.caption2)
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -189,7 +210,7 @@ struct ChargeControlView: View {
                                     .fill(.orange)
                                     .frame(width: 8, height: 8)
                                 Text("Discharging to \(viewModel.chargeLimitPercent)%")
-                                    .font(.caption)
+                                    .scaledFont(.caption)
                                     .foregroundStyle(.orange)
                             }
                         }
@@ -213,20 +234,20 @@ struct ChargeControlView: View {
                         Text(override.mode == .untilUnplug
                              ? "Top Up — charging to 100%"
                              : "Charging to 100%")
-                            .font(.subheadline.weight(.medium))
+                            .scaledFont(.subheadline, weight: .medium)
                         Text(override.remainingDescription)
-                            .font(.caption)
+                            .scaledFont(.caption)
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
                     Button("Cancel") {
                         viewModel.cancelChargeOverride()
                     }
-                    .font(.caption)
+                    .scaledFont(.caption)
                 }
                 if override.mode == .untilUnplug {
                     Text("Will revert to \(override.previousLimit)% when you unplug.")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
             } else {
@@ -235,13 +256,13 @@ struct ChargeControlView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "bolt.fill")
-                            .font(.caption)
+                            .scaledFont(.caption)
                         Text("Top Up to 100%")
                     }
                 }
                 .disabled(viewModel.batteryStatus?.isACConnected != true)
                 Text("Charge to 100% and automatically revert to your limit when you unplug.")
-                    .font(.caption)
+                    .scaledFont(.caption)
                     .foregroundStyle(.secondary)
 
                 Divider()
@@ -254,7 +275,7 @@ struct ChargeControlView: View {
                     Button("8h") { viewModel.startChargeOverride(hours: 8) }
                 }
                 Text("Temporarily charges to 100% for a fixed duration.")
-                    .font(.caption)
+                    .scaledFont(.caption)
                     .foregroundStyle(.secondary)
             }
         }
