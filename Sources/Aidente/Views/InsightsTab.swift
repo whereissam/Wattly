@@ -90,7 +90,7 @@ struct InsightsTab: View {
     // MARK: - Health Trend Chart
 
     private var healthTrendCard: some View {
-        chartCard(title: "Health Trend", icon: "heart.fill", iconColor: .green) {
+        chartCard(title: "Health Trend", icon: "heart.fill", iconColor: .green, showSparseOverlay: true) {
             let data = filteredSamples
             let minHealth = (data.map(\.healthPercent).min() ?? 90) - 0.5
             let maxHealth = (data.map(\.healthPercent).max() ?? 100) + 0.5
@@ -125,13 +125,13 @@ struct InsightsTab: View {
                     AxisValueLabel {
                         if let v = value.as(Double.self) {
                             Text(String(format: "%.1f%%", v))
-                                .scaledFont(size: 9, design: .monospaced)
+                                .font(.system(size: 9, design: .monospaced))
                         }
                     }
                 }
             }
             .chartXAxis {
-                AxisMarks { value in
+                AxisMarks(values: .automatic(desiredCount: 5)) { value in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
                         .foregroundStyle(.quaternary)
                     AxisValueLabel(format: .dateTime.month(.abbreviated).day())
@@ -144,8 +144,11 @@ struct InsightsTab: View {
     // MARK: - Cycle Count Chart
 
     private var cycleCountCard: some View {
-        chartCard(title: "Cycle Count", icon: "arrow.triangle.2.circlepath", iconColor: .blue) {
+        chartCard(title: "Cycle Count", icon: "arrow.triangle.2.circlepath", iconColor: .blue, showSparseOverlay: true) {
             let data = filteredSamples
+            let cycles = data.map(\.cycleCount)
+            let minCycle = max((cycles.min() ?? 0) - 1, 0)
+            let maxCycle = max((cycles.max() ?? 1) + 1, minCycle + 2)
 
             Chart(data, id: \.date) { sample in
                 LineMark(
@@ -156,6 +159,7 @@ struct InsightsTab: View {
                 .foregroundStyle(.blue)
                 .lineStyle(StrokeStyle(lineWidth: 2))
             }
+            .chartYScale(domain: minCycle...maxCycle)
             .chartYAxis {
                 AxisMarks(position: .leading) { value in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
@@ -163,13 +167,13 @@ struct InsightsTab: View {
                     AxisValueLabel {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
-                                .scaledFont(size: 9, design: .monospaced)
+                                .font(.system(size: 9, design: .monospaced))
                         }
                     }
                 }
             }
             .chartXAxis {
-                AxisMarks { value in
+                AxisMarks(values: .automatic(desiredCount: 5)) { value in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
                         .foregroundStyle(.quaternary)
                     AxisValueLabel(format: .dateTime.month(.abbreviated).day())
@@ -182,9 +186,12 @@ struct InsightsTab: View {
     // MARK: - Capacity Chart
 
     private var capacityCard: some View {
-        chartCard(title: "Capacity", icon: "bolt.batteryblock.fill", iconColor: .purple) {
+        chartCard(title: "Capacity", icon: "bolt.batteryblock.fill", iconColor: .purple, showSparseOverlay: true) {
             let data = filteredSamples
             let designCap = data.first?.designCapacity ?? 0
+            let capacities = data.map(\.maxCapacity)
+            let minCap = max((capacities.min() ?? 0) - 100, 0)
+            let maxCap = max((capacities.max() ?? 0) + 100, designCap > 0 ? designCap + 100 : 0, minCap + 200)
 
             Chart {
                 ForEach(data, id: \.date) { sample in
@@ -203,12 +210,13 @@ struct InsightsTab: View {
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [6, 3]))
                         .annotation(position: .top, alignment: .trailing) {
                             Text("Design: \(designCap) mAh")
-                                .scaledFont(size: 8, design: .monospaced)
+                                .font(.system(size: 8, design: .monospaced))
                                 .foregroundStyle(.orange)
                                 .padding(.horizontal, 4)
                         }
                 }
             }
+            .chartYScale(domain: minCap...maxCap)
             .chartYAxis {
                 AxisMarks(position: .leading) { value in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
@@ -216,13 +224,13 @@ struct InsightsTab: View {
                     AxisValueLabel {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
-                                .scaledFont(size: 9, design: .monospaced)
+                                .font(.system(size: 9, design: .monospaced))
                         }
                     }
                 }
             }
             .chartXAxis {
-                AxisMarks { value in
+                AxisMarks(values: .automatic(desiredCount: 5)) { value in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
                         .foregroundStyle(.quaternary)
                     AxisValueLabel(format: .dateTime.month(.abbreviated).day())
@@ -284,12 +292,39 @@ struct InsightsTab: View {
         }
     }
 
+    // MARK: - Sparse Data
+
+    private var isSparseData: Bool {
+        let data = filteredSamples
+        guard let first = data.first?.date, let last = data.last?.date else { return true }
+        let days = Calendar.current.dateComponents([.day], from: first, to: last).day ?? 0
+        return days < 3
+    }
+
+    private var sparseDataOverlay: some View {
+        Group {
+            if isSparseData {
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text("Collecting data\u{2026}")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(.ultraThinMaterial, in: Capsule())
+            }
+        }
+    }
+
     // MARK: - Card Container
 
     private func chartCard<Content: View>(
         title: String,
         icon: String,
         iconColor: Color,
+        showSparseOverlay: Bool = false,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -302,6 +337,7 @@ struct InsightsTab: View {
                     .foregroundStyle(.secondary)
             }
             content()
+                .overlay { if showSparseOverlay { sparseDataOverlay } }
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
