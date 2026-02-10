@@ -109,9 +109,33 @@ final class AppViewModel: ObservableObject {
     }
 
     /// Current power in watts (voltage × |amperage| / 1000).
+    /// Falls back to adapter wattage when battery amperage is ~0 (idle on AC).
     var currentWatts: Double? {
         guard let status = batteryStatus else { return nil }
-        return status.voltage * abs(status.amperage) / 1000.0
+        let batteryPower = status.voltage * abs(status.amperage) / 1000.0
+        if batteryPower < 0.1 && status.isACConnected, let adapterW = status.adapterWatts {
+            return adapterW
+        }
+        return batteryPower
+    }
+
+    /// Last calibration completion date, if any.
+    var lastCalibrationDate: Date? {
+        let ts = UserDefaults.standard.double(forKey: "lastCalibrationDate")
+        guard ts > 0 else { return nil }
+        return Date(timeIntervalSince1970: ts)
+    }
+
+    /// Human-readable battery age from manufacture date.
+    var batteryAge: String? {
+        guard let mfg = batteryStatus?.manufactureDate else { return nil }
+        let components = Calendar.current.dateComponents([.year, .month], from: mfg, to: Date())
+        let years = components.year ?? 0
+        let months = components.month ?? 0
+        if years > 0 {
+            return months > 0 ? "\(years)y \(months)m" : "\(years)y"
+        }
+        return "\(months)m"
     }
 
     /// Whether calibration can be started.

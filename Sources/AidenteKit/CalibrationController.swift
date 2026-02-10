@@ -369,6 +369,7 @@ public final class CalibrationController: @unchecked Sendable {
             stopMonitoring()
             Task { try? await helperClient.resetToDefault() }
             clearPersistedState()
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "lastCalibrationDate")
 
         default:
             break

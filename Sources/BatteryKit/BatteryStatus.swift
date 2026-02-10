@@ -29,6 +29,16 @@ public struct BatteryStatus: Codable, Sendable {
     public let timeToEmpty: Int?
     /// Adapter wattage from IOKit AdapterDetails (nil if not on AC or unavailable)
     public let adapterWatts: Double?
+    /// Battery manufacture date decoded from IORegistry ManufactureDate bitfield
+    public let manufactureDate: Date?
+    /// Adapter name from IOKit AdapterDetails (e.g. "96W USB-C Power Adapter")
+    public let adapterName: String?
+    /// Adapter description from IOKit AdapterDetails
+    public let adapterDescription: String?
+    /// Adapter voltage in volts from IOKit AdapterDetails
+    public let adapterVoltage: Double?
+    /// Adapter amperage in amps from IOKit AdapterDetails
+    public let adapterAmperage: Double?
 
     /// Battery health as percentage (maxCapacity / designCapacity * 100)
     public var healthPercent: Double {

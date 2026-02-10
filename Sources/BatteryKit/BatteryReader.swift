@@ -71,7 +71,12 @@ public final class BatteryReader: Sendable {
             isACConnected: isACConnected,
             timeToFull: timeToFull,
             timeToEmpty: timeToEmpty,
-            adapterWatts: adapterWatts
+            adapterWatts: adapterWatts,
+            manufactureDate: registryData.manufactureDate,
+            adapterName: registryData.adapterName,
+            adapterDescription: registryData.adapterDescription,
+            adapterVoltage: registryData.adapterVoltage,
+            adapterAmperage: registryData.adapterAmperage
         )
     }
 }
@@ -143,6 +148,10 @@ extension BatteryReader {
         var amperageMA: Int?
         var manufactureDate: Date?
         var adapterWatts: Double?
+        var adapterName: String?
+        var adapterDescription: String?
+        var adapterVoltage: Double?
+        var adapterAmperage: Double?
     }
 
     func readFromIORegistry() -> RegistryData {
@@ -184,11 +193,20 @@ extension BatteryReader {
             data.rawPercent = Int(Double(rawCurrent) / Double(rawMax) * 100.0)
         }
 
-        // Adapter wattage from AdapterDetails dictionary
+        // Adapter details dictionary
         if let adapterRef = IORegistryEntryCreateCFProperty(service, "AdapterDetails" as CFString, nil, 0),
-           let adapterDict = adapterRef.takeRetainedValue() as? [String: Any],
-           let watts = adapterDict["Watts"] as? Int, watts > 0 {
-            data.adapterWatts = Double(watts)
+           let adapterDict = adapterRef.takeRetainedValue() as? [String: Any] {
+            if let watts = adapterDict["Watts"] as? Int, watts > 0 {
+                data.adapterWatts = Double(watts)
+            }
+            data.adapterName = adapterDict["Name"] as? String
+            data.adapterDescription = adapterDict["Description"] as? String
+            if let adapterMV = adapterDict["AdapterVoltage"] as? Int, adapterMV > 0 {
+                data.adapterVoltage = Double(adapterMV) / 1000.0
+            }
+            if let adapterMA = adapterDict["Current"] as? Int, adapterMA > 0 {
+                data.adapterAmperage = Double(adapterMA) / 1000.0
+            }
         }
 
         // ManufactureDate: 16-bit bitfield
