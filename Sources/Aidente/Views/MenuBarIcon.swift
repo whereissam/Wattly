@@ -1,4 +1,7 @@
 import SwiftUI
+import os
+
+private let logger = Logger(subsystem: "com.aidente.app", category: "MenuBarIcon")
 
 /// Dynamic menu bar icon showing battery state.
 /// Optionally displays percent and/or wattage text next to the icon.
@@ -10,14 +13,25 @@ struct MenuBarIcon: View {
         let isCharging = viewModel.batteryStatus?.isCharging ?? false
         let limitActive = viewModel.controlState?.isActive ?? false
         let heatActive = viewModel.controlState?.isHeatProtectionActive ?? false
+        let icon = iconName(
+            percent: percent,
+            isCharging: isCharging,
+            limitActive: limitActive,
+            heatActive: heatActive
+        )
+
+        let _ = logger.debug("""
+            MenuBarIcon.body evaluated — \
+            batteryStatus=\(viewModel.batteryStatus != nil ? "loaded" : "nil", privacy: .public), \
+            percent=\(percent), isCharging=\(isCharging), \
+            limitActive=\(limitActive), heatActive=\(heatActive), \
+            icon=\(icon, privacy: .public), \
+            showPercent=\(viewModel.showPercentInMenuBar), \
+            showWatts=\(viewModel.showWattsInMenuBar)
+            """)
 
         HStack(spacing: 2) {
-            Image(systemName: iconName(
-                percent: percent,
-                isCharging: isCharging,
-                limitActive: limitActive,
-                heatActive: heatActive
-            ))
+            Image(systemName: icon)
             .font(.system(size: 14))
 
             if viewModel.showPercentInMenuBar {

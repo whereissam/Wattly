@@ -1,5 +1,8 @@
 import SwiftUI
+import os
 import AidenteKit
+
+private let logger = Logger(subsystem: "com.aidente.app", category: "AppScene")
 
 /// App delegate for window lifecycle management.
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -29,5 +32,18 @@ struct AidenteApp: App {
             MenuBarIcon(viewModel: viewModel)
         }
         .menuBarExtraStyle(.window)
+
+        #if DEBUG
+        MenuBarExtra("Debug", systemImage: "ant.fill") {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Debug: Menu bar is working")
+                    .font(.headline)
+                Text("Battery: \(viewModel.batteryStatus != nil ? "loaded" : "nil")")
+                Text("Control: \(viewModel.controlState != nil ? "loaded" : "nil")")
+                Text("Percent: \(viewModel.batteryStatus?.currentPercent ?? -1)")
+            }
+            .padding(12)
+        }
+        #endif
     }
 }

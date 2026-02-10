@@ -58,6 +58,86 @@ struct GeneralSettingsView: View {
                         }
                     }
 
+                    #if DEBUG
+                    Section("Debug Info") {
+                        HStack {
+                            Text("batteryStatus")
+                            Spacer()
+                            Text(viewModel.batteryStatus != nil ? "loaded" : "nil")
+                                .foregroundStyle(viewModel.batteryStatus != nil ? .green : .red)
+                        }
+                        HStack {
+                            Text("controlState")
+                            Spacer()
+                            Text(viewModel.controlState != nil ? "loaded" : "nil")
+                                .foregroundStyle(viewModel.controlState != nil ? .green : .secondary)
+                        }
+                        HStack {
+                            Text("currentPercent")
+                            Spacer()
+                            Text("\(viewModel.batteryStatus?.currentPercent ?? -1)")
+                                .foregroundStyle(.secondary)
+                        }
+                        HStack {
+                            Text("isCharging")
+                            Spacer()
+                            Text("\(viewModel.batteryStatus?.isCharging == true ? "yes" : "no")")
+                                .foregroundStyle(.secondary)
+                        }
+                        HStack {
+                            Text("Menu bar icon")
+                            Spacer()
+                            let icon = debugIconName
+                            Image(systemName: icon)
+                            Text(icon)
+                                .foregroundStyle(.secondary)
+                                .font(.caption.monospaced())
+                        }
+                        HStack {
+                            Text("showPercentInMenuBar")
+                            Spacer()
+                            Text(viewModel.showPercentInMenuBar ? "true" : "false")
+                                .foregroundStyle(.secondary)
+                        }
+                        HStack {
+                            Text("showWattsInMenuBar")
+                            Spacer()
+                            Text(viewModel.showWattsInMenuBar ? "true" : "false")
+                                .foregroundStyle(.secondary)
+                        }
+                        HStack {
+                            Text("currentWatts")
+                            Spacer()
+                            if let w = viewModel.currentWatts {
+                                Text(String(format: "%.1f W", w))
+                                    .foregroundStyle(.secondary)
+                            } else {
+                                Text("nil")
+                                    .foregroundStyle(.red)
+                            }
+                        }
+                        HStack {
+                            Text("chargeControlEnabled")
+                            Spacer()
+                            Text(viewModel.chargeControlEnabled ? "true" : "false")
+                                .foregroundStyle(.secondary)
+                        }
+                        HStack {
+                            Text("isConnected")
+                            Spacer()
+                            Text(viewModel.isConnected ? "true" : "false")
+                                .foregroundStyle(viewModel.isConnected ? .green : .red)
+                        }
+                        HStack {
+                            Text("Bundle ID")
+                            Spacer()
+                            Text(Bundle.main.bundleIdentifier ?? "nil")
+                                .foregroundStyle(.secondary)
+                                .font(.caption.monospaced())
+                        }
+                    }
+                    #endif
+
                     Section("About") {
                         HStack {
                             Spacer()
@@ -252,6 +332,27 @@ struct GeneralSettingsView: View {
     private var isRunningFromAppBundle: Bool {
         Bundle.main.bundleIdentifier != nil
     }
+
+    #if DEBUG
+    private var debugIconName: String {
+        let percent = viewModel.batteryStatus?.currentPercent ?? 0
+        let isCharging = viewModel.batteryStatus?.isCharging ?? false
+        let limitActive = viewModel.controlState?.isActive ?? false
+        let heatActive = viewModel.controlState?.isHeatProtectionActive ?? false
+
+        if heatActive { return "thermometer.sun.fill" }
+        if isCharging { return "battery.100percent.bolt" }
+        if limitActive { return "battery.75percent.circle" }
+
+        switch percent {
+        case 0..<13: return "battery.0percent"
+        case 13..<38: return "battery.25percent"
+        case 38..<63: return "battery.50percent"
+        case 63..<88: return "battery.75percent"
+        default: return "battery.100percent"
+        }
+    }
+    #endif
 }
 
 // MARK: - Helper Install Pre-flight Sheet

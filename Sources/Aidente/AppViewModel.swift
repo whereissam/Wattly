@@ -1,7 +1,10 @@
 import SwiftUI
+import os
 import AidenteKit
 import BatteryKit
 import ServiceManagement
+
+private let logger = Logger(subsystem: "com.aidente.app", category: "AppViewModel")
 
 /// Main view model driving the entire UI.
 /// Observes battery state, charge control state, and helper connection.
@@ -188,9 +191,11 @@ final class AppViewModel: ObservableObject {
 
     init() {
         Self.shared = self
+        logger.info("AppViewModel.init — starting")
         hardwareInfo = detector.detect()
         managedPolicy = ManagedPolicy.load()
         refreshBattery()
+        logger.info("AppViewModel.init — batteryStatus=\(self.batteryStatus != nil ? "loaded" : "nil", privacy: .public)")
         startMonitoring()
         NotificationManager.shared.requestAuthorization()
         resumeCalibrationIfNeeded()
@@ -219,6 +224,7 @@ final class AppViewModel: ObservableObject {
 
     func refreshBattery() {
         batteryStatus = try? reader.readStatus()
+        logger.debug("refreshBattery — percent=\(self.batteryStatus?.currentPercent ?? -1), isCharging=\(self.batteryStatus?.isCharging ?? false)")
     }
 
     // MARK: - Power Monitoring
@@ -228,6 +234,7 @@ final class AppViewModel: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 self.batteryStatus = status
+                logger.debug("PowerSourceMonitor — event=\(String(describing: event), privacy: .public), percent=\(status.currentPercent)")
                 self.checkChargeOverrideExpiry()
                 self.handleTopUpACEvent(event)
                 BatteryHistory.shared.recordSample(from: status)
@@ -265,6 +272,7 @@ final class AppViewModel: ObservableObject {
         ctrl.magSafeLEDEnabled = magSafeLEDEnabled
         ctrl.onStateChange = { [weak self] state in
             Task { @MainActor in
+                logger.debug("controlState updated — isActive=\(state.isActive), isDischarging=\(state.isDischarging)")
                 self?.controlState = state
             }
         }
