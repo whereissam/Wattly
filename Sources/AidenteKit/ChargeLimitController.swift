@@ -1,6 +1,6 @@
 import Foundation
 import BatteryKit
-import IOKit.pwr_mgt
+import CIOKit
 
 /// Manages the charge limit by monitoring power events and toggling
 /// charging inhibition via the privileged helper.

@@ -1,0 +1,5 @@
+module CIOKit [system] {
+    header "shim.h"
+    link framework "IOKit"
+    export *
+}

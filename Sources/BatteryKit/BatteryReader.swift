@@ -1,6 +1,5 @@
 import Foundation
-import IOKit
-import IOKit.ps
+import CIOKit
 
 /// Reads battery information from IOKit (IOPowerSources + IORegistry).
 public final class BatteryReader: Sendable {

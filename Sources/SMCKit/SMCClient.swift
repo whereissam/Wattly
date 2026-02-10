@@ -1,5 +1,5 @@
 import Foundation
-import IOKit
+import CIOKit
 import CSMCKit
 
 /// Swift wrapper around the C SMC interface.

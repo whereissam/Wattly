@@ -1,7 +1,6 @@
 import Foundation
 import BatteryKit
-import IOKit
-import IOKit.pwr_mgt
+import CIOKit
 
 /// Preconditions required before calibration can start.
 public struct CalibrationPrecondition: Sendable {

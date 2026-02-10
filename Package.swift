@@ -18,6 +18,14 @@ let package = Package(
     ],
     dependencies: [],
     targets: [
+        // IOKit system framework bridge for Xcode compatibility.
+        // Xcode's SPM integration doesn't always resolve `import IOKit` for
+        // system frameworks. This target provides `import CIOKit` instead.
+        .systemLibrary(
+            name: "CIOKit",
+            path: "Sources/CIOKit"
+        ),
+
         // C wrapper for AppleSMC IOKit calls (pure C)
         .target(
             name: "CSMCKit",
@@ -31,27 +39,21 @@ let package = Package(
         // Swift overlay for CSMCKit
         .target(
             name: "SMCKit",
-            dependencies: ["CSMCKit"],
-            path: "Sources/SMCKit",
-            linkerSettings: [
-                .linkedFramework("IOKit"),
-            ]
+            dependencies: ["CSMCKit", "CIOKit"],
+            path: "Sources/SMCKit"
         ),
 
         // Battery reading via IOKit (IOPowerSources + IORegistry)
         .target(
             name: "BatteryKit",
-            dependencies: ["SMCKit"],
-            path: "Sources/BatteryKit",
-            linkerSettings: [
-                .linkedFramework("IOKit"),
-            ]
+            dependencies: ["SMCKit", "CIOKit"],
+            path: "Sources/BatteryKit"
         ),
 
         // Core logic: hardware detection, control service, XPC protocol + client
         .target(
             name: "AidenteKit",
-            dependencies: ["SMCKit", "BatteryKit"],
+            dependencies: ["SMCKit", "BatteryKit", "CIOKit"],
             path: "Sources/AidenteKit"
         ),
 

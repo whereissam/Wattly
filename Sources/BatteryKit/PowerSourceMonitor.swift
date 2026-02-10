@@ -1,6 +1,5 @@
 import Foundation
-import IOKit
-import IOKit.ps
+import CIOKit
 
 /// Event emitted when power source state changes.
 public enum PowerEvent: Sendable {
