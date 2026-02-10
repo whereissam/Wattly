@@ -14,97 +14,117 @@ struct DiagnosticsView: View {
     @State private var selectedSection: DiagnosticsSection = .auditLog
 
     var body: some View {
-        VStack(spacing: 0) {
-            Picker("", selection: $selectedSection) {
-                ForEach(DiagnosticsSection.allCases, id: \.self) { section in
-                    Text(section.rawValue).tag(section)
+        ScrollView {
+            VStack(spacing: 16) {
+                // Segmented picker card
+                MetricCard(title: "Diagnostics", icon: Image(lucide: Lucide.activity), iconColor: .purple) {
+                    VStack(spacing: 12) {
+                        Picker("", selection: $selectedSection) {
+                            ForEach(DiagnosticsSection.allCases, id: \.self) { section in
+                                Text(section.rawValue).tag(section)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+
+                        switch selectedSection {
+                        case .auditLog:
+                            auditLogContent
+                        case .smcKeys:
+                            smcKeysContent
+                        }
+
+                        Divider()
+
+                        HStack {
+                            Button {
+                                refresh()
+                            } label: {
+                                Label { Text("Refresh") } icon: { Image(lucide: Lucide.refreshCw) }
+                            }
+
+                            Spacer()
+
+                            Button("Export Diagnostics...") {
+                                exportDiagnostics()
+                            }
+                        }
+                    }
+                }
+
+                // Helper diagnostics card
+                if !viewModel.helperDiagnostics.isEmpty {
+                    helperDiagnosticsCard
                 }
             }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 20)
-            .padding(.top, 16)
-            .padding(.bottom, 8)
-
-            switch selectedSection {
-            case .auditLog:
-                auditLogView
-            case .smcKeys:
-                smcKeysView
-            }
-
-            Divider()
-
-            HStack {
-                Button {
-                    refresh()
-                } label: {
-                    Label { Text("Refresh") } icon: { Image(lucide: Lucide.refreshCw) }
-                }
-
-                Spacer()
-
-                Button("Export Diagnostics...") {
-                    exportDiagnostics()
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 10)
+            .padding(20)
         }
         .navigationTitle("Diagnostics")
         .onAppear { refresh() }
     }
 
-    private var auditLogView: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
-                    if viewModel.auditLogEntries.isEmpty {
-                        Text("No audit log entries.")
-                            .foregroundStyle(.secondary)
-                            .padding()
-                    } else {
-                        ForEach(Array(viewModel.auditLogEntries.enumerated()), id: \.offset) { index, entry in
-                            Text(entry)
-                                .scaledFont(size: 10, design: .monospaced)
-                                .textSelection(.enabled)
-                                .id(index)
-                        }
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 4)
-            }
-            .onChange(of: viewModel.auditLogEntries.count) {
-                if let last = viewModel.auditLogEntries.indices.last {
-                    proxy.scrollTo(last, anchor: .bottom)
+    // MARK: - Audit Log
+
+    private var auditLogContent: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if viewModel.auditLogEntries.isEmpty {
+                Text("No audit log entries.")
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 8)
+            } else {
+                ForEach(Array(viewModel.auditLogEntries.enumerated()), id: \.offset) { _, entry in
+                    Text(entry)
+                        .scaledFont(size: 10, design: .monospaced)
+                        .textSelection(.enabled)
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxHeight: 300)
     }
 
-    private var smcKeysView: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 4) {
-                if viewModel.smcKeyValues.isEmpty {
-                    Text("No SMC key values available.")
-                        .foregroundStyle(.secondary)
-                        .padding()
-                } else {
-                    ForEach(viewModel.smcKeyValues.keys.sorted(), id: \.self) { key in
-                        HStack(alignment: .top) {
-                            Text(key)
-                                .scaledFont(size: 10, design: .monospaced)
-                                .fontWeight(.semibold)
-                                .frame(width: 50, alignment: .leading)
-                            Text(viewModel.smcKeyValues[key] ?? "")
-                                .scaledFont(size: 10, design: .monospaced)
-                                .textSelection(.enabled)
-                        }
+    // MARK: - SMC Keys
+
+    private var smcKeysContent: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if viewModel.smcKeyValues.isEmpty {
+                Text("No SMC key values available.")
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 8)
+            } else {
+                ForEach(viewModel.smcKeyValues.keys.sorted(), id: \.self) { key in
+                    HStack(alignment: .top) {
+                        Text(key)
+                            .scaledFont(size: 10, design: .monospaced)
+                            .fontWeight(.semibold)
+                            .frame(width: 50, alignment: .leading)
+                        Text(viewModel.smcKeyValues[key] ?? "")
+                            .scaledFont(size: 10, design: .monospaced)
+                            .textSelection(.enabled)
                     }
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 4)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxHeight: 300)
+    }
+
+    // MARK: - Helper Diagnostics
+
+    private var helperDiagnosticsCard: some View {
+        MetricCard(title: "Helper Info", icon: Image(systemName: "gearshape.2.fill"), iconColor: .orange) {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(viewModel.helperDiagnostics.keys.sorted(), id: \.self) { key in
+                    HStack(alignment: .top) {
+                        Text(key)
+                            .scaledFont(.caption, weight: .medium)
+                            .frame(width: 120, alignment: .leading)
+                        Text(viewModel.helperDiagnostics[key] ?? "")
+                            .scaledFont(.caption)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
+                }
+            }
         }
     }
 

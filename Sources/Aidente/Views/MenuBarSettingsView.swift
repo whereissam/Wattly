@@ -6,22 +6,20 @@ struct MenuBarSettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                Form {
-                    iconStyleSection
-                    layoutSection
-                    displaySection
-                }
-                .formStyle(.grouped)
+            MasonryLayout(columns: 2, spacing: 16) {
+                iconStyleCard
+                layoutCard
+                displayCard
             }
+            .padding(20)
         }
         .navigationTitle("Menu Bar")
     }
 
     // MARK: - Icon Style
 
-    private var iconStyleSection: some View {
-        Section("Icon Style") {
+    private var iconStyleCard: some View {
+        MetricCard(title: "Icon Style", icon: Image(systemName: "paintbrush.fill"), iconColor: .purple) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12)], spacing: 12) {
                 ForEach(MenuBarIconStyle.allCases) { style in
                     iconStyleCell(style)
@@ -59,8 +57,8 @@ struct MenuBarSettingsView: View {
 
     // MARK: - Layout
 
-    private var layoutSection: some View {
-        Section("Menu Bar Layout") {
+    private var layoutCard: some View {
+        MetricCard(title: "Menu Bar Layout", icon: Image(systemName: "ruler.fill"), iconColor: .indigo) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text("Item Spacing")
@@ -107,30 +105,33 @@ struct MenuBarSettingsView: View {
 
     // MARK: - Display
 
-    private var displaySection: some View {
-        Section("Menu Bar Display") {
-            Toggle("Show battery percentage", isOn: $viewModel.showPercentInMenuBar)
-            Toggle("Show power (watts)", isOn: $viewModel.showWattsInMenuBar)
-            Toggle("Show hardware battery percentage", isOn: $viewModel.showHardwarePercent)
-            Text("Shows the raw battery percentage from hardware alongside the macOS-smoothed value.")
-                .scaledFont(.caption)
-                .foregroundStyle(.secondary)
+    private var displayCard: some View {
+        MetricCard(title: "Menu Bar Display", icon: Image(systemName: "eye.fill"), iconColor: .blue) {
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle("Show battery percentage", isOn: $viewModel.showPercentInMenuBar)
+                Toggle("Show power (watts)", isOn: $viewModel.showWattsInMenuBar)
 
-            Toggle("Show power flow diagram", isOn: $viewModel.showPowerFlow)
-            Text("Animated diagram of power flowing between AC, system, and battery in the popover.")
-                .scaledFont(.caption)
-                .foregroundStyle(.secondary)
+                Toggle("Show hardware battery percentage", isOn: $viewModel.showHardwarePercent)
+                Text("Shows the raw battery percentage from hardware alongside the macOS-smoothed value.")
+                    .scaledFont(.caption)
+                    .foregroundStyle(.secondary)
 
-            HStack {
-                Text("Update Interval")
-                Spacer()
-                Picker("", selection: $viewModel.menuBarUpdateInterval) {
-                    Text("1s").tag(1.0)
-                    Text("5s").tag(5.0)
-                    Text("15s").tag(15.0)
-                    Text("30s").tag(30.0)
+                Toggle("Show power flow diagram", isOn: $viewModel.showPowerFlow)
+                Text("Animated diagram of power flowing between AC, system, and battery in the popover.")
+                    .scaledFont(.caption)
+                    .foregroundStyle(.secondary)
+
+                HStack {
+                    Text("Update Interval")
+                    Spacer()
+                    Picker("", selection: $viewModel.menuBarUpdateInterval) {
+                        Text("1s").tag(1.0)
+                        Text("5s").tag(5.0)
+                        Text("15s").tag(15.0)
+                        Text("30s").tag(30.0)
+                    }
+                    .frame(width: 100)
                 }
-                .frame(width: 100)
             }
         }
     }

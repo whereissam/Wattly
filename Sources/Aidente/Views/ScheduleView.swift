@@ -9,16 +9,14 @@ struct ScheduleView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                Form {
-                    schedulesSection
-                    quickActionsSection
-                    if let active = viewModel.activeSchedule {
-                        activeScheduleSection(active)
-                    }
+            MasonryLayout(columns: 2, spacing: 16) {
+                schedulesCard
+                quickActionsCard
+                if let active = viewModel.activeSchedule {
+                    activeScheduleCard(active)
                 }
-                .formStyle(.grouped)
             }
+            .padding(20)
         }
         .navigationTitle("Schedule")
         .sheet(isPresented: $showAddSheet) {
@@ -29,61 +27,72 @@ struct ScheduleView: View {
         }
     }
 
-    // MARK: - Sections
+    // MARK: - Schedules
 
-    private var schedulesSection: some View {
-        Section("Charge Schedules") {
-            if viewModel.scheduleEntries.isEmpty {
-                Text("No schedules configured. Add one to automate charging.")
-                    .scaledFont(.caption)
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(viewModel.scheduleEntries) { entry in
-                    scheduleRow(entry)
-                }
-            }
-
-            Button {
-                showAddSheet = true
-            } label: {
-                HStack(spacing: 6) {
-                    Image(lucide: Lucide.circlePlus, pointSize: 12)
-                    Text("Add Schedule")
-                }
-            }
-        }
-    }
-
-    private var quickActionsSection: some View {
-        Section("Quick Add") {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Ready by 8:00 AM at 100%")
-                        .scaledFont(.subheadline)
-                    Text("Charge to 100% by 8 AM daily, starting as late as possible.")
+    private var schedulesCard: some View {
+        MetricCard(title: "Charge Schedules", icon: Image(lucide: Lucide.calendarClock), iconColor: .blue) {
+            VStack(alignment: .leading, spacing: 8) {
+                if viewModel.scheduleEntries.isEmpty {
+                    Text("No schedules configured. Add one to automate charging.")
                         .scaledFont(.caption)
                         .foregroundStyle(.secondary)
+                } else {
+                    ForEach(viewModel.scheduleEntries) { entry in
+                        scheduleRow(entry)
+                        if entry.id != viewModel.scheduleEntries.last?.id {
+                            Divider()
+                        }
+                    }
                 }
-                Spacer()
-                Button("Add") {
-                    let entry = ScheduleEntry(
-                        name: "Ready by 8:00",
-                        mode: .readyBy,
-                        days: Set(Weekday.allCases),
-                        endTime: DateComponents(hour: 8, minute: 0),
-                        targetPercent: 100,
-                        outsidePercent: viewModel.chargeLimitPercent
-                    )
-                    viewModel.saveScheduleEntry(entry)
+
+                Button {
+                    showAddSheet = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(lucide: Lucide.circlePlus, pointSize: 12)
+                        Text("Add Schedule")
+                    }
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
             }
         }
     }
 
-    private func activeScheduleSection(_ active: ScheduleEntry) -> some View {
-        Section("Currently Active") {
+    // MARK: - Quick Actions
+
+    private var quickActionsCard: some View {
+        MetricCard(title: "Quick Add", icon: Image(systemName: "bolt.circle.fill"), iconColor: .green) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Ready by 8:00 AM at 100%")
+                            .scaledFont(.subheadline)
+                        Text("Charge to 100% by 8 AM daily, starting as late as possible.")
+                            .scaledFont(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Add") {
+                        let entry = ScheduleEntry(
+                            name: "Ready by 8:00",
+                            mode: .readyBy,
+                            days: Set(Weekday.allCases),
+                            endTime: DateComponents(hour: 8, minute: 0),
+                            targetPercent: 100,
+                            outsidePercent: viewModel.chargeLimitPercent
+                        )
+                        viewModel.saveScheduleEntry(entry)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+            }
+        }
+    }
+
+    // MARK: - Active Schedule
+
+    private func activeScheduleCard(_ active: ScheduleEntry) -> some View {
+        MetricCard(title: "Currently Active", icon: Image(systemName: "play.circle.fill"), iconColor: .blue) {
             HStack(spacing: 6) {
                 Circle()
                     .fill(.blue)

@@ -8,170 +8,23 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                Form {
-                    Section("Helper Daemon") {
-                        helperDaemonSection
-                    }
+            MasonryLayout(columns: 2, spacing: 16) {
+                helperDaemonCard
+                startupCard
+                appearanceCard
+                sleepQuitCard
 
-                    Section("Startup") {
-                        Toggle("Launch at Login", isOn: Binding(
-                            get: { SMAppService.mainApp.status == .enabled },
-                            set: { enabled in
-                                if enabled {
-                                    try? SMAppService.mainApp.register()
-                                } else {
-                                    try? SMAppService.mainApp.unregister()
-                                }
-                            }
-                        ))
-                    }
-
-                    Section("Appearance") {
-                        HStack {
-                            Text("Text Size")
-                            Spacer()
-                            Picker("", selection: $viewModel.uiTextSize) {
-                                Text("Small").tag(0)
-                                Text("Default").tag(1)
-                                Text("Large").tag(2)
-                                Text("Extra Large").tag(3)
-                            }
-                            .frame(width: 140)
-                        }
-                        Text("Adjusts text size throughout the app.")
-                            .scaledFont(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    sleepQuitSection
-
-                    if viewModel.supportsMagSafeLED {
-                        Section("MagSafe LED") {
-                            Toggle("Control MagSafe LED color", isOn: Binding(
-                                get: { viewModel.magSafeLEDEnabled },
-                                set: { viewModel.updateMagSafeLED($0) }
-                            ))
-                            Text("Green when limit reached, orange while charging toward limit. Reverts to default when disabled.")
-                                .scaledFont(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    #if DEBUG
-                    Section("Debug Info") {
-                        HStack {
-                            Text("batteryStatus")
-                            Spacer()
-                            Text(viewModel.batteryStatus != nil ? "loaded" : "nil")
-                                .foregroundStyle(viewModel.batteryStatus != nil ? .green : .red)
-                        }
-                        HStack {
-                            Text("controlState")
-                            Spacer()
-                            Text(viewModel.controlState != nil ? "loaded" : "nil")
-                                .foregroundStyle(viewModel.controlState != nil ? .green : .secondary)
-                        }
-                        HStack {
-                            Text("currentPercent")
-                            Spacer()
-                            Text("\(viewModel.batteryStatus?.currentPercent ?? -1)")
-                                .foregroundStyle(.secondary)
-                        }
-                        HStack {
-                            Text("isCharging")
-                            Spacer()
-                            Text("\(viewModel.batteryStatus?.isCharging == true ? "yes" : "no")")
-                                .foregroundStyle(.secondary)
-                        }
-                        HStack {
-                            Text("Menu bar icon")
-                            Spacer()
-                            let icon = debugIconName
-                            Image(systemName: icon)
-                            Text(icon)
-                                .foregroundStyle(.secondary)
-                                .font(.caption.monospaced())
-                        }
-                        HStack {
-                            Text("showPercentInMenuBar")
-                            Spacer()
-                            Text(viewModel.showPercentInMenuBar ? "true" : "false")
-                                .foregroundStyle(.secondary)
-                        }
-                        HStack {
-                            Text("showWattsInMenuBar")
-                            Spacer()
-                            Text(viewModel.showWattsInMenuBar ? "true" : "false")
-                                .foregroundStyle(.secondary)
-                        }
-                        HStack {
-                            Text("currentWatts")
-                            Spacer()
-                            if let w = viewModel.currentWatts {
-                                Text(String(format: "%.1f W", w))
-                                    .foregroundStyle(.secondary)
-                            } else {
-                                Text("nil")
-                                    .foregroundStyle(.red)
-                            }
-                        }
-                        HStack {
-                            Text("chargeControlEnabled")
-                            Spacer()
-                            Text(viewModel.chargeControlEnabled ? "true" : "false")
-                                .foregroundStyle(.secondary)
-                        }
-                        HStack {
-                            Text("isConnected")
-                            Spacer()
-                            Text(viewModel.isConnected ? "true" : "false")
-                                .foregroundStyle(viewModel.isConnected ? .green : .red)
-                        }
-                        HStack {
-                            Text("Bundle ID")
-                            Spacer()
-                            Text(Bundle.main.bundleIdentifier ?? "nil")
-                                .foregroundStyle(.secondary)
-                                .font(.caption.monospaced())
-                        }
-                    }
-                    #endif
-
-                    Section("About") {
-                        HStack {
-                            Spacer()
-                            VStack(spacing: 8) {
-                                Image(systemName: "battery.100percent.circle.fill")
-                                    .scaledFont(size: 36)
-                                    .foregroundStyle(.green)
-                                Text("Aidente")
-                                    .scaledFont(.headline)
-                                Text("Battery charge limiter for macOS")
-                                    .scaledFont(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                        }
-
-                        if let hw = viewModel.hardwareInfo {
-                            HStack {
-                                Text("Hardware")
-                                Spacer()
-                                Text("\(hw.modelIdentifier) (\(hw.chipFamily.rawValue))")
-                                    .foregroundStyle(.secondary)
-                            }
-                            HStack {
-                                Text("Support")
-                                Spacer()
-                                Text(hw.support.rawValue)
-                                    .foregroundStyle(hw.support == .full ? .green : .orange)
-                            }
-                        }
-                    }
+                if viewModel.supportsMagSafeLED {
+                    magSafeLEDCard
                 }
-                .formStyle(.grouped)
+
+                #if DEBUG
+                debugCard
+                #endif
+
+                aboutCard
             }
+            .padding(20)
         }
         .navigationTitle("General")
         .onAppear { viewModel.checkHelperStatus() }
@@ -180,150 +33,294 @@ struct GeneralSettingsView: View {
         }
     }
 
-    // MARK: - Helper Daemon Section
+    // MARK: - Helper Daemon
 
-    @ViewBuilder
-    private var helperDaemonSection: some View {
-        HStack {
-            Text("Status")
-            Spacer()
-            Text(viewModel.helperInstalled ? "Installed" : "Not Installed")
-                .foregroundStyle(viewModel.helperInstalled ? .green : .secondary)
-        }
-
-        if !isRunningFromAppBundle {
-            HStack(spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-                    .scaledFont(.subheadline)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Not running from app bundle")
-                        .scaledFont(.caption, weight: .medium)
-                        .foregroundStyle(.orange)
-                    Text("The helper daemon requires a signed .app bundle. Build first, then launch from the bundle.")
-                        .scaledFont(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Run in Terminal:")
-                    .scaledFont(.caption, weight: .medium)
-
+    private var helperDaemonCard: some View {
+        MetricCard(title: "Helper Daemon", icon: Image(lucide: Lucide.settings), iconColor: .orange) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("./scripts/build.sh && open .build/bundle/Aidente.app")
-                        .scaledFont(size: 9, design: .monospaced)
-                        .textSelection(.enabled)
-                        .padding(8)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
-
-                    Button {
-                        let cmd = "./scripts/build.sh && open .build/bundle/Aidente.app"
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(cmd, forType: .string)
-                    } label: {
-                        Image(systemName: "doc.on.doc")
-                            .scaledFont(.caption)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .help("Copy command")
-                }
-            }
-        }
-
-        if viewModel.helperInstalled {
-            if !viewModel.helperVersion.isEmpty {
-                HStack {
-                    Text("Version")
+                    Text("Status")
                     Spacer()
-                    Text(viewModel.helperVersion)
-                        .foregroundStyle(.secondary)
+                    Text(viewModel.helperInstalled ? "Installed" : "Not Installed")
+                        .foregroundStyle(viewModel.helperInstalled ? .green : .secondary)
                 }
-            }
 
-            if viewModel.helperVersionMismatch {
-                HStack(spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.yellow)
-                        .scaledFont(.subheadline)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Helper update available")
+                if !isRunningFromAppBundle {
+                    HStack(spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                            .scaledFont(.subheadline)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Not running from app bundle")
+                                .scaledFont(.caption, weight: .medium)
+                                .foregroundStyle(.orange)
+                            Text("The helper daemon requires a signed .app bundle. Build first, then launch from the bundle.")
+                                .scaledFont(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Run in Terminal:")
                             .scaledFont(.caption, weight: .medium)
-                            .foregroundStyle(.yellow)
-                        Text("Reinstall to enable new features.")
-                            .scaledFont(.caption2)
-                            .foregroundStyle(.secondary)
+
+                        HStack {
+                            Text("./scripts/build.sh && open .build/bundle/Aidente.app")
+                                .scaledFont(size: 9, design: .monospaced)
+                                .textSelection(.enabled)
+                                .padding(8)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+
+                            Button {
+                                let cmd = "./scripts/build.sh && open .build/bundle/Aidente.app"
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(cmd, forType: .string)
+                            } label: {
+                                Image(systemName: "doc.on.doc")
+                                    .scaledFont(.caption)
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .help("Copy command")
+                        }
                     }
                 }
 
-                Button("Reinstall Helper") {
-                    viewModel.reinstallHelper()
-                }
-            }
-
-            Button("Uninstall Helper & Reset") {
-                viewModel.uninstallHelper()
-            }
-        } else {
-            Button("Install Helper") {
-                viewModel.installHelper()
-            }
-            .disabled(!isRunningFromAppBundle)
-
-            if let error = viewModel.helperInstallError {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.red)
-                            .scaledFont(.caption)
-                        Text("Install failed")
-                            .scaledFont(.caption, weight: .medium)
-                            .foregroundStyle(.red)
+                if viewModel.helperInstalled {
+                    if !viewModel.helperVersion.isEmpty {
+                        HStack {
+                            Text("Version")
+                            Spacer()
+                            Text(viewModel.helperVersion)
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                    Text(error)
-                        .scaledFont(.caption2)
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
+
+                    if viewModel.helperVersionMismatch {
+                        HStack(spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.yellow)
+                                .scaledFont(.subheadline)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Helper update available")
+                                    .scaledFont(.caption, weight: .medium)
+                                    .foregroundStyle(.yellow)
+                                Text("Reinstall to enable new features.")
+                                    .scaledFont(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+
+                        Button("Reinstall Helper") {
+                            viewModel.reinstallHelper()
+                        }
+                    }
+
+                    Button("Uninstall Helper & Reset") {
+                        viewModel.uninstallHelper()
+                    }
+                } else {
+                    Button("Install Helper") {
+                        viewModel.installHelper()
+                    }
+                    .disabled(!isRunningFromAppBundle)
+
+                    if let error = viewModel.helperInstallError {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(.red)
+                                    .scaledFont(.caption)
+                                Text("Install failed")
+                                    .scaledFont(.caption, weight: .medium)
+                                    .foregroundStyle(.red)
+                            }
+                            Text(error)
+                                .scaledFont(.caption2)
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                        }
+                    }
                 }
             }
         }
     }
 
-    // MARK: - Sleep & Quit Section
+    // MARK: - Startup
 
-    private var sleepQuitSection: some View {
-        Section("Sleep & Quit") {
-            Toggle("Stop charging when sleeping", isOn: Binding(
-                get: { viewModel.inhibitChargingOnSleep },
-                set: { viewModel.updateInhibitChargingOnSleep($0) }
+    private var startupCard: some View {
+        MetricCard(title: "Startup", icon: Image(systemName: "arrow.uturn.forward"), iconColor: .blue) {
+            Toggle("Launch at Login", isOn: Binding(
+                get: { SMAppService.mainApp.status == .enabled },
+                set: { enabled in
+                    if enabled {
+                        try? SMAppService.mainApp.register()
+                    } else {
+                        try? SMAppService.mainApp.unregister()
+                    }
+                }
             ))
-            Text("Inhibit charging when the Mac goes to sleep. Prevents overnight charging to 100%.")
-                .scaledFont(.caption)
-                .foregroundStyle(.secondary)
+        }
+    }
 
-            Toggle("Keep charging state on quit", isOn: $viewModel.persistOnQuit)
-            Text("Charging will remain paused even after quitting Aidente. Apple Silicon only.")
-                .scaledFont(.caption)
-                .foregroundStyle(.orange)
+    // MARK: - Appearance
 
-            Toggle("Prevent sleep until limit reached", isOn: Binding(
-                get: { viewModel.preventSleepUntilLimit },
-                set: { viewModel.updatePreventSleepUntilLimit($0) }
-            ))
-            Text("Keeps the Mac awake while charging toward the limit. Auto-releases after 4 hours.")
-                .scaledFont(.caption)
-                .foregroundStyle(.secondary)
+    private var appearanceCard: some View {
+        MetricCard(title: "Appearance", icon: Image(systemName: "textformat.size"), iconColor: .purple) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Text Size")
+                    Spacer()
+                    Picker("", selection: $viewModel.uiTextSize) {
+                        Text("Small").tag(0)
+                        Text("Default").tag(1)
+                        Text("Large").tag(2)
+                        Text("Extra Large").tag(3)
+                    }
+                    .frame(width: 140)
+                }
+                Text("Adjusts text size throughout the app.")
+                    .scaledFont(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
 
-            if viewModel.controlState?.isPreventingSleep == true {
-                HStack(spacing: 6) {
-                    Image(systemName: "moon.zzz.fill")
-                        .scaledFont(.caption)
-                        .foregroundStyle(.blue)
-                    Text("Sleep prevention active")
-                        .scaledFont(.caption)
-                        .foregroundStyle(.blue)
+    // MARK: - Sleep & Quit
+
+    private var sleepQuitCard: some View {
+        MetricCard(title: "Sleep & Quit", icon: Image(systemName: "moon.fill"), iconColor: .indigo) {
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle("Stop charging when sleeping", isOn: Binding(
+                    get: { viewModel.inhibitChargingOnSleep },
+                    set: { viewModel.updateInhibitChargingOnSleep($0) }
+                ))
+                Text("Inhibit charging when the Mac goes to sleep. Prevents overnight charging to 100%.")
+                    .scaledFont(.caption)
+                    .foregroundStyle(.secondary)
+
+                Toggle("Keep charging state on quit", isOn: $viewModel.persistOnQuit)
+                Text("Charging will remain paused even after quitting Aidente. Apple Silicon only.")
+                    .scaledFont(.caption)
+                    .foregroundStyle(.orange)
+
+                Toggle("Prevent sleep until limit reached", isOn: Binding(
+                    get: { viewModel.preventSleepUntilLimit },
+                    set: { viewModel.updatePreventSleepUntilLimit($0) }
+                ))
+                Text("Keeps the Mac awake while charging toward the limit. Auto-releases after 4 hours.")
+                    .scaledFont(.caption)
+                    .foregroundStyle(.secondary)
+
+                if viewModel.controlState?.isPreventingSleep == true {
+                    HStack(spacing: 6) {
+                        Image(systemName: "moon.zzz.fill")
+                            .scaledFont(.caption)
+                            .foregroundStyle(.blue)
+                        Text("Sleep prevention active")
+                            .scaledFont(.caption)
+                            .foregroundStyle(.blue)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - MagSafe LED
+
+    private var magSafeLEDCard: some View {
+        MetricCard(title: "MagSafe LED", icon: Image(systemName: "lightbulb.fill"), iconColor: .green) {
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle("Control MagSafe LED color", isOn: Binding(
+                    get: { viewModel.magSafeLEDEnabled },
+                    set: { viewModel.updateMagSafeLED($0) }
+                ))
+                Text("Green when limit reached, orange while charging toward limit. Reverts to default when disabled.")
+                    .scaledFont(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    // MARK: - Debug
+
+    #if DEBUG
+    private var debugCard: some View {
+        MetricCard(title: "Debug Info", icon: Image(systemName: "ladybug.fill"), iconColor: .red) {
+            VStack(alignment: .leading, spacing: 4) {
+                debugRow("batteryStatus", viewModel.batteryStatus != nil ? "loaded" : "nil", viewModel.batteryStatus != nil ? .green : .red)
+                debugRow("controlState", viewModel.controlState != nil ? "loaded" : "nil", viewModel.controlState != nil ? .green : .secondary)
+                debugRow("currentPercent", "\(viewModel.batteryStatus?.currentPercent ?? -1)", .secondary)
+                debugRow("isCharging", viewModel.batteryStatus?.isCharging == true ? "yes" : "no", .secondary)
+                HStack {
+                    Text("Menu bar icon")
+                    Spacer()
+                    let icon = debugIconName
+                    Image(systemName: icon)
+                    Text(icon)
+                        .foregroundStyle(.secondary)
+                        .font(.caption.monospaced())
+                }
+                debugRow("showPercentInMenuBar", viewModel.showPercentInMenuBar ? "true" : "false", .secondary)
+                debugRow("showWattsInMenuBar", viewModel.showWattsInMenuBar ? "true" : "false", .secondary)
+                HStack {
+                    Text("currentWatts")
+                    Spacer()
+                    if let w = viewModel.currentWatts {
+                        Text(String(format: "%.1f W", w))
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("nil")
+                            .foregroundStyle(.red)
+                    }
+                }
+                debugRow("chargeControlEnabled", viewModel.chargeControlEnabled ? "true" : "false", .secondary)
+                debugRow("isConnected", viewModel.isConnected ? "true" : "false", viewModel.isConnected ? .green : .red)
+                debugRow("Bundle ID", Bundle.main.bundleIdentifier ?? "nil", .secondary)
+            }
+        }
+    }
+
+    private func debugRow(_ label: String, _ value: String, _ color: Color) -> some View {
+        HStack {
+            Text(label)
+            Spacer()
+            Text(value)
+                .foregroundStyle(color)
+                .font(.caption.monospaced())
+        }
+    }
+    #endif
+
+    // MARK: - About
+
+    private var aboutCard: some View {
+        MetricCard(title: "About", icon: Image(systemName: "info.circle"), iconColor: .secondary) {
+            VStack(spacing: 8) {
+                Image(systemName: "battery.100percent.circle.fill")
+                    .scaledFont(size: 36)
+                    .foregroundStyle(.green)
+                Text("Aidente")
+                    .scaledFont(.headline)
+                Text("Battery charge limiter for macOS")
+                    .scaledFont(.caption)
+                    .foregroundStyle(.secondary)
+
+                if let hw = viewModel.hardwareInfo {
+                    Divider()
+                    HStack {
+                        Text("Hardware")
+                        Spacer()
+                        Text("\(hw.modelIdentifier) (\(hw.chipFamily.rawValue))")
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack {
+                        Text("Support")
+                        Spacer()
+                        Text(hw.support.rawValue)
+                            .foregroundStyle(hw.support == .full ? .green : .orange)
+                    }
                 }
             }
         }

@@ -8,76 +8,70 @@ struct LargeDashboardView: View {
     let entry: BatteryEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // Top: battery percent + status
-            headerSection
-
-            Divider()
-
-            // Sparklines
-            HStack(spacing: 12) {
-                sparklineColumn("Health", color: .green) { sample in
-                    sample.healthPercent
-                }
-                sparklineColumn("Cycles", color: .blue) { sample in
-                    Double(sample.cycleCount)
-                }
-                sparklineColumn("Capacity", color: .mint) { sample in
-                    Double(sample.maxCapacity)
-                }
-            }
-
-            Divider()
-
-            // Bottom metrics
-            bottomMetrics
-        }
-        .containerBackground(.fill.tertiary, for: .widget)
-    }
-
-    // MARK: - Header
-
-    @ViewBuilder
-    private var headerSection: some View {
         if let status = entry.status {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 4) {
-                        Image(systemName: chargingIcon(status))
-                            .foregroundStyle(status.isCharging ? .green : .secondary)
-                        Text("\(status.currentPercent)%")
-                            .font(.system(.title2, design: .rounded, weight: .semibold))
-                            .monospacedDigit()
-                    }
-                    Text(status.isCharging ? "Charging" : status.isACConnected ? "On AC" : "On Battery")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 10) {
+                // Top: battery percent + status
+                headerSection(status)
+
+                Divider()
+
+                // Sparklines
+                HStack(spacing: 12) {
+                    sparklineColumn("Health", color: .green) { $0.healthPercent }
+                    sparklineColumn("Cycles", color: .blue) { Double($0.cycleCount) }
+                    sparklineColumn("Capacity", color: .mint) { Double($0.maxCapacity) }
                 }
 
-                Spacer()
+                Divider()
 
-                if let watts = status.adapterWatts, status.isACConnected {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(String(format: "%.0fW", watts))
-                            .font(.system(.callout, design: .rounded, weight: .medium))
-                            .monospacedDigit()
-                        if let name = status.adapterName, !name.isEmpty {
-                            Text(name)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                    }
-                }
+                // Bottom metrics
+                bottomMetrics(status)
             }
+            .containerBackground(.fill.tertiary, for: .widget)
         } else {
-            HStack {
+            VStack(spacing: 8) {
                 Image(systemName: "battery.0percent")
-                    .font(.title2)
+                    .font(.title)
                     .foregroundStyle(.secondary)
                 Text("No Battery Data")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+            }
+            .containerBackground(.fill.tertiary, for: .widget)
+        }
+    }
+
+    // MARK: - Header
+
+    private func headerSection(_ status: BatteryStatus) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Image(systemName: chargingIcon(status))
+                        .foregroundStyle(status.isCharging ? .green : .secondary)
+                    Text("\(status.currentPercent)%")
+                        .font(.system(.title2, design: .rounded, weight: .semibold))
+                        .monospacedDigit()
+                }
+                Text(status.isCharging ? "Charging" : status.isACConnected ? "On AC" : "On Battery")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer()
+
+            if let watts = status.adapterWatts, status.isACConnected {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(String(format: "%.0fW", watts))
+                        .font(.system(.callout, design: .rounded, weight: .medium))
+                        .monospacedDigit()
+                    if let name = status.adapterName, !name.isEmpty {
+                        Text(name)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
             }
         }
     }
@@ -120,28 +114,25 @@ struct LargeDashboardView: View {
 
     // MARK: - Bottom Metrics
 
-    @ViewBuilder
-    private var bottomMetrics: some View {
-        if let status = entry.status {
-            HStack {
-                metricItem(
-                    icon: "thermometer.medium",
-                    value: String(format: "%.1f\u{00B0}C", status.temperature),
-                    color: status.temperature > 35 ? .orange : .secondary
-                )
-                Spacer()
-                metricItem(
-                    icon: "arrow.triangle.2.circlepath",
-                    value: "\(status.cycleCount)",
-                    color: .blue
-                )
-                Spacer()
-                metricItem(
-                    icon: "battery.100percent",
-                    value: "\(status.maxCapacity) mAh",
-                    color: .mint
-                )
-            }
+    private func bottomMetrics(_ status: BatteryStatus) -> some View {
+        HStack {
+            metricItem(
+                icon: "thermometer.medium",
+                value: String(format: "%.1f\u{00B0}C", status.temperature),
+                color: status.temperature > 35 ? .orange : .secondary
+            )
+            Spacer()
+            metricItem(
+                icon: "arrow.triangle.2.circlepath",
+                value: "\(status.cycleCount)",
+                color: .blue
+            )
+            Spacer()
+            metricItem(
+                icon: "battery.100percent",
+                value: "\(status.maxCapacity) mAh",
+                color: .mint
+            )
         }
     }
 

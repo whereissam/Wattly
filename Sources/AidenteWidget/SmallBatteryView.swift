@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import BatteryKit
 
 struct SmallBatteryView: View {
     let entry: BatteryEntry
@@ -56,5 +57,3 @@ struct SmallBatteryView: View {
         return .green
     }
 }
-
-import BatteryKit
