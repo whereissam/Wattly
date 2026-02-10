@@ -55,41 +55,41 @@ final class AppViewModel: ObservableObject {
     @AppStorage("autoResetOnQuit") var autoResetOnQuit: Bool = true
 
     // Sailing mode
-    @AppStorage("sailingModeEnabled") var sailingModeEnabled: Bool = false
+    @AppStorage("sailingModeEnabled") var sailingModeEnabled: Bool = true
     @AppStorage("sailingSpread") var sailingSpread: Int = 5
 
     // Heat protection
-    @AppStorage("heatProtectionEnabled") var heatProtectionEnabled: Bool = false
+    @AppStorage("heatProtectionEnabled") var heatProtectionEnabled: Bool = true
     @AppStorage("heatThresholdCelsius") var heatThresholdCelsius: Double = 35.0
 
     // Discharge control
     @AppStorage("dischargeEnabled") var dischargeEnabled: Bool = false
 
     // Sleep & quit behavior
-    @AppStorage("inhibitChargingOnSleep") var inhibitChargingOnSleep: Bool = false
+    @AppStorage("inhibitChargingOnSleep") var inhibitChargingOnSleep: Bool = true
     @AppStorage("persistOnQuit") var persistOnQuit: Bool = false
     @AppStorage("preventSleepUntilLimit") var preventSleepUntilLimit: Bool = false
 
     // MagSafe LED
-    @AppStorage("magSafeLEDEnabled") var magSafeLEDEnabled: Bool = false
+    @AppStorage("magSafeLEDEnabled") var magSafeLEDEnabled: Bool = true
 
     // Power flow
-    @AppStorage("showPowerFlow") var showPowerFlow: Bool = false
+    @AppStorage("showPowerFlow") var showPowerFlow: Bool = true
 
     // Menu bar display
-    @AppStorage("showPercentInMenuBar") var showPercentInMenuBar: Bool = false
-    @AppStorage("showWattsInMenuBar") var showWattsInMenuBar: Bool = false
-    @AppStorage("showHardwarePercent") var showHardwarePercent: Bool = false
+    @AppStorage("showPercentInMenuBar") var showPercentInMenuBar: Bool = true
+    @AppStorage("showWattsInMenuBar") var showWattsInMenuBar: Bool = true
+    @AppStorage("showHardwarePercent") var showHardwarePercent: Bool = true
     @AppStorage("menuBarUpdateInterval") var menuBarUpdateInterval: Double = 30.0
 
     // Notifications
     @AppStorage("notificationsEnabled") var notificationsEnabled: Bool = true
 
     // Recommended mode
-    @AppStorage("recommendedModeEnabled") var recommendedModeEnabled: Bool = false
+    @AppStorage("recommendedModeEnabled") var recommendedModeEnabled: Bool = true
 
     // Smart alerts
-    @AppStorage("smartAlertsEnabled") var smartAlertsEnabled: Bool = false
+    @AppStorage("smartAlertsEnabled") var smartAlertsEnabled: Bool = true
 
     // UI text size (0=small, 1=default, 2=large, 3=extra large)
     @AppStorage("uiTextSize") var uiTextSize: Int = 1
