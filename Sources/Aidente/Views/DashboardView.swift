@@ -1,4 +1,5 @@
 import SwiftUI
+import Charts
 import AidenteKit
 import BatteryKit
 
@@ -84,7 +85,32 @@ struct DashboardView: View {
                         .scaledFont(.caption)
                         .foregroundStyle(delta < 0 ? .red : .green)
                 }
+
+                healthSparkline
             }
+        }
+    }
+
+    @ViewBuilder
+    private var healthSparkline: some View {
+        let samples = Array(BatteryHistory.shared.allSamples.suffix(30))
+        if samples.count >= 2 {
+            Chart(samples, id: \.date) { sample in
+                AreaMark(
+                    x: .value("Date", sample.date),
+                    y: .value("Health", sample.healthPercent)
+                )
+                .foregroundStyle(.green.opacity(0.2))
+                LineMark(
+                    x: .value("Date", sample.date),
+                    y: .value("Health", sample.healthPercent)
+                )
+                .foregroundStyle(.green)
+                .lineStyle(StrokeStyle(lineWidth: 1.5))
+            }
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .frame(height: 40)
         }
     }
 
@@ -188,7 +214,28 @@ struct DashboardView: View {
                         .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
+
+                cyclesSparkline
             }
+        }
+    }
+
+    @ViewBuilder
+    private var cyclesSparkline: some View {
+        let samples = Array(BatteryHistory.shared.allSamples.suffix(30))
+        if samples.count >= 2 {
+            Chart(samples, id: \.date) { sample in
+                LineMark(
+                    x: .value("Date", sample.date),
+                    y: .value("Cycles", sample.cycleCount)
+                )
+                .foregroundStyle(.blue)
+                .lineStyle(StrokeStyle(lineWidth: 1.5))
+                .interpolationMethod(.stepEnd)
+            }
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .frame(height: 40)
         }
     }
 
@@ -299,7 +346,27 @@ struct DashboardView: View {
                     Text("-- mAh")
                         .scaledFont(size: 32, weight: .medium, design: .rounded)
                 }
+
+                capacitySparkline
             }
+        }
+    }
+
+    @ViewBuilder
+    private var capacitySparkline: some View {
+        let samples = Array(BatteryHistory.shared.allSamples.suffix(30))
+        if samples.count >= 2 {
+            Chart(samples, id: \.date) { sample in
+                LineMark(
+                    x: .value("Date", sample.date),
+                    y: .value("Capacity", sample.maxCapacity)
+                )
+                .foregroundStyle(.mint)
+                .lineStyle(StrokeStyle(lineWidth: 1.5))
+            }
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .frame(height: 40)
         }
     }
 

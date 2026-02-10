@@ -1,115 +1,315 @@
 import SwiftUI
+import Charts
 import AidenteKit
 
-/// Battery insights preferences tab showing health trends and cycle data.
+/// Battery insights tab showing health trends and cycle data with interactive charts.
 struct InsightsTab: View {
     @State private var samples: [BatterySample] = []
     @State private var healthDelta30: Double?
     @State private var healthDelta90: Double?
     @State private var cyclesDelta30: Int?
     @State private var avgDailyLoss: Double?
+    @State private var selectedRange: DateRange = .threeMonths
 
     var body: some View {
-        Form {
-            Section("Health Trend") {
-                if let delta30 = healthDelta30 {
-                    HStack {
-                        Text("Last 30 days")
-                        Spacer()
-                        Text(String(format: "%+.2f%%", delta30))
-                            .foregroundStyle(delta30 < 0 ? .red : .green)
-                            .monospacedDigit()
-                    }
-                }
-                if let delta90 = healthDelta90 {
-                    HStack {
-                        Text("Last 90 days")
-                        Spacer()
-                        Text(String(format: "%+.2f%%", delta90))
-                            .foregroundStyle(delta90 < 0 ? .red : .green)
-                            .monospacedDigit()
-                    }
-                }
-                if healthDelta30 == nil && healthDelta90 == nil {
-                    Text("Not enough data yet. Check back after a few days.")
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
+        ScrollView {
+            if samples.count < 2 {
+                emptyState
+            } else {
+                VStack(spacing: 16) {
+                    dateRangePicker
 
-            Section("Cycle Count") {
-                if let cycles = cyclesDelta30 {
-                    HStack {
-                        Text("Cycles in last 30 days")
-                        Spacer()
-                        Text("+\(cycles)")
-                            .monospacedDigit()
-                    }
+                    healthTrendCard
+                    cycleCountCard
+                    capacityCard
+                    summaryCard
                 }
-                if let loss = avgDailyLoss, loss > 0 {
-                    HStack {
-                        Text("Avg. daily health loss")
-                        Spacer()
-                        Text(String(format: "%.4f%%", loss))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                .padding()
             }
+        }
+        .onAppear { refreshData() }
+    }
 
-            Section("Capacity History") {
-                if samples.isEmpty {
-                    Text("No recorded samples yet.")
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    let recentSamples = Array(samples.suffix(7))
-                    ForEach(recentSamples, id: \.date) { sample in
-                        HStack {
-                            Text(sample.date, style: .date)
-                                .scaledFont(.caption)
-                            Spacer()
-                            Text("\(sample.maxCapacity) / \(sample.designCapacity) mAh")
-                                .scaledFont(.caption, monospacedDigit: true)
-                                .foregroundStyle(.secondary)
-                            Text(String(format: "%.1f%%", sample.healthPercent))
-                                .scaledFont(.caption, monospacedDigit: true)
-                                .frame(width: 55, alignment: .trailing)
+    // MARK: - Date Range
+
+    private enum DateRange: String, CaseIterable {
+        case oneMonth = "1M"
+        case threeMonths = "3M"
+        case sixMonths = "6M"
+        case oneYear = "1Y"
+        case all = "All"
+
+        var days: Int? {
+            switch self {
+            case .oneMonth: return 30
+            case .threeMonths: return 90
+            case .sixMonths: return 180
+            case .oneYear: return 365
+            case .all: return nil
+            }
+        }
+    }
+
+    private var filteredSamples: [BatterySample] {
+        guard let days = selectedRange.days else { return samples }
+        let cutoff = Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date()
+        return samples.filter { $0.date >= cutoff }
+    }
+
+    private var dateRangePicker: some View {
+        Picker("Range", selection: $selectedRange) {
+            ForEach(DateRange.allCases, id: \.self) { range in
+                Text(range.rawValue).tag(range)
+            }
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, 4)
+    }
+
+    // MARK: - Empty State
+
+    private var emptyState: some View {
+        VStack(spacing: 12) {
+            Spacer()
+            Image(systemName: "chart.line.uptrend.xyaxis")
+                .scaledFont(size: 36)
+                .foregroundStyle(.quaternary)
+            Text("Not enough data yet")
+                .scaledFont(.headline, weight: .medium)
+                .foregroundStyle(.secondary)
+            Text("Insights will appear after a few days of battery monitoring.")
+                .scaledFont(.caption)
+                .foregroundStyle(.tertiary)
+                .multilineTextAlignment(.center)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+        .padding(40)
+    }
+
+    // MARK: - Health Trend Chart
+
+    private var healthTrendCard: some View {
+        chartCard(title: "Health Trend", icon: "heart.fill", iconColor: .green) {
+            let data = filteredSamples
+            let minHealth = (data.map(\.healthPercent).min() ?? 90) - 0.5
+            let maxHealth = (data.map(\.healthPercent).max() ?? 100) + 0.5
+
+            Chart(data, id: \.date) { sample in
+                AreaMark(
+                    x: .value("Date", sample.date),
+                    y: .value("Health", sample.healthPercent)
+                )
+                .interpolationMethod(.catmullRom)
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [.green.opacity(0.3), .green.opacity(0.05)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+
+                LineMark(
+                    x: .value("Date", sample.date),
+                    y: .value("Health", sample.healthPercent)
+                )
+                .interpolationMethod(.catmullRom)
+                .foregroundStyle(.green)
+                .lineStyle(StrokeStyle(lineWidth: 2))
+            }
+            .chartYScale(domain: minHealth...maxHealth)
+            .chartYAxis {
+                AxisMarks(position: .leading) { value in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
+                        .foregroundStyle(.quaternary)
+                    AxisValueLabel {
+                        if let v = value.as(Double.self) {
+                            Text(String(format: "%.1f%%", v))
+                                .scaledFont(size: 9, design: .monospaced)
                         }
                     }
                 }
             }
+            .chartXAxis {
+                AxisMarks { value in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
+                        .foregroundStyle(.quaternary)
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                }
+            }
+            .frame(height: 160)
+        }
+    }
 
-            Section("Degradation Estimate") {
+    // MARK: - Cycle Count Chart
+
+    private var cycleCountCard: some View {
+        chartCard(title: "Cycle Count", icon: "arrow.triangle.2.circlepath", iconColor: .blue) {
+            let data = filteredSamples
+
+            Chart(data, id: \.date) { sample in
+                LineMark(
+                    x: .value("Date", sample.date),
+                    y: .value("Cycles", sample.cycleCount)
+                )
+                .interpolationMethod(.stepEnd)
+                .foregroundStyle(.blue)
+                .lineStyle(StrokeStyle(lineWidth: 2))
+            }
+            .chartYAxis {
+                AxisMarks(position: .leading) { value in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
+                        .foregroundStyle(.quaternary)
+                    AxisValueLabel {
+                        if let v = value.as(Int.self) {
+                            Text("\(v)")
+                                .scaledFont(size: 9, design: .monospaced)
+                        }
+                    }
+                }
+            }
+            .chartXAxis {
+                AxisMarks { value in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
+                        .foregroundStyle(.quaternary)
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                }
+            }
+            .frame(height: 140)
+        }
+    }
+
+    // MARK: - Capacity Chart
+
+    private var capacityCard: some View {
+        chartCard(title: "Capacity", icon: "bolt.batteryblock.fill", iconColor: .purple) {
+            let data = filteredSamples
+            let designCap = data.first?.designCapacity ?? 0
+
+            Chart {
+                ForEach(data, id: \.date) { sample in
+                    LineMark(
+                        x: .value("Date", sample.date),
+                        y: .value("Max Capacity", sample.maxCapacity)
+                    )
+                    .interpolationMethod(.catmullRom)
+                    .foregroundStyle(.purple)
+                    .lineStyle(StrokeStyle(lineWidth: 2))
+                }
+
+                if designCap > 0 {
+                    RuleMark(y: .value("Design", designCap))
+                        .foregroundStyle(.orange.opacity(0.6))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [6, 3]))
+                        .annotation(position: .top, alignment: .trailing) {
+                            Text("Design: \(designCap) mAh")
+                                .scaledFont(size: 8, design: .monospaced)
+                                .foregroundStyle(.orange)
+                                .padding(.horizontal, 4)
+                        }
+                }
+            }
+            .chartYAxis {
+                AxisMarks(position: .leading) { value in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
+                        .foregroundStyle(.quaternary)
+                    AxisValueLabel {
+                        if let v = value.as(Int.self) {
+                            Text("\(v)")
+                                .scaledFont(size: 9, design: .monospaced)
+                        }
+                    }
+                }
+            }
+            .chartXAxis {
+                AxisMarks { value in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
+                        .foregroundStyle(.quaternary)
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                }
+            }
+            .frame(height: 140)
+        }
+    }
+
+    // MARK: - Summary Card
+
+    private var summaryCard: some View {
+        chartCard(title: "Summary", icon: "text.alignleft", iconColor: .secondary) {
+            VStack(alignment: .leading, spacing: 8) {
+                if let delta30 = healthDelta30 {
+                    summaryRow(
+                        label: "Health change (30d)",
+                        value: String(format: "%+.2f%%", delta30),
+                        color: delta30 < 0 ? .red : .green
+                    )
+                }
+                if let delta90 = healthDelta90 {
+                    summaryRow(
+                        label: "Health change (90d)",
+                        value: String(format: "%+.2f%%", delta90),
+                        color: delta90 < 0 ? .red : .green
+                    )
+                }
+                if let cycles = cyclesDelta30 {
+                    summaryRow(
+                        label: "Cycles in last 30d",
+                        value: "+\(cycles)",
+                        color: .primary
+                    )
+                }
                 if let loss = avgDailyLoss, loss > 0 {
                     let monthlyLoss = loss * 30
                     let yearlyLoss = loss * 365
-                    HStack {
-                        Text("Est. monthly loss")
-                        Spacer()
-                        Text(String(format: "%.2f%%", monthlyLoss))
-                            .monospacedDigit()
-                    }
-                    HStack {
-                        Text("Est. yearly loss")
-                        Spacer()
-                        Text(String(format: "%.1f%%", yearlyLoss))
-                            .monospacedDigit()
-                    }
+                    Divider()
+                    summaryRow(label: "Est. monthly loss", value: String(format: "%.2f%%", monthlyLoss), color: .secondary)
+                    summaryRow(label: "Est. yearly loss", value: String(format: "%.1f%%", yearlyLoss), color: .secondary)
                     Text("Based on observed data. Actual degradation varies.")
                         .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("Insufficient data for degradation estimates.")
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.tertiary)
                 }
             }
         }
-        .formStyle(.grouped)
-        .padding()
-        .onAppear { refreshData() }
     }
+
+    private func summaryRow(label: String, value: String, color: Color) -> some View {
+        HStack {
+            Text(label)
+                .scaledFont(.caption)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Text(value)
+                .scaledFont(.caption, monospacedDigit: true)
+                .foregroundStyle(color)
+        }
+    }
+
+    // MARK: - Card Container
+
+    private func chartCard<Content: View>(
+        title: String,
+        icon: String,
+        iconColor: Color,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .scaledFont(.subheadline)
+                    .foregroundStyle(iconColor)
+                Text(title)
+                    .scaledFont(.headline, weight: .medium)
+                    .foregroundStyle(.secondary)
+            }
+            content()
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
+        .shadow(color: .black.opacity(0.06), radius: 8, x: 0, y: 2)
+    }
+
+    // MARK: - Data
 
     private func refreshData() {
         let history = BatteryHistory.shared
