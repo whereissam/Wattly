@@ -26,7 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct AidenteApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var viewModel = AppViewModel()
-    @AppStorage("uiTextSize") private var uiTextSize: Int = 1
+    @AppStorage("uiTextSize") private var uiTextSize: Int = 2
 
     private var dynamicTypeSize: DynamicTypeSize {
         switch uiTextSize {
@@ -47,7 +47,7 @@ struct AidenteApp: App {
 
         MenuBarExtra {
             CompactPopover(viewModel: viewModel)
-                .frame(width: 320)
+                .frame(width: 360)
                 .dynamicTypeSize(dynamicTypeSize)
         } label: {
             MenuBarIcon(viewModel: viewModel)

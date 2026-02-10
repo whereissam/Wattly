@@ -14,13 +14,13 @@ struct MetricCard<Content: View>: View {
                     .font(.subheadline)
                     .foregroundStyle(iconColor)
                 Text(title)
-                    .font(.subheadline.weight(.medium))
+                    .font(.headline.weight(.medium))
                     .foregroundStyle(.secondary)
             }
             content()
         }
-        .padding(16)
+        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 }

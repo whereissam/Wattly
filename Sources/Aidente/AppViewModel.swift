@@ -92,7 +92,7 @@ final class AppViewModel: ObservableObject {
     @AppStorage("smartAlertsEnabled") var smartAlertsEnabled: Bool = true
 
     // UI text size (0=small, 1=default, 2=large, 3=extra large)
-    @AppStorage("uiTextSize") var uiTextSize: Int = 1
+    @AppStorage("uiTextSize") var uiTextSize: Int = 2
 
     // MARK: - Computed
 

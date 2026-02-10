@@ -67,6 +67,8 @@ struct CompactPopover: View {
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.red.opacity(0.1))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, 8)
     }
 
     // MARK: - Calibration Banner
@@ -87,6 +89,8 @@ struct CompactPopover: View {
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.orange.opacity(0.1))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, 8)
     }
 
     // MARK: - Managed Policy Banner
@@ -103,6 +107,8 @@ struct CompactPopover: View {
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.gray.opacity(0.1))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, 8)
     }
 
     // MARK: - Session Conflict Banner
@@ -128,6 +134,8 @@ struct CompactPopover: View {
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.purple.opacity(0.1))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, 8)
     }
 
     // MARK: - Header
@@ -137,7 +145,7 @@ struct CompactPopover: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
-                        .font(.system(size: 36, weight: .medium, design: .rounded))
+                        .font(.system(size: 40, weight: .medium, design: .rounded))
                         .monospacedDigit()
 
                     if viewModel.showHardwarePercent,
@@ -187,7 +195,7 @@ struct CompactPopover: View {
                         Text("\(Int(status.healthPercent))%")
                             .font(.system(size: 11, weight: .medium))
                     }
-                    .frame(width: 44, height: 44)
+                    .frame(width: 50, height: 50)
 
                     if let delta = BatteryHistory.shared.healthDelta(days: 30) {
                         Text(String(format: "%+.1f%%/30d", delta))

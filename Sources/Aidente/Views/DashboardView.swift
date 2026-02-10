@@ -6,13 +6,13 @@ struct DashboardView: View {
     @ObservedObject var viewModel: AppViewModel
 
     private let columns = [
-        GridItem(.flexible(), spacing: 16),
-        GridItem(.flexible(), spacing: 16),
+        GridItem(.flexible(), spacing: 20),
+        GridItem(.flexible(), spacing: 20),
     ]
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: columns, spacing: 16) {
+            LazyVGrid(columns: columns, spacing: 20) {
                 batteryLevelCard
                 healthCard
                 temperatureCard
@@ -20,7 +20,7 @@ struct DashboardView: View {
                 powerCard
                 chargeStatusCard
             }
-            .padding(20)
+            .padding(24)
         }
         .navigationTitle("Dashboard")
     }
@@ -31,7 +31,7 @@ struct DashboardView: View {
         MetricCard(title: "Battery Level", icon: "battery.100percent", iconColor: .green) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
-                    .font(.system(size: 32, weight: .medium, design: .rounded))
+                    .font(.system(size: 36, weight: .medium, design: .rounded))
                     .monospacedDigit()
 
                 HStack(spacing: 4) {
@@ -59,7 +59,7 @@ struct DashboardView: View {
                 Text(viewModel.batteryStatus.map {
                     String(format: "%.1f%%", $0.healthPercent)
                 } ?? "--")
-                    .font(.system(size: 32, weight: .medium, design: .rounded))
+                    .font(.system(size: 36, weight: .medium, design: .rounded))
                     .monospacedDigit()
 
                 if let status = viewModel.batteryStatus {
@@ -82,7 +82,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let temp = viewModel.batteryStatus?.temperature, temp > 0 {
                     Text(String(format: "%.1f\u{00B0}C", temp))
-                        .font(.system(size: 32, weight: .medium, design: .rounded))
+                        .font(.system(size: 36, weight: .medium, design: .rounded))
                         .monospacedDigit()
 
                     Text(temperatureLabel(temp))
@@ -90,7 +90,7 @@ struct DashboardView: View {
                         .foregroundStyle(tempColor)
                 } else {
                     Text("--")
-                        .font(.system(size: 32, weight: .medium, design: .rounded))
+                        .font(.system(size: 36, weight: .medium, design: .rounded))
                 }
             }
         }
@@ -100,7 +100,7 @@ struct DashboardView: View {
         MetricCard(title: "Cycles", icon: "arrow.triangle.2.circlepath", iconColor: .blue) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(viewModel.batteryStatus?.cycleCount ?? 0)")
-                    .font(.system(size: 32, weight: .medium, design: .rounded))
+                    .font(.system(size: 36, weight: .medium, design: .rounded))
                     .monospacedDigit()
 
                 Text("of ~1000 recommended")
@@ -121,11 +121,11 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let watts = viewModel.currentWatts {
                     Text(String(format: "%.1f W", watts))
-                        .font(.system(size: 32, weight: .medium, design: .rounded))
+                        .font(.system(size: 36, weight: .medium, design: .rounded))
                         .monospacedDigit()
                 } else {
                     Text("-- W")
-                        .font(.system(size: 32, weight: .medium, design: .rounded))
+                        .font(.system(size: 36, weight: .medium, design: .rounded))
                 }
 
                 if let status = viewModel.batteryStatus {
