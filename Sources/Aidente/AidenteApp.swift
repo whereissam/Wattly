@@ -6,20 +6,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false  // Keep running in menu bar when window is closed
     }
-
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag {
-            // Reopen main window when Dock icon clicked
-            for window in sender.windows {
-                if window.identifier?.rawValue.contains("main") == true
-                    || window.title == "Aidente" {
-                    window.makeKeyAndOrderFront(nil)
-                    return true
-                }
-            }
-        }
-        return true
-    }
 }
 
 @main
