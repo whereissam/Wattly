@@ -272,8 +272,9 @@ final class AppViewModel: ObservableObject {
         ctrl.magSafeLEDEnabled = magSafeLEDEnabled
         ctrl.onStateChange = { [weak self] state in
             Task { @MainActor in
+                guard let self else { return }
                 logger.debug("controlState updated — isActive=\(state.isActive), isDischarging=\(state.isDischarging)")
-                self?.controlState = state
+                self.controlState = state
             }
         }
         ctrl.onHeatProtectionChange = { [weak self] active in
