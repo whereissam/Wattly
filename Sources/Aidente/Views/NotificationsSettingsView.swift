@@ -21,6 +21,7 @@ struct NotificationsSettingsView: View {
         MetricCard(title: "Notifications", icon: Image(lucide: Lucide.bell), iconColor: .orange) {
             VStack(alignment: .leading, spacing: 8) {
                 Toggle("Enable notifications", isOn: $viewModel.notificationsEnabled)
+                    .toggleStyle(.pill)
 
                 Text("Get notified when charge limits are reached, heat protection activates, and calibration progresses.")
                     .scaledFont(.caption)
@@ -35,6 +36,7 @@ struct NotificationsSettingsView: View {
         MetricCard(title: "Smart Alerts", icon: Image(systemName: "brain.head.profile.fill"), iconColor: .purple) {
             VStack(alignment: .leading, spacing: 8) {
                 Toggle("Smart battery alerts", isOn: $viewModel.smartAlertsEnabled)
+                    .toggleStyle(.pill)
 
                 Text("Occasional alerts for high cycle count, low health, or elevated temperature.")
                     .scaledFont(.caption)

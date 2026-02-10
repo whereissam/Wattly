@@ -29,6 +29,7 @@ struct ChargeControlView: View {
                     get: { viewModel.experimentalEnabled },
                     set: { viewModel.setExperimentalEnabled($0) }
                 ))
+                .toggleStyle(.pill)
 
                 Text("Controls charging via SMC keys. Charge control activates immediately when enabled.")
                     .scaledFont(.caption)
@@ -72,6 +73,7 @@ struct ChargeControlView: View {
                         }
                     }
                 }
+                .toggleStyle(.pill)
 
                 Text("Applies safe defaults: 80% limit, sailing mode, heat protection.")
                     .scaledFont(.caption)
@@ -192,6 +194,7 @@ struct ChargeControlView: View {
                     get: { viewModel.sailingModeEnabled },
                     set: { viewModel.updateSailingMode($0) }
                 ))
+                .toggleStyle(.pill)
 
                 Text("Let the battery float in a range instead of hard-stopping at the limit.")
                     .scaledFont(.caption)
@@ -229,6 +232,7 @@ struct ChargeControlView: View {
                     get: { viewModel.dischargeEnabled },
                     set: { viewModel.updateDischargeEnabled($0) }
                 ))
+                .toggleStyle(.pill)
                 .disabled(viewModel.isDischargeDisabledByPolicy)
 
                 Text("Actively drain the battery to the charge limit while plugged in using force discharge.")

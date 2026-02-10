@@ -65,46 +65,58 @@ struct DiagnosticsView: View {
     // MARK: - Audit Log
 
     private var auditLogContent: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if viewModel.auditLogEntries.isEmpty {
-                Text("No audit log entries.")
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 8)
-            } else {
-                ForEach(Array(viewModel.auditLogEntries.enumerated()), id: \.offset) { _, entry in
-                    Text(entry)
-                        .scaledFont(size: 10, design: .monospaced)
-                        .textSelection(.enabled)
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    if viewModel.auditLogEntries.isEmpty {
+                        Text("No audit log entries.")
+                            .foregroundStyle(.secondary)
+                            .padding(.vertical, 8)
+                    } else {
+                        ForEach(Array(viewModel.auditLogEntries.enumerated()), id: \.offset) { index, entry in
+                            Text(entry)
+                                .scaledFont(size: 10, design: .monospaced)
+                                .textSelection(.enabled)
+                                .id(index)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: 300)
+            .onChange(of: viewModel.auditLogEntries.count) {
+                if let last = viewModel.auditLogEntries.indices.last {
+                    proxy.scrollTo(last, anchor: .bottom)
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(maxHeight: 300)
     }
 
     // MARK: - SMC Keys
 
     private var smcKeysContent: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if viewModel.smcKeyValues.isEmpty {
-                Text("No SMC key values available.")
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 8)
-            } else {
-                ForEach(viewModel.smcKeyValues.keys.sorted(), id: \.self) { key in
-                    HStack(alignment: .top) {
-                        Text(key)
-                            .scaledFont(size: 10, design: .monospaced)
-                            .fontWeight(.semibold)
-                            .frame(width: 50, alignment: .leading)
-                        Text(viewModel.smcKeyValues[key] ?? "")
-                            .scaledFont(size: 10, design: .monospaced)
-                            .textSelection(.enabled)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 4) {
+                if viewModel.smcKeyValues.isEmpty {
+                    Text("No SMC key values available.")
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 8)
+                } else {
+                    ForEach(viewModel.smcKeyValues.keys.sorted(), id: \.self) { key in
+                        HStack(alignment: .top) {
+                            Text(key)
+                                .scaledFont(size: 10, design: .monospaced)
+                                .fontWeight(.semibold)
+                                .frame(width: 50, alignment: .leading)
+                            Text(viewModel.smcKeyValues[key] ?? "")
+                                .scaledFont(size: 10, design: .monospaced)
+                                .textSelection(.enabled)
+                        }
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .frame(maxHeight: 300)
     }
 

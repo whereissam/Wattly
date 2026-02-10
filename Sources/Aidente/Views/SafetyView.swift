@@ -51,6 +51,7 @@ struct SafetyView: View {
                     get: { viewModel.heatProtectionEnabled },
                     set: { viewModel.updateHeatProtection($0) }
                 ))
+                .toggleStyle(.pill)
 
                 Text("Automatically pause charging when battery temperature is too high.")
                     .scaledFont(.caption)
@@ -81,6 +82,7 @@ struct SafetyView: View {
         MetricCard(title: "On Quit", icon: Image(systemName: "power"), iconColor: .secondary) {
             VStack(alignment: .leading, spacing: 8) {
                 Toggle("Reset charging to default when app quits", isOn: $viewModel.autoResetOnQuit)
+                    .toggleStyle(.pill)
             }
         }
     }

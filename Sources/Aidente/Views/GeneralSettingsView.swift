@@ -161,6 +161,7 @@ struct GeneralSettingsView: View {
                     }
                 }
             ))
+            .toggleStyle(.pill)
         }
     }
 
@@ -196,11 +197,13 @@ struct GeneralSettingsView: View {
                     get: { viewModel.inhibitChargingOnSleep },
                     set: { viewModel.updateInhibitChargingOnSleep($0) }
                 ))
+                .toggleStyle(.pill)
                 Text("Inhibit charging when the Mac goes to sleep. Prevents overnight charging to 100%.")
                     .scaledFont(.caption)
                     .foregroundStyle(.secondary)
 
                 Toggle("Keep charging state on quit", isOn: $viewModel.persistOnQuit)
+                    .toggleStyle(.pill)
                 Text("Charging will remain paused even after quitting Aidente. Apple Silicon only.")
                     .scaledFont(.caption)
                     .foregroundStyle(.orange)
@@ -209,6 +212,7 @@ struct GeneralSettingsView: View {
                     get: { viewModel.preventSleepUntilLimit },
                     set: { viewModel.updatePreventSleepUntilLimit($0) }
                 ))
+                .toggleStyle(.pill)
                 Text("Keeps the Mac awake while charging toward the limit. Auto-releases after 4 hours.")
                     .scaledFont(.caption)
                     .foregroundStyle(.secondary)
@@ -236,6 +240,7 @@ struct GeneralSettingsView: View {
                     get: { viewModel.magSafeLEDEnabled },
                     set: { viewModel.updateMagSafeLED($0) }
                 ))
+                .toggleStyle(.pill)
                 Text("Green when limit reached, orange while charging toward limit. Reverts to default when disabled.")
                     .scaledFont(.caption)
                     .foregroundStyle(.secondary)

@@ -109,14 +109,18 @@ struct MenuBarSettingsView: View {
         MetricCard(title: "Menu Bar Display", icon: Image(systemName: "eye.fill"), iconColor: .blue) {
             VStack(alignment: .leading, spacing: 8) {
                 Toggle("Show battery percentage", isOn: $viewModel.showPercentInMenuBar)
+                    .toggleStyle(.pill)
                 Toggle("Show power (watts)", isOn: $viewModel.showWattsInMenuBar)
+                    .toggleStyle(.pill)
 
                 Toggle("Show hardware battery percentage", isOn: $viewModel.showHardwarePercent)
+                    .toggleStyle(.pill)
                 Text("Shows the raw battery percentage from hardware alongside the macOS-smoothed value.")
                     .scaledFont(.caption)
                     .foregroundStyle(.secondary)
 
                 Toggle("Show power flow diagram", isOn: $viewModel.showPowerFlow)
+                    .toggleStyle(.pill)
                 Text("Animated diagram of power flowing between AC, system, and battery in the popover.")
                     .scaledFont(.caption)
                     .foregroundStyle(.secondary)

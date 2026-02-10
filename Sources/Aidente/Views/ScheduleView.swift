@@ -144,6 +144,7 @@ struct ScheduleView: View {
                 get: { entry.enabled },
                 set: { viewModel.toggleScheduleEntry(entry.id, enabled: $0) }
             ))
+            .toggleStyle(.pill)
             .labelsHidden()
 
             Button {
@@ -213,6 +214,7 @@ private struct ScheduleEditSheet: View {
                 } else {
                     DatePicker("Ready by", selection: $endTime, displayedComponents: .hourAndMinute)
                     Toggle("One-time (auto-delete after 24h)", isOn: $isOneTime)
+                        .toggleStyle(.pill)
                 }
 
                 HStack {
