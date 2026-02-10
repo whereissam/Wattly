@@ -47,6 +47,7 @@ extension Image {
     init(lucide icon: NSImage, pointSize: CGFloat = 16) {
         let sized = icon.copy() as! NSImage
         sized.size = NSSize(width: pointSize, height: pointSize)
+        sized.isTemplate = true
         self.init(nsImage: sized)
     }
 }
