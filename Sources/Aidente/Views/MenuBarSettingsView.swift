@@ -67,7 +67,7 @@ struct MenuBarSettingsView: View {
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
-                Slider(value: $viewModel.menuBarItemSpacing, in: 0...20, step: 1)
+                StyledSlider(value: $viewModel.menuBarItemSpacing, range: 0...20, step: 1, tint: .indigo)
 
                 // Live preview
                 HStack {

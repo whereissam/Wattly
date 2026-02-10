@@ -78,10 +78,8 @@ struct GeneralSettingsView: View {
                                 NSPasteboard.general.setString(cmd, forType: .string)
                             } label: {
                                 Image(systemName: "doc.on.doc")
-                                    .scaledFont(.caption)
                             }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
+                            .buttonStyle(.capsuleSmall)
                             .help("Copy command")
                         }
                     }
@@ -115,15 +113,18 @@ struct GeneralSettingsView: View {
                         Button("Reinstall Helper") {
                             viewModel.reinstallHelper()
                         }
+                        .buttonStyle(.capsule)
                     }
 
                     Button("Uninstall Helper & Reset") {
                         viewModel.uninstallHelper()
                     }
+                    .buttonStyle(.destructiveCapsule)
                 } else {
                     Button("Install Helper") {
                         viewModel.installHelper()
                     }
+                    .buttonStyle(.capsule)
                     .disabled(!isRunningFromAppBundle)
 
                     if let error = viewModel.helperInstallError {
@@ -402,6 +403,7 @@ private struct HelperInstallSheet: View {
                 Button("Cancel") {
                     dismiss()
                 }
+                .buttonStyle(.capsule)
                 .keyboardShortcut(.cancelAction)
 
                 Spacer()
@@ -410,6 +412,7 @@ private struct HelperInstallSheet: View {
                     viewModel.confirmInstallHelper()
                     dismiss()
                 }
+                .buttonStyle(.capsule)
                 .keyboardShortcut(.defaultAction)
             }
         }

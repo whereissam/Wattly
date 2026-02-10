@@ -41,12 +41,14 @@ struct DiagnosticsView: View {
                             } label: {
                                 Label { Text("Refresh") } icon: { Image(lucide: Lucide.refreshCw) }
                             }
+                            .buttonStyle(.capsuleSmall)
 
                             Spacer()
 
                             Button("Export Diagnostics...") {
                                 exportDiagnostics()
                             }
+                            .buttonStyle(.capsuleSmall)
                         }
                     }
                 }

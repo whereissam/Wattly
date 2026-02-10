@@ -53,6 +53,7 @@ struct ScheduleView: View {
                         Text("Add Schedule")
                     }
                 }
+                .buttonStyle(.capsuleSmall)
             }
         }
     }
@@ -82,8 +83,7 @@ struct ScheduleView: View {
                         )
                         viewModel.saveScheduleEntry(entry)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .buttonStyle(.capsuleSmall)
                 }
             }
         }
@@ -244,12 +244,14 @@ private struct ScheduleEditSheet: View {
 
             HStack {
                 Button("Cancel") { dismiss() }
+                    .buttonStyle(.capsule)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 Button(entry == nil ? "Add" : "Save") {
                     save()
                     dismiss()
                 }
+                .buttonStyle(.capsule)
                 .keyboardShortcut(.defaultAction)
             }
         }

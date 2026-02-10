@@ -108,15 +108,16 @@ struct ChargeControlView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Slider(
+                StyledSlider(
                     value: Binding(
                         get: { Double(viewModel.chargeLimitPercent) },
                         set: { viewModel.updateChargeLimit(Int($0)) }
                     ),
-                    in: 20...100,
-                    step: 5
+                    range: 20...100,
+                    step: 5,
+                    tint: .orange,
+                    disabled: !viewModel.experimentalEnabled
                 )
-                .disabled(!viewModel.experimentalEnabled)
 
                 if viewModel.managedPolicy.isManaged {
                     HStack(spacing: 4) {
@@ -283,7 +284,7 @@ struct ChargeControlView: View {
                         Button("Cancel") {
                             viewModel.cancelChargeOverride()
                         }
-                        .scaledFont(.caption)
+                        .buttonStyle(.capsuleSmall)
                     }
                     if override.mode == .untilUnplug {
                         Text("Will revert to \(override.previousLimit)% when you unplug.")
@@ -296,10 +297,10 @@ struct ChargeControlView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "bolt.fill")
-                                .scaledFont(.caption)
                             Text("Top Up to 100%")
                         }
                     }
+                    .buttonStyle(.capsule)
                     .disabled(viewModel.batteryStatus?.isACConnected != true)
 
                     Text("Charge to 100% and automatically revert to your limit when you unplug.")
@@ -312,8 +313,11 @@ struct ChargeControlView: View {
                         Text("Timed Override")
                         Spacer()
                         Button("2h") { viewModel.startChargeOverride(hours: 2) }
+                            .buttonStyle(.capsuleSmall)
                         Button("4h") { viewModel.startChargeOverride(hours: 4) }
+                            .buttonStyle(.capsuleSmall)
                         Button("8h") { viewModel.startChargeOverride(hours: 8) }
+                            .buttonStyle(.capsuleSmall)
                     }
 
                     Text("Temporarily charges to 100% for a fixed duration.")

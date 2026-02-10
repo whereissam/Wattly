@@ -59,10 +59,10 @@ struct CalibrationView: View {
                 }
 
                 // Cancel button
-                Button("Cancel Calibration", role: .destructive) {
+                Button("Cancel Calibration") {
                     viewModel.cancelCalibration()
                 }
-                .scaledFont(.caption)
+                .buttonStyle(.destructiveCapsuleSmall)
             } else {
                 // Not calibrating — show start button + info
                 Text("Runs a full charge-discharge-recharge cycle to recalibrate the battery gauge.")
@@ -81,6 +81,7 @@ struct CalibrationView: View {
                 Button("Start Calibration") {
                     viewModel.startCalibration()
                 }
+                .buttonStyle(.capsule)
                 .disabled(!viewModel.canStartCalibration || viewModel.isCalibrationDisabledByPolicy)
 
                 if viewModel.isCalibrationDisabledByPolicy {

@@ -66,6 +66,7 @@ struct CalibrationDetailView: View {
                 Button("Reset Charging to Default") {
                     showResetConfirmation = true
                 }
+                .buttonStyle(.destructiveCapsule)
                 .disabled(!viewModel.helperInstalled)
 
                 Text("Resets all SMC charging keys to factory defaults.")
