@@ -102,8 +102,8 @@ final class AppViewModel: ObservableObject {
     var fontScale: CGFloat {
         switch uiTextSize {
         case 0: return 0.85
-        case 2: return 1.15
-        case 3: return 1.3
+        case 2: return 1.35
+        case 3: return 1.5
         default: return 1.0
         }
     }

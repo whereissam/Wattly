@@ -96,8 +96,6 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
     <string>14.0</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.utilities</string>
-    <key>LSUIElement</key>
-    <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>SMPrivilegedExecutables</key>
