@@ -1,6 +1,7 @@
 import SwiftUI
 import ServiceManagement
 import AidenteKit
+import LucideIcons
 
 /// General settings: helper daemon, startup, text size, MagSafe LED, sleep & quit, about.
 struct GeneralSettingsView: View {
@@ -363,8 +364,7 @@ private struct HelperInstallSheet: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "gearshape.2.fill")
-                .scaledFont(size: 36)
+            Image(lucide: Lucide.settings, pointSize: 36)
                 .foregroundStyle(.secondary)
 
             Text("Install Background Helper")
@@ -381,14 +381,14 @@ private struct HelperInstallSheet: View {
                 Label {
                     Text("macOS will show a \"Background Items Added\" notification \u{2014} this is expected.")
                 } icon: {
-                    Image(systemName: "bell.badge.fill")
+                    Image(lucide: Lucide.bell)
                         .foregroundStyle(.blue)
                 }
 
                 Label {
                     Text("You can remove it at any time from Settings \u{2192} Uninstall Helper.")
                 } icon: {
-                    Image(systemName: "trash.fill")
+                    Image(lucide: Lucide.trash2)
                         .foregroundStyle(.red)
                 }
             }

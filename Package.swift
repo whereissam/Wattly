@@ -15,6 +15,9 @@ let package = Package(
         .executable(name: "aidente-cli", targets: ["aidente-cli"]),
         .executable(name: "AidenteHelper", targets: ["AidenteHelper"]),
     ],
+    dependencies: [
+        .package(url: "https://github.com/JakubMazur/lucide-icons-swift.git", from: "0.563.1"),
+    ],
     targets: [
         // C wrapper for AppleSMC IOKit calls (pure C)
         .target(
@@ -56,7 +59,10 @@ let package = Package(
         // Main menu bar app (SwiftUI)
         .executableTarget(
             name: "Aidente",
-            dependencies: ["AidenteKit"],
+            dependencies: [
+                "AidenteKit",
+                .product(name: "LucideIcons", package: "lucide-icons-swift"),
+            ],
             path: "Sources/Aidente"
         ),
 

@@ -1,6 +1,7 @@
 import SwiftUI
 import AidenteKit
 import UniformTypeIdentifiers
+import LucideIcons
 
 /// Diagnostics view with audit log and SMC key viewer.
 struct DiagnosticsView: View {
@@ -38,7 +39,7 @@ struct DiagnosticsView: View {
                 Button {
                     refresh()
                 } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
+                    Label { Text("Refresh") } icon: { Image(lucide: Lucide.refreshCw) }
                 }
 
                 Spacer()

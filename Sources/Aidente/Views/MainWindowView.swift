@@ -1,5 +1,6 @@
 import SwiftUI
 import AidenteKit
+import LucideIcons
 
 /// Main window with sidebar navigation and detail area.
 struct MainWindowView: View {
@@ -20,18 +21,18 @@ struct MainWindowView: View {
 
         var id: String { rawValue }
 
-        var icon: String {
+        var icon: Image {
             switch self {
-            case .dashboard: return "square.grid.2x2"
-            case .chargeControl: return "bolt.fill"
-            case .safety: return "shield.fill"
-            case .insights: return "chart.line.uptrend.xyaxis"
-            case .calibration: return "arrow.triangle.2.circlepath"
-            case .schedule: return "calendar.badge.clock"
-            case .menuBar: return "menubar.rectangle"
-            case .notifications: return "bell.fill"
-            case .general: return "gear"
-            case .diagnostics: return "stethoscope"
+            case .dashboard: return Image(lucide: Lucide.layoutDashboard)
+            case .chargeControl: return Image(lucide: Lucide.zap)
+            case .safety: return Image(lucide: Lucide.shieldCheck)
+            case .insights: return Image(lucide: Lucide.trendingUp)
+            case .calibration: return Image(lucide: Lucide.rotateCcw)
+            case .schedule: return Image(lucide: Lucide.calendarClock)
+            case .menuBar: return Image(lucide: Lucide.panelTop)
+            case .notifications: return Image(lucide: Lucide.bell)
+            case .general: return Image(lucide: Lucide.settings)
+            case .diagnostics: return Image(lucide: Lucide.activity)
             }
         }
 
@@ -71,14 +72,14 @@ struct MainWindowView: View {
                 let items = SidebarItem.allCases.filter { $0.group == group }
                 if group == .top {
                     ForEach(items) { item in
-                        Label(item.rawValue, systemImage: item.icon)
+                        Label { Text(item.rawValue) } icon: { item.icon }
                             .scaledFont(.body)
                             .tag(item)
                     }
                 } else {
                     Section {
                         ForEach(items) { item in
-                            Label(item.rawValue, systemImage: item.icon)
+                            Label { Text(item.rawValue) } icon: { item.icon }
                                 .scaledFont(.body)
                                 .tag(item)
                         }

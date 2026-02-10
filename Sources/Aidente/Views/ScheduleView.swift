@@ -1,5 +1,6 @@
 import SwiftUI
 import AidenteKit
+import LucideIcons
 
 /// Schedule management: list schedules, add/edit, quick "ready by" actions.
 struct ScheduleView: View {
@@ -47,8 +48,7 @@ struct ScheduleView: View {
                 showAddSheet = true
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "plus.circle.fill")
-                        .scaledFont(.caption)
+                    Image(lucide: Lucide.circlePlus, pointSize: 12)
                     Text("Add Schedule")
                 }
             }
@@ -141,16 +141,14 @@ struct ScheduleView: View {
             Button {
                 editingEntry = entry
             } label: {
-                Image(systemName: "pencil")
-                    .scaledFont(.caption)
+                Image(lucide: Lucide.pencil, pointSize: 12)
             }
             .buttonStyle(.plain)
 
             Button {
                 viewModel.removeScheduleEntry(entry.id)
             } label: {
-                Image(systemName: "trash")
-                    .scaledFont(.caption)
+                Image(lucide: Lucide.trash2, pointSize: 12)
                     .foregroundStyle(.red)
             }
             .buttonStyle(.plain)

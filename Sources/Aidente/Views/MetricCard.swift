@@ -3,14 +3,14 @@ import SwiftUI
 /// Reusable card component for dashboard metrics.
 struct MetricCard<Content: View>: View {
     let title: String
-    let icon: String
+    let icon: Image
     let iconColor: Color
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 6) {
-                Image(systemName: icon)
+                icon
                     .scaledFont(.subheadline)
                     .foregroundStyle(iconColor)
                 Text(title)

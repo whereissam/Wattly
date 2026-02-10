@@ -1,6 +1,7 @@
 import SwiftUI
 import Charts
 import AidenteKit
+import LucideIcons
 
 /// Battery insights tab showing health trends and cycle data with interactive charts.
 struct InsightsTab: View {
@@ -71,8 +72,7 @@ struct InsightsTab: View {
     private var emptyState: some View {
         VStack(spacing: 12) {
             Spacer()
-            Image(systemName: "chart.line.uptrend.xyaxis")
-                .scaledFont(size: 36)
+            Image(lucide: Lucide.trendingUp, pointSize: 36)
                 .foregroundStyle(.quaternary)
             Text("Not enough data yet")
                 .scaledFont(.headline, weight: .medium)
@@ -90,7 +90,7 @@ struct InsightsTab: View {
     // MARK: - Health Trend Chart
 
     private var healthTrendCard: some View {
-        chartCard(title: "Health Trend", icon: "heart.fill", iconColor: .green, showSparseOverlay: true) {
+        chartCard(title: "Health Trend", icon: Image(lucide: Lucide.heartPulse), iconColor: .green, showSparseOverlay: true) {
             let data = filteredSamples
             let minHealth = (data.map(\.healthPercent).min() ?? 90) - 0.5
             let maxHealth = (data.map(\.healthPercent).max() ?? 100) + 0.5
@@ -125,7 +125,7 @@ struct InsightsTab: View {
                     AxisValueLabel {
                         if let v = value.as(Double.self) {
                             Text(String(format: "%.1f%%", v))
-                                .scaledFont(size: 9, design: .monospaced)
+                                .font(.system(size: 9, design: .monospaced))
                         }
                     }
                 }
@@ -144,7 +144,7 @@ struct InsightsTab: View {
     // MARK: - Cycle Count Chart
 
     private var cycleCountCard: some View {
-        chartCard(title: "Cycle Count", icon: "arrow.triangle.2.circlepath", iconColor: .blue, showSparseOverlay: true) {
+        chartCard(title: "Cycle Count", icon: Image(lucide: Lucide.rotateCcw), iconColor: .blue, showSparseOverlay: true) {
             let data = filteredSamples
             let cycles = data.map(\.cycleCount)
             let minCycle = max((cycles.min() ?? 0) - 1, 0)
@@ -167,7 +167,7 @@ struct InsightsTab: View {
                     AxisValueLabel {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
-                                .scaledFont(size: 9, design: .monospaced)
+                                .font(.system(size: 9, design: .monospaced))
                         }
                     }
                 }
@@ -186,7 +186,7 @@ struct InsightsTab: View {
     // MARK: - Capacity Chart
 
     private var capacityCard: some View {
-        chartCard(title: "Capacity", icon: "bolt.batteryblock.fill", iconColor: .purple, showSparseOverlay: true) {
+        chartCard(title: "Capacity", icon: Image(lucide: Lucide.gauge), iconColor: .purple, showSparseOverlay: true) {
             let data = filteredSamples
             let designCap = data.first?.designCapacity ?? 0
             let capacities = data.map(\.maxCapacity)
@@ -210,7 +210,7 @@ struct InsightsTab: View {
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [6, 3]))
                         .annotation(position: .top, alignment: .trailing) {
                             Text("Design: \(designCap) mAh")
-                                .scaledFont(size: 8, design: .monospaced)
+                                .font(.system(size: 8, design: .monospaced))
                                 .foregroundStyle(.orange)
                                 .padding(.horizontal, 4)
                         }
@@ -224,7 +224,7 @@ struct InsightsTab: View {
                     AxisValueLabel {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
-                                .scaledFont(size: 9, design: .monospaced)
+                                .font(.system(size: 9, design: .monospaced))
                         }
                     }
                 }
@@ -243,7 +243,7 @@ struct InsightsTab: View {
     // MARK: - Summary Card
 
     private var summaryCard: some View {
-        chartCard(title: "Summary", icon: "text.alignleft", iconColor: .secondary) {
+        chartCard(title: "Summary", icon: Image(lucide: Lucide.fileText), iconColor: .secondary) {
             VStack(alignment: .leading, spacing: 8) {
                 if let delta30 = healthDelta30 {
                     summaryRow(
@@ -322,14 +322,14 @@ struct InsightsTab: View {
 
     private func chartCard<Content: View>(
         title: String,
-        icon: String,
+        icon: Image,
         iconColor: Color,
         showSparseOverlay: Bool = false,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 6) {
-                Image(systemName: icon)
+                icon
                     .scaledFont(.subheadline)
                     .foregroundStyle(iconColor)
                 Text(title)

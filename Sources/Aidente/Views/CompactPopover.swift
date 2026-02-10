@@ -1,5 +1,6 @@
 import SwiftUI
 import AidenteKit
+import LucideIcons
 
 /// Menu bar popover with full battery status, controls, and quick actions.
 struct CompactPopover: View {
@@ -516,8 +517,14 @@ struct CompactPopover: View {
             Button {
                 showStats.toggle()
             } label: {
-                Image(systemName: showStats ? "chevron.left" : "chart.bar.fill")
-                    .scaledFont(.caption)
+                Group {
+                    if showStats {
+                        Image(systemName: "chevron.left")
+                            .scaledFont(.caption)
+                    } else {
+                        Image(lucide: Lucide.chartBar, pointSize: 12)
+                    }
+                }
                 Text(showStats ? "Back" : "Stats")
                     .scaledFont(.caption)
             }
@@ -529,8 +536,7 @@ struct CompactPopover: View {
                 openWindow(id: "main")
                 NSApp.activate(ignoringOtherApps: true)
             } label: {
-                Image(systemName: "macwindow")
-                    .scaledFont(.caption)
+                Image(lucide: Lucide.appWindowMac, pointSize: 12)
                 Text("Open Aidente")
                     .scaledFont(.caption)
             }
@@ -542,8 +548,7 @@ struct CompactPopover: View {
                 viewModel.onQuit()
                 NSApp.terminate(nil)
             } label: {
-                Image(systemName: "power")
-                    .scaledFont(.caption)
+                Image(lucide: Lucide.power, pointSize: 12)
                 Text("Quit")
                     .scaledFont(.caption)
             }

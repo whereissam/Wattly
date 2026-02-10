@@ -2,38 +2,29 @@ import SwiftUI
 import Charts
 import AidenteKit
 import BatteryKit
+import LucideIcons
 
 /// Card-based dashboard showing all battery metrics at a glance.
 struct DashboardView: View {
     @ObservedObject var viewModel: AppViewModel
 
-    private let columns = [
-        GridItem(.flexible(), spacing: 16),
-        GridItem(.flexible(), spacing: 16),
-        GridItem(.flexible(), spacing: 16),
-    ]
-
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: columns, spacing: 16) {
-                // Row 1
+            MasonryLayout(columns: 3, spacing: 16) {
                 batterySpecsCard
                 healthCard
                 powerAdapterCard
 
-                // Row 2
                 batteryLevelCard
                 timeRemainingCard
                 cyclesCard
 
-                // Row 3
                 if let status = viewModel.batteryStatus {
                     powerFlowCard(status)
                 }
                 temperatureCard
                 powerConsumptionCard
 
-                // Row 4
                 lastCalibrationCard
                 maximumCapacityCard
                 chargeStatusCard
@@ -46,7 +37,7 @@ struct DashboardView: View {
     // MARK: - Row 1
 
     private var batterySpecsCard: some View {
-        MetricCard(title: "Battery Specs", icon: "cpu", iconColor: .purple) {
+        MetricCard(title: "Battery Specs", icon: Image(systemName: "cpu"), iconColor: .purple) {
             VStack(alignment: .leading, spacing: 6) {
                 specRow("Model", viewModel.hardwareInfo?.modelIdentifier ?? "Unknown")
                 specRow("Chip", viewModel.hardwareInfo?.chipFamily.rawValue ?? "Unknown")
@@ -61,7 +52,7 @@ struct DashboardView: View {
     }
 
     private var healthCard: some View {
-        MetricCard(title: "Battery Health", icon: "heart.fill", iconColor: healthColor) {
+        MetricCard(title: "Battery Health", icon: Image(lucide: Lucide.heartPulse), iconColor: healthColor) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(viewModel.batteryStatus.map {
                     String(format: "%.1f%%", $0.healthPercent)
@@ -115,7 +106,7 @@ struct DashboardView: View {
     }
 
     private var powerAdapterCard: some View {
-        MetricCard(title: "Power Adapter", icon: "powerplug.fill", iconColor: .green) {
+        MetricCard(title: "Power Adapter", icon: Image(systemName: "powerplug.fill"), iconColor: .green) {
             VStack(alignment: .leading, spacing: 6) {
                 if viewModel.batteryStatus?.isACConnected == true {
                     if let name = viewModel.batteryStatus?.adapterName, !name.isEmpty {
@@ -145,7 +136,7 @@ struct DashboardView: View {
     // MARK: - Row 2
 
     private var batteryLevelCard: some View {
-        MetricCard(title: "Battery Level", icon: "battery.100percent", iconColor: .green) {
+        MetricCard(title: "Battery Level", icon: Image(systemName: "battery.100percent"), iconColor: .green) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
                     .scaledFont(size: 32, weight: .medium, design: .rounded)
@@ -171,7 +162,7 @@ struct DashboardView: View {
     }
 
     private var timeRemainingCard: some View {
-        MetricCard(title: "Time Remaining", icon: "clock.fill", iconColor: .indigo) {
+        MetricCard(title: "Time Remaining", icon: Image(lucide: Lucide.clock), iconColor: .indigo) {
             VStack(alignment: .leading, spacing: 4) {
                 if let ttf = viewModel.batteryStatus?.timeToFull, ttf > 0 {
                     Text(formatMinutes(ttf))
@@ -199,7 +190,7 @@ struct DashboardView: View {
     }
 
     private var cyclesCard: some View {
-        MetricCard(title: "Battery Cycles", icon: "arrow.triangle.2.circlepath", iconColor: .blue) {
+        MetricCard(title: "Battery Cycles", icon: Image(lucide: Lucide.rotateCcw), iconColor: .blue) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(viewModel.batteryStatus?.cycleCount ?? 0)")
                     .scaledFont(size: 32, weight: .medium, design: .rounded)
@@ -242,13 +233,13 @@ struct DashboardView: View {
     // MARK: - Row 3
 
     private func powerFlowCard(_ status: BatteryStatus) -> some View {
-        MetricCard(title: "Power Flow", icon: "arrow.left.arrow.right", iconColor: .teal) {
+        MetricCard(title: "Power Flow", icon: Image(systemName: "arrow.left.arrow.right"), iconColor: .teal) {
             PowerFlowView(data: PowerFlowData.from(status))
         }
     }
 
     private var temperatureCard: some View {
-        MetricCard(title: "Battery Temperature", icon: "thermometer.medium", iconColor: tempColor) {
+        MetricCard(title: "Battery Temperature", icon: Image(systemName: "thermometer.medium"), iconColor: tempColor) {
             VStack(alignment: .leading, spacing: 4) {
                 if let temp = viewModel.batteryStatus?.temperature, temp > 0 {
                     Text(String(format: "%.1f\u{00B0}C", temp))
@@ -267,7 +258,7 @@ struct DashboardView: View {
     }
 
     private var powerConsumptionCard: some View {
-        MetricCard(title: "Power Consumption", icon: "bolt.circle", iconColor: .orange) {
+        MetricCard(title: "Power Consumption", icon: Image(lucide: Lucide.gauge), iconColor: .orange) {
             VStack(alignment: .leading, spacing: 4) {
                 if let status = viewModel.batteryStatus {
                     let flow = PowerFlowData.from(status)
@@ -293,7 +284,7 @@ struct DashboardView: View {
     // MARK: - Row 4
 
     private var lastCalibrationCard: some View {
-        MetricCard(title: "Last Calibration", icon: "checkmark.seal.fill", iconColor: calibrationColor) {
+        MetricCard(title: "Last Calibration", icon: Image(lucide: Lucide.badgeCheck), iconColor: calibrationColor) {
             VStack(alignment: .leading, spacing: 4) {
                 if let date = viewModel.lastCalibrationDate {
                     Text(date.formatted(date: .abbreviated, time: .omitted))
@@ -327,7 +318,7 @@ struct DashboardView: View {
     }
 
     private var maximumCapacityCard: some View {
-        MetricCard(title: "Maximum Capacity", icon: "battery.100percent.bolt", iconColor: .mint) {
+        MetricCard(title: "Maximum Capacity", icon: Image(systemName: "battery.100percent.bolt"), iconColor: .mint) {
             VStack(alignment: .leading, spacing: 4) {
                 if let status = viewModel.batteryStatus {
                     Text("\(status.maxCapacity) mAh")
@@ -371,7 +362,7 @@ struct DashboardView: View {
     }
 
     private var chargeStatusCard: some View {
-        MetricCard(title: "Charge Status", icon: "bolt.batteryblock", iconColor: statusColor) {
+        MetricCard(title: "Charge Status", icon: Image(systemName: "bolt.batteryblock"), iconColor: statusColor) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(chargeStatusLabel)
                     .scaledFont(size: 20, weight: .medium, design: .rounded)
@@ -479,5 +470,43 @@ struct DashboardView: View {
         let m = minutes % 60
         if h > 0 { return "\(h)h \(m)m" }
         return "\(m) min"
+    }
+}
+
+// MARK: - Masonry Layout
+
+/// Pinterest-style masonry layout that places each subview in the shortest column.
+struct MasonryLayout: Layout {
+    let columns: Int
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 300
+        let columnWidth = (width - CGFloat(columns - 1) * spacing) / CGFloat(columns)
+        var columnHeights = Array(repeating: CGFloat(0), count: columns)
+
+        for subview in subviews {
+            let shortest = columnHeights.enumerated().min(by: { $0.element < $1.element })!.offset
+            let size = subview.sizeThatFits(.init(width: columnWidth, height: nil))
+            columnHeights[shortest] += size.height + (columnHeights[shortest] > 0 ? spacing : 0)
+        }
+
+        let maxHeight = columnHeights.max() ?? 0
+        return CGSize(width: width, height: maxHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let columnWidth = (bounds.width - CGFloat(columns - 1) * spacing) / CGFloat(columns)
+        var columnHeights = Array(repeating: CGFloat(0), count: columns)
+
+        for subview in subviews {
+            let shortest = columnHeights.enumerated().min(by: { $0.element < $1.element })!.offset
+            let x = bounds.minX + CGFloat(shortest) * (columnWidth + spacing)
+            let y = bounds.minY + columnHeights[shortest]
+            let size = subview.sizeThatFits(.init(width: columnWidth, height: nil))
+
+            subview.place(at: CGPoint(x: x, y: y), proposal: .init(width: columnWidth, height: size.height))
+            columnHeights[shortest] += size.height + spacing
+        }
     }
 }
