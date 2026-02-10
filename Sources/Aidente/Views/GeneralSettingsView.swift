@@ -176,7 +176,10 @@ struct GeneralSettingsView: View {
                     StyledPicker(
                         selection: $viewModel.uiTextSize,
                         options: [0, 1, 2, 3],
-                        label: { ["Small", "Default", "Large", "Extra Large"][$0] }
+                        label: {
+                            let names = ["Small", "Default", "Large", "Extra Large"]
+                            return names.indices.contains($0) ? names[$0] : "Default"
+                        }
                     )
                 }
                 Text("Adjusts text size throughout the app.")
