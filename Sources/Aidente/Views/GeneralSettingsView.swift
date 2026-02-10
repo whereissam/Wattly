@@ -173,13 +173,11 @@ struct GeneralSettingsView: View {
                 HStack {
                     Text("Text Size")
                     Spacer()
-                    Picker("", selection: $viewModel.uiTextSize) {
-                        Text("Small").tag(0)
-                        Text("Default").tag(1)
-                        Text("Large").tag(2)
-                        Text("Extra Large").tag(3)
-                    }
-                    .frame(width: 140)
+                    StyledPicker(
+                        selection: $viewModel.uiTextSize,
+                        options: [0, 1, 2, 3],
+                        label: { ["Small", "Default", "Large", "Extra Large"][$0] }
+                    )
                 }
                 Text("Adjusts text size throughout the app.")
                     .scaledFont(.caption)

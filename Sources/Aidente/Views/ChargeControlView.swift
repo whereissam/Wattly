@@ -204,15 +204,14 @@ struct ChargeControlView: View {
                     HStack {
                         Text("Spread")
                         Spacer()
-                        Picker("", selection: Binding(
-                            get: { viewModel.sailingSpread },
-                            set: { viewModel.updateSailingSpread($0) }
-                        )) {
-                            ForEach(Array(stride(from: 2, through: 15, by: 1)), id: \.self) { val in
-                                Text("\(val)%").tag(val)
-                            }
-                        }
-                        .frame(width: 100)
+                        StyledPicker(
+                            selection: Binding(
+                                get: { viewModel.sailingSpread },
+                                set: { viewModel.updateSailingSpread($0) }
+                            ),
+                            options: Array(stride(from: 2, through: 15, by: 1)),
+                            label: { "\($0)%" }
+                        )
                     }
 
                     Text("Battery will float between \(max(viewModel.chargeLimitPercent - viewModel.sailingSpread, viewModel.hardFloor))% and \(viewModel.chargeLimitPercent)%.")

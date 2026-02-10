@@ -201,9 +201,14 @@ private struct ScheduleEditSheet: View {
             Form {
                 TextField("Name", text: $name)
 
-                Picker("Mode", selection: $mode) {
-                    Text("Time Window").tag(ScheduleMode.window)
-                    Text("Ready By").tag(ScheduleMode.readyBy)
+                HStack {
+                    Text("Mode")
+                    Spacer()
+                    StyledPicker(
+                        selection: $mode,
+                        options: [ScheduleMode.window, ScheduleMode.readyBy],
+                        label: { $0 == .window ? "Time Window" : "Ready By" }
+                    )
                 }
 
                 dayPicker

@@ -128,13 +128,11 @@ struct MenuBarSettingsView: View {
                 HStack {
                     Text("Update Interval")
                     Spacer()
-                    Picker("", selection: $viewModel.menuBarUpdateInterval) {
-                        Text("1s").tag(1.0)
-                        Text("5s").tag(5.0)
-                        Text("15s").tag(15.0)
-                        Text("30s").tag(30.0)
-                    }
-                    .frame(width: 100)
+                    StyledPicker(
+                        selection: $viewModel.menuBarUpdateInterval,
+                        options: [1.0, 5.0, 15.0, 30.0],
+                        label: { "\(Int($0))s" }
+                    )
                 }
             }
         }

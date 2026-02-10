@@ -24,15 +24,14 @@ struct SafetyView: View {
                 HStack {
                     Text("Hard Floor")
                     Spacer()
-                    Picker("", selection: Binding(
-                        get: { viewModel.hardFloor },
-                        set: { viewModel.updateHardFloor($0) }
-                    )) {
-                        ForEach([10, 15, 20, 25, 30], id: \.self) { val in
-                            Text("\(val)%").tag(val)
-                        }
-                    }
-                    .frame(width: 100)
+                    StyledPicker(
+                        selection: Binding(
+                            get: { viewModel.hardFloor },
+                            set: { viewModel.updateHardFloor($0) }
+                        ),
+                        options: [10, 15, 20, 25, 30],
+                        label: { "\($0)%" }
+                    )
                 }
 
                 Text("Battery will never be drained below this level.")
@@ -61,15 +60,14 @@ struct SafetyView: View {
                     HStack {
                         Text("Temperature Threshold")
                         Spacer()
-                        Picker("", selection: Binding(
-                            get: { viewModel.heatThresholdCelsius },
-                            set: { viewModel.updateHeatThreshold($0) }
-                        )) {
-                            ForEach(Array(stride(from: 30.0, through: 45.0, by: 1.0)), id: \.self) { val in
-                                Text("\(Int(val))\u{00B0}C").tag(val)
-                            }
-                        }
-                        .frame(width: 100)
+                        StyledPicker(
+                            selection: Binding(
+                                get: { viewModel.heatThresholdCelsius },
+                                set: { viewModel.updateHeatThreshold($0) }
+                            ),
+                            options: Array(stride(from: 30.0, through: 45.0, by: 1.0)),
+                            label: { "\(Int($0))\u{00B0}C" }
+                        )
                     }
                 }
             }
