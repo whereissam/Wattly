@@ -24,6 +24,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startUpdateLoop()
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        updateTask?.cancel()
+        updateTask = nil
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false  // Keep running in menu bar when window is closed
     }

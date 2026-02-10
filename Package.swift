@@ -14,6 +14,7 @@ let package = Package(
         .executable(name: "Aidente", targets: ["Aidente"]),
         .executable(name: "aidente-cli", targets: ["aidente-cli"]),
         .executable(name: "AidenteHelper", targets: ["AidenteHelper"]),
+        .executable(name: "AidenteWidget", targets: ["AidenteWidget"]),
     ],
     dependencies: [],
     targets: [
@@ -83,6 +84,13 @@ let package = Package(
             name: "aidente-cli",
             dependencies: ["AidenteKit"],
             path: "Sources/aidente-cli"
+        ),
+
+        // WidgetKit extension for desktop widgets
+        .executableTarget(
+            name: "AidenteWidget",
+            dependencies: ["AidenteKit"],
+            path: "Sources/AidenteWidget"
         ),
     ]
 )

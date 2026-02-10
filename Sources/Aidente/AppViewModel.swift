@@ -3,6 +3,7 @@ import os
 import AidenteKit
 import BatteryKit
 import ServiceManagement
+import WidgetKit
 
 private let logger = Logger(subsystem: "com.aidente.app", category: "AppViewModel")
 
@@ -245,6 +246,7 @@ final class AppViewModel: ObservableObject {
                 self.checkChargeOverrideExpiry()
                 self.handleTopUpACEvent(event)
                 BatteryHistory.shared.recordSample(from: status)
+                WidgetCenter.shared.reloadAllTimelines()
                 if self.smartAlertsEnabled {
                     SmartAlerts.shared.evaluate(status: status)
                 }

@@ -132,12 +132,52 @@ if [[ -f "$HELPER_PLIST" ]]; then
     rm -f "$PLIST_TMP"
 fi
 
+# Create widget extension bundle (.appex)
+echo "    Creating widget extension..."
+WIDGET_APPEX="$APP_BUNDLE/Contents/PlugIns/AidenteWidget.appex"
+mkdir -p "$WIDGET_APPEX/Contents/MacOS"
+cp "$BUILD_DIR/AidenteWidget" "$WIDGET_APPEX/Contents/MacOS/AidenteWidget"
+
+cat > "$WIDGET_APPEX/Contents/Info.plist" << 'WPLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>AidenteWidget</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.aidente.app.widget</string>
+    <key>CFBundleName</key>
+    <string>AidenteWidget</string>
+    <key>CFBundleDisplayName</key>
+    <string>Aidente Widgets</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundlePackageType</key>
+    <string>XPC!</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>NSExtension</key>
+    <dict>
+        <key>NSExtensionPointIdentifier</key>
+        <string>com.apple.widgetkit-extension</string>
+    </dict>
+</dict>
+</plist>
+WPLIST
+
 echo "    App bundle: $APP_BUNDLE"
 
 # Code signing
 if [[ -n "$SIGN_IDENTITY" ]]; then
     echo "==> Signing..."
-    # Sign the helper first (innermost binary)
+    # Sign the widget extension first (innermost)
+    codesign --force --options runtime --sign "$SIGN_IDENTITY" \
+        "$WIDGET_APPEX"
+
+    # Sign the helper (innermost binary)
     codesign --force --options runtime --sign "$SIGN_IDENTITY" \
         "$APP_BUNDLE/Contents/MacOS/AidenteHelper"
 
