@@ -4,7 +4,6 @@ import AidenteKit
 /// Menu bar popover with full battery status, controls, and quick actions.
 struct CompactPopover: View {
     @ObservedObject var viewModel: AppViewModel
-    @Environment(\.openWindow) private var openWindow
     @State private var showStats = false
 
     var body: some View {
@@ -532,8 +531,7 @@ struct CompactPopover: View {
             Spacer()
 
             Button {
-                openWindow(id: "main")
-                NSApp.activate(ignoringOtherApps: true)
+                (NSApp.delegate as? AppDelegate)?.showMainWindow()
             } label: {
                 Image(lucide: Lucide.appWindowMac, pointSize: 12)
                 Text("Open Aidente")

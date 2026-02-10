@@ -33,29 +33,28 @@ struct MenuBarSettingsView: View {
 
     private func iconStyleCell(_ style: MenuBarIconStyle) -> some View {
         let isSelected = viewModel.resolvedIconStyle == style
-        return Button {
-            viewModel.menuBarIconStyle = style.rawValue
-        } label: {
-            VStack(spacing: 6) {
-                Image(systemName: style.previewIcon)
-                    .font(.system(size: 22))
-                    .frame(height: 28)
-                Text(style.rawValue)
-                    .font(.system(size: 10, weight: .medium))
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(isSelected ? Color.accentColor.opacity(0.15) : Color.clear)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(isSelected ? Color.accentColor : Color.secondary.opacity(0.3), lineWidth: isSelected ? 2 : 1)
-            )
+        return VStack(spacing: 6) {
+            Image(systemName: style.previewIcon)
+                .font(.system(size: 22))
+                .frame(height: 28)
+            Text(style.rawValue)
+                .font(.system(size: 10, weight: .medium))
+                .lineLimit(1)
         }
-        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(isSelected ? Color.accentColor.opacity(0.15) : Color.clear)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .stroke(isSelected ? Color.accentColor : Color.secondary.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+        )
+        .onTapGesture {
+            viewModel.menuBarIconStyle = style.rawValue
+        }
     }
 
     // MARK: - Layout

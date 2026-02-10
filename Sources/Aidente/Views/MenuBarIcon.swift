@@ -22,6 +22,43 @@ enum MenuBarIconStyle: String, CaseIterable, Identifiable {
         case .leaf: return "leaf.fill"
         }
     }
+
+    /// SF Symbol name for the given battery state.
+    func iconName(percent: Int, isCharging: Bool, limitActive: Bool, heatActive: Bool) -> String {
+        if heatActive { return "thermometer.sun.fill" }
+
+        switch self {
+        case .batteryLevel:
+            if isCharging { return "battery.100percent.bolt" }
+            if limitActive { return "battery.75percent.circle" }
+            switch percent {
+            case 0..<13: return "battery.0percent"
+            case 13..<38: return "battery.25percent"
+            case 38..<63: return "battery.50percent"
+            case 63..<88: return "battery.75percent"
+            default: return "battery.100percent"
+            }
+
+        case .batteryBolt:
+            if isCharging { return "battery.100percent.bolt" }
+            if limitActive { return "bolt.slash.fill" }
+            return "bolt.fill"
+
+        case .circle:
+            if isCharging { return "circle.circle.fill" }
+            if limitActive { return "circle.inset.filled" }
+            switch percent {
+            case 0..<25: return "circle.bottomhalf.filled"
+            case 25..<75: return "circle.lefthalf.filled"
+            default: return "circle.fill"
+            }
+
+        case .leaf:
+            if isCharging { return "leaf.arrow.circlepath" }
+            if limitActive { return "leaf.circle.fill" }
+            return "leaf.fill"
+        }
+    }
 }
 
 // MARK: - Menu Bar Icon
@@ -84,41 +121,6 @@ struct MenuBarIcon: View {
         limitActive: Bool,
         heatActive: Bool
     ) -> String {
-        // Heat protection always takes priority regardless of style
-        if heatActive {
-            return "thermometer.sun.fill"
-        }
-
-        switch style {
-        case .batteryLevel:
-            if isCharging { return "battery.100percent.bolt" }
-            if limitActive { return "battery.75percent.circle" }
-            switch percent {
-            case 0..<13: return "battery.0percent"
-            case 13..<38: return "battery.25percent"
-            case 38..<63: return "battery.50percent"
-            case 63..<88: return "battery.75percent"
-            default: return "battery.100percent"
-            }
-
-        case .batteryBolt:
-            if isCharging { return "battery.100percent.bolt" }
-            if limitActive { return "bolt.slash.fill" }
-            return "bolt.fill"
-
-        case .circle:
-            if isCharging { return "circle.circle.fill" }
-            if limitActive { return "circle.inset.filled" }
-            switch percent {
-            case 0..<25: return "circle.bottomhalf.filled"
-            case 25..<75: return "circle.lefthalf.filled"
-            default: return "circle.fill"
-            }
-
-        case .leaf:
-            if isCharging { return "leaf.arrow.circlepath" }
-            if limitActive { return "leaf.circle.fill" }
-            return "leaf.fill"
-        }
+        style.iconName(percent: percent, isCharging: isCharging, limitActive: limitActive, heatActive: heatActive)
     }
 }
