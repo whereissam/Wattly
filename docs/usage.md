@@ -26,7 +26,7 @@
 
 The build script produces `Aidente.app` in `.build/bundle/` and a `.dmg` installer.
 
-> **Note:** Running the raw binary (`.build/debug/Aidente`) directly will show the main window but **not** the menu bar icon. macOS requires a proper `.app` bundle for `MenuBarExtra` to work. Always use `./scripts/build.sh && open .build/bundle/Aidente.app` for full functionality.
+> **Note:** Running the raw binary (`.build/debug/Aidente`) directly works for quick testing — the menu bar icon and main window will both appear. However, the helper daemon install requires a proper `.app` bundle. Use `./scripts/build.sh && open .build/bundle/Aidente.app` for full functionality including helper installation.
 
 ### Run (development)
 
@@ -37,6 +37,42 @@ The build script produces `Aidente.app` in `.build/bundle/` and a `.dmg` install
 # Kill previous instance first if needed
 killall Aidente 2>/dev/null; sleep 1; ./scripts/build.sh && open .build/bundle/Aidente.app
 ```
+
+### Build with Xcode
+
+Xcode can open the `Package.swift` directly as a Swift Package project — no `.xcodeproj` needed.
+
+1. **Open in Xcode:**
+   ```bash
+   open Package.swift
+   ```
+   Or from Xcode: **File > Open…** and select the `Package.swift` at the project root.
+
+2. **Select the `Aidente` scheme** from the scheme picker in the toolbar (not `AidenteHelper` or `aidente-cli`).
+
+3. **Set the run destination** to **My Mac**.
+
+4. **Build & Run** (`Cmd+R`).
+
+> **Signing:** Xcode may show signing errors because the helper daemon requires a privileged helper identity. To get past this for development:
+> - Select the **Aidente** target in the project editor, go to **Signing & Capabilities**, and choose your development team.
+> - Do the same for **AidenteHelper** if you want the helper to install.
+> - For local development without code signing, you can still run the app — the main window and menu bar icon will work, but the helper install button will fail without a valid signature.
+
+> **Helper plist embedding:** The build script embeds `AidenteHelper-Info.plist` via `-sectcreate` linker flags (already configured in `Package.swift`). Xcode picks these up automatically from the SPM target settings, so no extra configuration is needed.
+
+#### Xcode vs. build script
+
+| | `./scripts/build.sh` | Xcode (`Cmd+R`) |
+|---|---|---|
+| Produces `.app` bundle | Yes (in `.build/bundle/`) | Yes (in DerivedData) |
+| Menu bar icon | Works | Works |
+| Helper install | Requires signed `.app` | Requires signing team |
+| DMG installer | Yes | No (manual export) |
+| Code signing | `--sign` flag | Automatic via Xcode |
+| Notarization | `--notarize` flag | Via **Product > Archive** |
+
+For day-to-day development, Xcode's `Cmd+R` is the fastest workflow. Use `build.sh` for producing distributable builds and DMGs.
 
 ### Install (release)
 

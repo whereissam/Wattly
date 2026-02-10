@@ -64,7 +64,7 @@ struct StyledSlider: View {
         if intOnly {
             return "\(Int(value))\(suffix)"
         } else {
-            return "\(String(format: "%.0f", value))\(suffix)"
+            return "\(String(format: "%.1f", value))\(suffix)"
         }
     }
 
