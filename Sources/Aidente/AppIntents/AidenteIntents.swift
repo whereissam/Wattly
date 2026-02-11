@@ -401,7 +401,7 @@ struct AidenteShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: SetChargeLimitIntent(),
             phrases: [
-                "Set \(.applicationName) charge limit to \(\.$limitPercent) percent"
+                "Set \(.applicationName) charge limit"
             ],
             shortTitle: "Set Charge Limit",
             systemImageName: "battery.75percent"
@@ -489,19 +489,11 @@ struct AidenteShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: SetScheduleIntent(),
             phrases: [
-                "Set \(.applicationName) to charge to \(\.$targetPercent) percent by \(\.$hour) \(\.$minute)"
+                "Set charge schedule in \(.applicationName)"
             ],
             shortTitle: "Set Charge Schedule",
             systemImageName: "calendar.badge.clock"
         )
 
-        AppShortcut(
-            intent: SetScheduleActiveIntent(),
-            phrases: [
-                "Enable schedule in \(.applicationName)"
-            ],
-            shortTitle: "Set Schedule Active",
-            systemImageName: "calendar.badge.checkmark"
-        )
     }
 }

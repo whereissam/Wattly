@@ -1,0 +1,92 @@
+name: Aidente
+options:
+  bundleIdPrefix: com.aidente
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "15.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    SWIFT_INCLUDE_PATHS:
+      - $(SRCROOT)/Sources/CIOKit
+      - $(SRCROOT)/SupportFiles/Modules/CSMCKit
+
+targets:
+  # ── C wrapper for AppleSMC IOKit calls ──────────────────────────
+  CSMCKit:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Sources/CSMCKit
+        type: group
+    settings:
+      base:
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/Sources/CSMCKit/include
+    dependencies:
+      - sdk: IOKit.framework
+
+  # ── Swift overlay for CSMCKit ───────────────────────────────────
+  SMCKit:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Sources/SMCKit
+        type: group
+    settings:
+      base:
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/Sources/CSMCKit/include
+    dependencies:
+      - target: CSMCKit
+
+  # ── Battery reading via IOKit ───────────────────────────────────
+  BatteryKit:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Sources/BatteryKit
+        type: group
+    dependencies:
+      - target: SMCKit
+
+  # ── Core logic: hardware detection, control, XPC ────────────────
+  AidenteKit:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Sources/AidenteKit
+        type: group
+    dependencies:
+      - target: BatteryKit
+      - target: SMCKit
+
+  # ── Main menu bar app (SwiftUI) ─────────────────────────────────
+  Aidente:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/Aidente
+        type: group
+        excludes:
+          - "Resources/**"
+      - path: SupportFiles/BundleModule.swift
+        type: file
+      - path: Sources/Aidente/Resources
+        type: group
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.aidente.app
+        INFOPLIST_FILE: SupportFiles/Info.plist
+        GENERATE_INFOPLIST_FILE: false
+    dependencies:
+      - target: AidenteKit
+      - target: BatteryKit
+      - target: SMCKit
+      - target: CSMCKit
+      - sdk: IOKit.framework

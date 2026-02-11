@@ -38,28 +38,35 @@ The build script produces `Aidente.app` in `.build/bundle/` and a `.dmg` install
 killall Aidente 2>/dev/null; sleep 1; ./scripts/build.sh && open .build/bundle/Aidente.app
 ```
 
-### Build with Xcode
+### Build with Xcode (via XcodeGen)
 
-Xcode can open the `Package.swift` directly as a Swift Package project — no `.xcodeproj` needed.
+Opening `Package.swift` directly in Xcode and pressing Cmd+R builds the binary but does **not** produce a `.app` bundle, so the UI won't appear. Use the generated `.xcodeproj` instead.
 
-1. **Open in Xcode:**
-   ```bash
-   open Package.swift
-   ```
-   Or from Xcode: **File > Open…** and select the `Package.swift` at the project root.
+#### One-time setup
 
-2. **Select the `Aidente` scheme** from the scheme picker in the toolbar (not `AidenteHelper` or `aidente-cli`).
+```bash
+# Install XcodeGen (if not already installed)
+brew install xcodegen
 
-3. **Set the run destination** to **My Mac**.
+# Generate the Xcode project
+xcodegen generate
+```
 
-4. **Build & Run** (`Cmd+R`).
+Re-run `xcodegen generate` whenever `project.yml` changes (e.g., new source files added, targets modified).
 
-> **Signing:** Xcode may show signing errors because the helper daemon requires a privileged helper identity. To get past this for development:
-> - Select the **Aidente** target in the project editor, go to **Signing & Capabilities**, and choose your development team.
-> - Do the same for **AidenteHelper** if you want the helper to install.
-> - For local development without code signing, you can still run the app — the main window and menu bar icon will work, but the helper install button will fail without a valid signature.
+#### Open and run
 
-> **Helper plist embedding:** The build script embeds `AidenteHelper-Info.plist` via `-sectcreate` linker flags (already configured in `Package.swift`). Xcode picks these up automatically from the SPM target settings, so no extra configuration is needed.
+```bash
+open Aidente.xcodeproj
+```
+
+1. **Select the `Aidente` scheme** from the scheme picker in the toolbar.
+2. **Set the run destination** to **My Mac**.
+3. **Build & Run** (`Cmd+R`) — Xcode produces a real `.app` bundle in DerivedData with a proper Info.plist, so the menu bar icon and main window appear correctly.
+
+> **Signing:** Xcode may show signing errors for release builds. For development:
+> - Select the **Aidente** target, go to **Signing & Capabilities**, and choose your development team.
+> - The helper daemon is **not** included in the Xcode project (use `build.sh` for full helper builds).
 
 #### Xcode vs. build script
 
@@ -67,12 +74,12 @@ Xcode can open the `Package.swift` directly as a Swift Package project — no `.
 |---|---|---|
 | Produces `.app` bundle | Yes (in `.build/bundle/`) | Yes (in DerivedData) |
 | Menu bar icon | Works | Works |
-| Helper install | Requires signed `.app` | Requires signing team |
-| DMG installer | Yes | No (manual export) |
+| Helper install | Requires signed `.app` | Not included |
+| DMG installer | Yes | No |
 | Code signing | `--sign` flag | Automatic via Xcode |
 | Notarization | `--notarize` flag | Via **Product > Archive** |
 
-For day-to-day development, Xcode's `Cmd+R` is the fastest workflow. Use `build.sh` for producing distributable builds and DMGs.
+For day-to-day development, Xcode's `Cmd+R` is the fastest workflow. Use `build.sh` for producing distributable builds with helper daemon and DMGs.
 
 ### Install (release)
 

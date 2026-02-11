@@ -1,0 +1,5 @@
+module CSMCKit {
+    header "../../../Sources/CSMCKit/include/smc.h"
+    link framework "IOKit"
+    export *
+}
