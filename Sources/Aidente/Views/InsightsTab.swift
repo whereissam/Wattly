@@ -17,7 +17,13 @@ struct InsightsTab: View {
                 emptyState
             } else {
                 VStack(spacing: 16) {
-                    dateRangePicker
+                    HStack {
+                        dateRangePicker
+                        Spacer()
+                        if isSparseData {
+                            sparseDataBanner
+                        }
+                    }
 
                     healthTrendCard
                     cycleCountCard
@@ -57,13 +63,30 @@ struct InsightsTab: View {
     }
 
     private var dateRangePicker: some View {
-        Picker("Range", selection: $selectedRange) {
+        HStack(spacing: 2) {
             ForEach(DateRange.allCases, id: \.self) { range in
-                Text(range.rawValue).tag(range)
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        selectedRange = range
+                    }
+                } label: {
+                    Text(range.rawValue)
+                        .scaledFont(.caption, weight: selectedRange == range ? .semibold : .regular)
+                        .foregroundStyle(selectedRange == range ? .primary : .secondary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(
+                            selectedRange == range
+                                ? AnyShapeStyle(.quaternary)
+                                : AnyShapeStyle(.clear),
+                            in: Capsule()
+                        )
+                }
+                .buttonStyle(.plain)
             }
         }
-        .pickerStyle(.segmented)
-        .padding(.horizontal, 4)
+        .padding(3)
+        .background(.quaternary.opacity(0.5), in: Capsule())
     }
 
     // MARK: - Empty State
@@ -89,7 +112,7 @@ struct InsightsTab: View {
     // MARK: - Health Trend Chart
 
     private var healthTrendCard: some View {
-        chartCard(title: "Health Trend", icon: Image(lucide: Lucide.heartPulse), iconColor: .green, showSparseOverlay: true) {
+        chartCard(title: "Health Trend", icon: Image(lucide: Lucide.heartPulse), iconColor: .green) {
             let data = filteredSamples
             let minHealth = (data.map(\.healthPercent).min() ?? 90) - 0.5
             let maxHealth = (data.map(\.healthPercent).max() ?? 100) + 0.5
@@ -137,13 +160,14 @@ struct InsightsTab: View {
                 }
             }
             .frame(height: 160)
+            .clipped()
         }
     }
 
     // MARK: - Cycle Count Chart
 
     private var cycleCountCard: some View {
-        chartCard(title: "Cycle Count", icon: Image(lucide: Lucide.rotateCcw), iconColor: .blue, showSparseOverlay: true) {
+        chartCard(title: "Cycle Count", icon: Image(lucide: Lucide.rotateCcw), iconColor: .blue) {
             let data = filteredSamples
             let cycles = data.map(\.cycleCount)
             let minCycle = max((cycles.min() ?? 0) - 1, 0)
@@ -179,13 +203,14 @@ struct InsightsTab: View {
                 }
             }
             .frame(height: 140)
+            .clipped()
         }
     }
 
     // MARK: - Capacity Chart
 
     private var capacityCard: some View {
-        chartCard(title: "Capacity", icon: Image(lucide: Lucide.gauge), iconColor: .purple, showSparseOverlay: true) {
+        chartCard(title: "Capacity", icon: Image(lucide: Lucide.gauge), iconColor: .purple) {
             let data = filteredSamples
             let designCap = data.first?.designCapacity ?? 0
             let capacities = data.map(\.maxCapacity)
@@ -236,6 +261,7 @@ struct InsightsTab: View {
                 }
             }
             .frame(height: 140)
+            .clipped()
         }
     }
 
@@ -300,21 +326,17 @@ struct InsightsTab: View {
         return days < 3
     }
 
-    private var sparseDataOverlay: some View {
-        Group {
-            if isSparseData {
-                HStack(spacing: 6) {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text("Collecting data\u{2026}")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(.ultraThinMaterial, in: Capsule())
-            }
+    private var sparseDataBanner: some View {
+        HStack(spacing: 6) {
+            ProgressView()
+                .controlSize(.small)
+            Text("Collecting data\u{2026}")
+                .scaledFont(.caption, weight: .medium)
+                .foregroundStyle(.secondary)
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.quaternary.opacity(0.5), in: Capsule())
     }
 
     // MARK: - Card Container
@@ -323,7 +345,6 @@ struct InsightsTab: View {
         title: String,
         icon: Image,
         iconColor: Color,
-        showSparseOverlay: Bool = false,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -336,11 +357,11 @@ struct InsightsTab: View {
                     .foregroundStyle(.secondary)
             }
             content()
-                .overlay { if showSparseOverlay { sparseDataOverlay } }
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.15), lineWidth: 1))
         .shadow(color: .black.opacity(0.06), radius: 8, x: 0, y: 2)
     }
 
