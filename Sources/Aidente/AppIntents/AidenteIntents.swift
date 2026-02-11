@@ -1,6 +1,49 @@
 import AppIntents
 import AidenteKit
 
+// MARK: - Enums for App Shortcut phrases
+
+@available(macOS 14.0, *)
+enum ChargeLimitOption: Int, AppEnum {
+    case p20 = 20, p40 = 40, p50 = 50, p60 = 60, p70 = 70
+    case p75 = 75, p80 = 80, p85 = 85, p90 = 90, p95 = 95, p100 = 100
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Charge Limit Percent"
+    static let caseDisplayRepresentations: [ChargeLimitOption: DisplayRepresentation] = [
+        .p20: "20%", .p40: "40%", .p50: "50%", .p60: "60%", .p70: "70%",
+        .p75: "75%", .p80: "80%", .p85: "85%", .p90: "90%", .p95: "95%", .p100: "100%",
+    ]
+}
+
+@available(macOS 14.0, *)
+enum ScheduleTimeOption: String, AppEnum {
+    case sixAM = "6:00"
+    case sevenAM = "7:00"
+    case eightAM = "8:00"
+    case nineAM = "9:00"
+    case noon = "12:00"
+    case sixPM = "18:00"
+    case ninePM = "21:00"
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Schedule Time"
+    static let caseDisplayRepresentations: [ScheduleTimeOption: DisplayRepresentation] = [
+        .sixAM: "6 AM", .sevenAM: "7 AM", .eightAM: "8 AM", .nineAM: "9 AM",
+        .noon: "noon", .sixPM: "6 PM", .ninePM: "9 PM",
+    ]
+
+    var hour: Int {
+        switch self {
+        case .sixAM: 6
+        case .sevenAM: 7
+        case .eightAM: 8
+        case .nineAM: 9
+        case .noon: 12
+        case .sixPM: 18
+        case .ninePM: 21
+        }
+    }
+}
+
 // MARK: - Set Charge Limit
 
 @available(macOS 14.0, *)
@@ -8,11 +51,11 @@ struct SetChargeLimitIntent: AppIntent {
     static let title: LocalizedStringResource = "Set Charge Limit"
     static let description = IntentDescription("Set the Aidente battery charge limit percentage.")
 
-    @Parameter(title: "Limit Percent", default: 80)
-    var limitPercent: Int
+    @Parameter(title: "Limit Percent", default: .p80)
+    var limitPercent: ChargeLimitOption
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Set charge limit to \(\.$limitPercent)%")
+        Summary("Set charge limit to \(\.$limitPercent)")
     }
 
     @MainActor
@@ -21,10 +64,10 @@ struct SetChargeLimitIntent: AppIntent {
             return .result(dialog: "Aidente is not running.")
         }
 
-        let clamped = max(20, min(100, limitPercent))
-        vm.updateChargeLimit(clamped)
+        let value = limitPercent.rawValue
+        vm.updateChargeLimit(value)
 
-        return .result(dialog: "Charge limit set to \(clamped)%.")
+        return .result(dialog: "Charge limit set to \(value)%.")
     }
 }
 
@@ -120,19 +163,13 @@ struct TopUpIntent: AppIntent {
 @available(macOS 14.0, *)
 struct SetScheduleIntent: AppIntent {
     static let title: LocalizedStringResource = "Set Charge Schedule"
-    static let description = IntentDescription("Set Aidente to charge to a target percent by a specific time.")
+    static let description = IntentDescription("Set Aidente to charge to 100% by a specific time.")
 
-    @Parameter(title: "Target Percent", default: 100)
-    var targetPercent: Int
-
-    @Parameter(title: "Hour", default: 8)
-    var hour: Int
-
-    @Parameter(title: "Minute", default: 0)
-    var minute: Int
+    @Parameter(title: "Ready By", default: .eightAM)
+    var readyBy: ScheduleTimeOption
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Charge to \(\.$targetPercent)% by \(\.$hour):\(\.$minute)")
+        Summary("Charge to 100% by \(\.$readyBy)")
     }
 
     @MainActor
@@ -141,18 +178,19 @@ struct SetScheduleIntent: AppIntent {
             return .result(dialog: "Aidente is not running.")
         }
 
+        let hour = readyBy.hour
         let entry = ScheduleEntry(
-            name: "Siri: Ready by \(hour):\(String(format: "%02d", minute))",
+            name: "Siri: Ready by \(hour):00",
             mode: .readyBy,
             days: Set(Weekday.allCases),
-            endTime: DateComponents(hour: max(0, min(23, hour)), minute: max(0, min(59, minute))),
-            targetPercent: max(20, min(100, targetPercent)),
+            endTime: DateComponents(hour: hour, minute: 0),
+            targetPercent: 100,
             outsidePercent: vm.chargeLimitPercent,
             isOneTime: true
         )
         vm.saveScheduleEntry(entry)
 
-        return .result(dialog: "Schedule set: charge to \(targetPercent)% by \(hour):\(String(format: "%02d", minute)).")
+        return .result(dialog: "Schedule set: charge to 100% by \(hour):00.")
     }
 }
 
@@ -401,7 +439,7 @@ struct AidenteShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: SetChargeLimitIntent(),
             phrases: [
-                "Set \(.applicationName) charge limit"
+                "Set \(.applicationName) charge limit to \(\.$limitPercent)"
             ],
             shortTitle: "Set Charge Limit",
             systemImageName: "battery.75percent"
@@ -489,7 +527,7 @@ struct AidenteShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: SetScheduleIntent(),
             phrases: [
-                "Set charge schedule in \(.applicationName)"
+                "Charge \(.applicationName) by \(\.$readyBy)"
             ],
             shortTitle: "Set Charge Schedule",
             systemImageName: "calendar.badge.clock"
