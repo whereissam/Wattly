@@ -456,7 +456,7 @@ struct CompactPopover: View {
             }
 
             // Power flow inline in stats
-            if let status = viewModel.batteryStatus {
+            if viewModel.showPowerFlow, let status = viewModel.batteryStatus {
                 PowerFlowView(data: PowerFlowData.from(status))
                     .padding(.top, 4)
             }

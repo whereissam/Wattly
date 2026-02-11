@@ -68,7 +68,7 @@ private struct SankeyCenterLine: Shape {
 struct PowerFlowView: View {
     let data: PowerFlowData
 
-    @State private var dashPhase: CGFloat = 0
+    @State private var isVisible = false
 
     private let minBandHeight: CGFloat = 22
     private let bandGap: CGFloat = 8
@@ -77,24 +77,30 @@ struct PowerFlowView: View {
     private let panelWidth: CGFloat = 48
 
     var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            let h = geo.size.height
-            ZStack {
-                // Card background
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(.quaternary)
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isVisible)) { context in
+            let dashPhase = -CGFloat(
+                context.date.timeIntervalSinceReferenceDate
+                    .truncatingRemainder(dividingBy: 0.8) / 0.8 * 14
+            )
+            GeometryReader { geo in
+                let w = geo.size.width
+                let h = geo.size.height
+                ZStack {
+                    // Card background
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(.quaternary)
 
-                // Separator lines between panels and flow area
-                Path { path in
-                    path.move(to: CGPoint(x: panelWidth, y: 0))
-                    path.addLine(to: CGPoint(x: panelWidth, y: h))
-                    path.move(to: CGPoint(x: w - panelWidth, y: 0))
-                    path.addLine(to: CGPoint(x: w - panelWidth, y: h))
+                    // Separator lines between panels and flow area
+                    Path { path in
+                        path.move(to: CGPoint(x: panelWidth, y: 0))
+                        path.addLine(to: CGPoint(x: panelWidth, y: h))
+                        path.move(to: CGPoint(x: w - panelWidth, y: 0))
+                        path.addLine(to: CGPoint(x: w - panelWidth, y: h))
+                    }
+                    .stroke(.separator.opacity(0.3))
+
+                    canvas(width: w, height: h, dashPhase: dashPhase)
                 }
-                .stroke(.separator.opacity(0.3))
-
-                canvas(width: w, height: h)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 10))
@@ -102,39 +108,40 @@ struct PowerFlowView: View {
         .id(data.direction)
         .transition(.opacity)
         .animation(.easeInOut(duration: 0.35), value: data.direction)
-        .onAppear { startAnimation() }
+        .onAppear { isVisible = true }
+        .onDisappear { isVisible = false }
     }
 
     // MARK: - Layout Router
 
     @ViewBuilder
-    private func canvas(width w: CGFloat, height h: CGFloat) -> some View {
+    private func canvas(width w: CGFloat, height h: CGFloat, dashPhase: CGFloat) -> some View {
         switch data.direction {
         case .idle:
             singleBandLayout(
-                width: w, height: h,
+                width: w, height: h, dashPhase: dashPhase,
                 sourceIcon: "bolt.fill", sourceColor: .blue,
                 watts: data.systemWatts,
                 destIcon: "laptopcomputer", destColor: .secondary
             )
         case .discharging:
             singleBandLayout(
-                width: w, height: h,
+                width: w, height: h, dashPhase: dashPhase,
                 sourceIcon: "minus.plus.batteryblock.fill", sourceColor: .orange,
                 watts: data.batteryWatts,
                 destIcon: "laptopcomputer", destColor: .secondary
             )
         case .charging:
-            chargingSplitLayout(width: w, height: h)
+            chargingSplitLayout(width: w, height: h, dashPhase: dashPhase)
         case .supplementing:
-            supplementingMergeLayout(width: w, height: h)
+            supplementingMergeLayout(width: w, height: h, dashPhase: dashPhase)
         }
     }
 
     // MARK: - Case 1 & 2: Single Band
 
     private func singleBandLayout(
-        width w: CGFloat, height h: CGFloat,
+        width w: CGFloat, height h: CGFloat, dashPhase: CGFloat,
         sourceIcon: String, sourceColor: Color,
         watts: Double,
         destIcon: String, destColor: Color
@@ -177,7 +184,7 @@ struct PowerFlowView: View {
 
     // MARK: - Case 3: Charging Split (adapter → battery + system)
 
-    private func chargingSplitLayout(width w: CGFloat, height h: CGFloat) -> some View {
+    private func chargingSplitLayout(width w: CGFloat, height h: CGFloat, dashPhase: CGFloat) -> some View {
         let color: Color = .green
         let (h1, h2) = bandHeights(watts1: data.batteryWatts, watts2: data.systemWatts, totalHeight: h)
         let mergedH = h1 + h2
@@ -264,7 +271,7 @@ struct PowerFlowView: View {
 
     // MARK: - Case 4: Supplementing Merge (adapter + battery → system)
 
-    private func supplementingMergeLayout(width w: CGFloat, height h: CGFloat) -> some View {
+    private func supplementingMergeLayout(width w: CGFloat, height h: CGFloat, dashPhase: CGFloat) -> some View {
         let (h1, h2) = bandHeights(watts1: data.adapterWatts, watts2: data.batteryWatts, totalHeight: h)
         let mergedH = h1 + h2
         let midY = h / 2
@@ -396,11 +403,5 @@ struct PowerFlowView: View {
             h1 = max(minBandHeight, available - h2)
         }
         return (h1, h2)
-    }
-
-    private func startAnimation() {
-        withAnimation(.linear(duration: 0.8).repeatForever(autoreverses: false)) {
-            dashPhase = -14
-        }
     }
 }
