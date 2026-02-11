@@ -19,12 +19,11 @@ struct DiagnosticsView: View {
                 // Segmented picker card
                 MetricCard(title: "Diagnostics", icon: Image(lucide: Lucide.activity), iconColor: .purple) {
                     VStack(spacing: 12) {
-                        Picker("", selection: $selectedSection) {
-                            ForEach(DiagnosticsSection.allCases, id: \.self) { section in
-                                Text(section.rawValue).tag(section)
-                            }
-                        }
-                        .pickerStyle(.segmented)
+                        PillSegmentedPicker(
+                            selection: $selectedSection,
+                            options: DiagnosticsSection.allCases,
+                            label: \.rawValue
+                        )
 
                         switch selectedSection {
                         case .auditLog:

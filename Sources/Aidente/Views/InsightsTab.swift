@@ -63,30 +63,11 @@ struct InsightsTab: View {
     }
 
     private var dateRangePicker: some View {
-        HStack(spacing: 2) {
-            ForEach(DateRange.allCases, id: \.self) { range in
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        selectedRange = range
-                    }
-                } label: {
-                    Text(range.rawValue)
-                        .scaledFont(.caption, weight: selectedRange == range ? .semibold : .regular)
-                        .foregroundStyle(selectedRange == range ? .primary : .secondary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(
-                            selectedRange == range
-                                ? AnyShapeStyle(.quaternary)
-                                : AnyShapeStyle(.clear),
-                            in: Capsule()
-                        )
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(3)
-        .background(.quaternary.opacity(0.5), in: Capsule())
+        PillSegmentedPicker(
+            selection: $selectedRange,
+            options: DateRange.allCases,
+            label: \.rawValue
+        )
     }
 
     // MARK: - Empty State
