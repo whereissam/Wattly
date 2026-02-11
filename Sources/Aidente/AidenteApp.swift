@@ -20,8 +20,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Lifecycle
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        print("[Aidente] applicationDidFinishLaunching called")
+        print("[Aidente] activationPolicy=\(NSApp.activationPolicy().rawValue)")  // 0=regular, 1=accessory, 2=prohibited
         setupStatusItem()
         startUpdateLoop()
+        print("[Aidente] setupStatusItem done, statusItem=\(statusItem != nil), button=\(statusItem?.button != nil)")
+        print("[Aidente] statusItem.isVisible=\(statusItem.isVisible)")
+        print("[Aidente] button.window=\(statusItem.button?.window?.frame ?? .zero)")
+        print("[Aidente] button.isHidden=\(statusItem.button?.isHidden ?? true)")
+
+        // Delayed check — is it still there after 2 seconds?
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
+            guard let self, let button = self.statusItem?.button else { return }
+            print("[Aidente] 2s later: isVisible=\(self.statusItem.isVisible), button.window=\(button.window?.frame ?? .zero), button.frame=\(button.frame)")
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -50,11 +62,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Status Item
 
     private func setupStatusItem() {
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.isVisible = true
 
         if let button = statusItem.button {
             button.target = self
             button.action = #selector(togglePopover(_:))
+            button.title = "Ai"
+            button.image = NSImage(systemSymbolName: "battery.100percent", accessibilityDescription: "Battery")
+            button.imagePosition = .imageLeading
+            print("[Aidente] button.frame=\(button.frame), image=\(button.image != nil), title=\(button.title)")
+        } else {
+            print("[Aidente] WARNING: statusItem.button is nil!")
         }
 
         popover = NSPopover()
@@ -64,7 +83,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             rootView: StatusBarPopoverView(viewModel: viewModel)
         )
 
-        updateStatusItemButton()
+        // Delay the first update to ensure the button is established in the menu bar
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+            self?.updateStatusItemButton()
+        }
     }
 
     @objc private func togglePopover(_ sender: Any?) {
@@ -107,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ?? NSImage(systemSymbolName: "battery.100percent", accessibilityDescription: "Battery")
         if let image {
             let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
-            button.image = image.withSymbolConfiguration(config)
+            button.image = image.withSymbolConfiguration(config) ?? image
         }
 
         var textParts: [String] = []
