@@ -33,14 +33,10 @@ struct CompactPopover: View {
 
             Divider()
 
-            if showStats {
-                statsSection
-            } else {
-                controlSection
-            }
+            mainSection
 
-            // Power flow diagram
-            if viewModel.showPowerFlow, let status = viewModel.batteryStatus {
+            // Power flow diagram (only outside stats — stats includes it inline)
+            if !showStats, viewModel.showPowerFlow, let status = viewModel.batteryStatus {
                 Divider()
                 powerFlowSection(status)
             }
@@ -208,220 +204,222 @@ struct CompactPopover: View {
         .padding(.vertical, 8)
     }
 
-    // MARK: - Controls
+    // MARK: - Main Section
 
-    private var controlSection: some View {
+    private var mainSection: some View {
         VStack(spacing: 12) {
-            // Charge limit slider
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("Charge Limit")
-                        .scaledFont(.subheadline, weight: .medium)
-
-                    if viewModel.experimentalEnabled {
-                        Text("Experimental")
-                            .scaledFont(size: 9, weight: .medium)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1)
-                            .background(.orange.opacity(0.2))
-                            .foregroundStyle(.orange)
-                            .clipShape(Capsule())
-                    }
-
-                    Spacer()
-
-                    Text("\(viewModel.chargeLimitPercent)%")
-                        .scaledFont(.subheadline, monospacedDigit: true)
-                        .foregroundStyle(.secondary)
-                }
-
-                Slider(
-                    value: Binding(
-                        get: { Double(viewModel.chargeLimitPercent) },
-                        set: { viewModel.updateChargeLimit(Int($0)) }
-                    ),
-                    in: 20...100,
-                    step: 5
-                )
-                .disabled(!viewModel.experimentalEnabled)
-            }
-
-            // Status hints
-            if !viewModel.experimentalEnabled {
-                HStack(spacing: 4) {
-                    Image(systemName: "info.circle")
-                        .scaledFont(.caption2)
-                        .foregroundStyle(.secondary)
-                    Text("Enable charge control in Settings to enforce limits.")
-                        .scaledFont(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else if viewModel.chargeControlEnabled {
-                HStack(spacing: 4) {
-                    Circle()
-                        .fill(.green)
-                        .frame(width: 6, height: 6)
-                    Text("Charge control active")
-                        .scaledFont(.caption2)
-                        .foregroundStyle(.green)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if showStats {
+                statsContent
             } else {
-                HStack(spacing: 4) {
-                    Image(systemName: "exclamationmark.circle")
-                        .scaledFont(.caption2)
-                        .foregroundStyle(.red)
-                    Text("Helper not connected — install in Settings.")
-                        .scaledFont(.caption2)
-                        .foregroundStyle(.red)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                controlContent
             }
-
-            if let state = viewModel.controlState {
-                if state.isDischarging {
-                    VStack(spacing: 4) {
-                        HStack(spacing: 4) {
-                            Circle()
-                                .fill(.orange)
-                                .frame(width: 6, height: 6)
-                            Text("\(viewModel.batteryStatus?.currentPercent ?? 0)% → \(state.limitPercent)%")
-                                .scaledFont(.caption, monospacedDigit: true)
-                                .foregroundStyle(.orange)
-                            Spacer()
-                            Button {
-                                viewModel.updateDischargeEnabled(false)
-                            } label: {
-                                Text("Cancel")
-                                    .scaledFont(.caption2)
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(.orange)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                        if let current = viewModel.batteryStatus?.currentPercent, current > state.limitPercent {
-                            let total = Double(100 - state.limitPercent)
-                            let remaining = Double(current - state.limitPercent)
-                            ProgressView(value: 1.0 - remaining / max(total, 1))
-                                .tint(.orange)
-                        }
-                    }
-                } else {
-                    Text(state.statusDescription)
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-
-                if state.confidence == .degraded {
-                    HStack(spacing: 4) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .scaledFont(.caption2)
-                            .foregroundStyle(.yellow)
-                        Text("Control confidence degraded")
-                            .scaledFont(.caption2)
-                            .foregroundStyle(.yellow)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-
-                if state.isPreventingSleep {
-                    HStack(spacing: 4) {
-                        Image(systemName: "moon.zzz.fill")
-                            .scaledFont(.caption2)
-                            .foregroundStyle(.blue)
-                        Text("Preventing sleep until \(state.limitPercent)%")
-                            .scaledFont(.caption2)
-                            .foregroundStyle(.blue)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-
-            // Active schedule indicator
-            if let schedule = viewModel.activeSchedule {
-                HStack(spacing: 4) {
-                    Image(systemName: "calendar.badge.clock")
-                        .scaledFont(.caption2)
-                        .foregroundStyle(.blue)
-                    Text(schedule.name)
-                        .scaledFont(.caption2)
-                        .foregroundStyle(.blue)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            // Discharge button
-            if viewModel.supportsDischarge && viewModel.chargeControlEnabled
-                && viewModel.controlState?.isDischarging != true {
-                Button {
-                    viewModel.updateDischargeEnabled(true)
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "arrow.down.to.line")
-                            .scaledFont(.caption2)
-                        Text("Discharge to \(viewModel.chargeLimitPercent)%")
-                            .scaledFont(.caption2)
-                    }
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.orange)
-                .disabled(!viewModel.canStartDischarge)
-                .opacity(viewModel.canStartDischarge ? 1.0 : 0.5)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            // Top Up / Override status
-            if let override = viewModel.chargeOverride {
-                HStack {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(override.mode == .untilUnplug
-                             ? "Charging to 100% — reverts on unplug"
-                             : "Charging to 100%")
-                            .scaledFont(.caption2, weight: .medium)
-                            .foregroundStyle(.blue)
-                        Text(override.remainingDescription)
-                            .scaledFont(size: 10)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Button {
-                        viewModel.cancelChargeOverride()
-                    } label: {
-                        Text("Cancel")
-                            .scaledFont(.caption2)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.blue)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else if viewModel.chargeControlEnabled
-                        && viewModel.chargeLimitPercent < 100
-                        && viewModel.batteryStatus?.isACConnected == true {
-                Button {
-                    viewModel.startTopUp()
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "bolt.fill")
-                            .scaledFont(.caption2)
-                        Text("Top Up to 100%")
-                            .scaledFont(.caption2)
-                    }
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.blue)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            toolbarRow
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
     }
 
+    // MARK: - Controls
+
+    private var controlContent: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            // Charge limit label
+            HStack {
+                Text("Charge Limit")
+                    .scaledFont(.subheadline, weight: .medium)
+
+                Spacer()
+
+                if viewModel.experimentalEnabled {
+                    Text("Experimental")
+                        .scaledFont(size: 9, weight: .medium)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(.orange.opacity(0.2))
+                        .foregroundStyle(.orange)
+                        .clipShape(Capsule())
+                }
+            }
+
+            // Styled slider with editable value field
+            StyledSlider(
+                value: Binding(
+                    get: { Double(viewModel.chargeLimitPercent) },
+                    set: { viewModel.updateChargeLimit(Int($0)) }
+                ),
+                range: 20...100,
+                step: 5,
+                tint: .blue,
+                disabled: !viewModel.experimentalEnabled,
+                suffix: "%"
+            )
+
+            // Condensed status (single most important line)
+            condensedStatus
+        }
+    }
+
+    // MARK: - Condensed Status
+
+    @ViewBuilder
+    private var condensedStatus: some View {
+        if let override = viewModel.chargeOverride {
+            HStack {
+                Circle()
+                    .fill(.blue)
+                    .frame(width: 6, height: 6)
+                Text(override.mode == .untilUnplug
+                     ? "Charging to 100% — reverts on unplug"
+                     : "Charging to 100%")
+                    .scaledFont(.caption2)
+                    .foregroundStyle(.blue)
+                Spacer()
+                Button {
+                    viewModel.cancelChargeOverride()
+                } label: {
+                    Text("Cancel")
+                }
+                .buttonStyle(.capsuleSmall)
+                .foregroundStyle(.blue)
+            }
+        } else if let state = viewModel.controlState, state.isDischarging {
+            VStack(spacing: 4) {
+                HStack {
+                    Circle()
+                        .fill(.orange)
+                        .frame(width: 6, height: 6)
+                    Text("\(viewModel.batteryStatus?.currentPercent ?? 0)% → \(state.limitPercent)%")
+                        .scaledFont(.caption2, monospacedDigit: true)
+                        .foregroundStyle(.orange)
+                    Spacer()
+                    Button {
+                        viewModel.updateDischargeEnabled(false)
+                    } label: {
+                        Text("Cancel")
+                    }
+                    .buttonStyle(.capsuleSmall)
+                    .foregroundStyle(.orange)
+                }
+                if let current = viewModel.batteryStatus?.currentPercent, current > state.limitPercent {
+                    let total = Double(100 - state.limitPercent)
+                    let remaining = Double(current - state.limitPercent)
+                    ProgressView(value: 1.0 - remaining / max(total, 1))
+                        .tint(.orange)
+                }
+            }
+        } else if let schedule = viewModel.activeSchedule {
+            HStack(spacing: 4) {
+                Image(systemName: "calendar.badge.clock")
+                    .scaledFont(.caption2)
+                    .foregroundStyle(.blue)
+                Text(schedule.name)
+                    .scaledFont(.caption2)
+                    .foregroundStyle(.blue)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else if viewModel.controlState?.confidence == .degraded {
+            HStack(spacing: 4) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .scaledFont(.caption2)
+                    .foregroundStyle(.yellow)
+                Text("Control confidence degraded")
+                    .scaledFont(.caption2)
+                    .foregroundStyle(.yellow)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else if viewModel.chargeControlEnabled, let state = viewModel.controlState {
+            HStack(spacing: 4) {
+                Circle()
+                    .fill(.green)
+                    .frame(width: 6, height: 6)
+                Text(state.statusDescription)
+                    .scaledFont(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else if !viewModel.experimentalEnabled {
+            HStack(spacing: 4) {
+                Image(systemName: "info.circle")
+                    .scaledFont(.caption2)
+                    .foregroundStyle(.secondary)
+                Text("Enable charge control in Settings.")
+                    .scaledFont(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(spacing: 4) {
+                Image(systemName: "exclamationmark.circle")
+                    .scaledFont(.caption2)
+                    .foregroundStyle(.red)
+                Text("Helper not connected — install in Settings.")
+                    .scaledFont(.caption2)
+                    .foregroundStyle(.red)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    // MARK: - Toolbar
+
+    private var toolbarRow: some View {
+        HStack(spacing: 8) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    showStats.toggle()
+                }
+            } label: {
+                Group {
+                    if showStats {
+                        Image(systemName: "chevron.left")
+                    } else {
+                        Image(lucide: Lucide.chartBar, pointSize: 12)
+                    }
+                }
+            }
+            .buttonStyle(.capsuleSmall)
+
+            Spacer()
+
+            if !showStats {
+                if viewModel.supportsDischarge && viewModel.chargeControlEnabled
+                    && viewModel.controlState?.isDischarging != true {
+                    Button {
+                        viewModel.updateDischargeEnabled(true)
+                    } label: {
+                        HStack(spacing: 3) {
+                            Text("Discharge")
+                            Image(systemName: "minus.circle")
+                        }
+                    }
+                    .buttonStyle(.capsuleSmall)
+                    .foregroundStyle(.orange)
+                    .disabled(!viewModel.canStartDischarge)
+                    .opacity(viewModel.canStartDischarge ? 1.0 : 0.5)
+                }
+
+                if viewModel.chargeControlEnabled
+                    && viewModel.chargeLimitPercent < 100
+                    && viewModel.batteryStatus?.isACConnected == true
+                    && viewModel.chargeOverride == nil {
+                    Button {
+                        viewModel.startTopUp()
+                    } label: {
+                        HStack(spacing: 3) {
+                            Text("Top Up")
+                            Image(systemName: "plus.circle")
+                        }
+                    }
+                    .buttonStyle(.capsuleSmall)
+                    .foregroundStyle(.blue)
+                }
+            }
+        }
+    }
+
     // MARK: - Stats
 
-    private var statsSection: some View {
+    private var statsContent: some View {
         VStack(spacing: 8) {
             // Health
             statRow(icon: "heart.fill", label: "Health",
@@ -447,8 +445,8 @@ struct CompactPopover: View {
                         color: temperatureColor(temp))
             }
 
-            // Power
-            if let status = viewModel.batteryStatus {
+            // Power (hidden when idle / 0 mA)
+            if let status = viewModel.batteryStatus, abs(status.amperage) > 0 {
                 let watts = status.voltage * abs(status.amperage) / 1000.0
                 statRow(icon: "bolt.circle", label: "Power",
                         value: String(format: "%.1f W", watts),
@@ -462,9 +460,23 @@ struct CompactPopover: View {
             if let tte = viewModel.batteryStatus?.timeToEmpty, tte > 0 {
                 statRow(icon: "clock", label: "Remaining", value: formatMinutes(tte))
             }
+
+            // Power flow inline in stats (always available here)
+            if let status = viewModel.batteryStatus {
+                Divider()
+                DisclosureGroup {
+                    PowerFlowView(data: PowerFlowData.from(status))
+                        .padding(.top, 4)
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.left.arrow.right")
+                            .scaledFont(.caption2)
+                        Text("Power Flow")
+                            .scaledFont(.caption)
+                    }
+                }
+            }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
     }
 
     private func statRow(icon: String, label: String, value: String,
@@ -512,24 +524,6 @@ struct CompactPopover: View {
 
     private var footerSection: some View {
         HStack {
-            Button {
-                showStats.toggle()
-            } label: {
-                Group {
-                    if showStats {
-                        Image(systemName: "chevron.left")
-                            .scaledFont(.caption)
-                    } else {
-                        Image(lucide: Lucide.chartBar, pointSize: 12)
-                    }
-                }
-                Text(showStats ? "Back" : "Stats")
-                    .scaledFont(.caption)
-            }
-            .buttonStyle(.plain)
-
-            Spacer()
-
             Button {
                 (NSApp.delegate as? AppDelegate)?.showMainWindow()
             } label: {
