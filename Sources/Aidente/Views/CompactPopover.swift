@@ -35,12 +35,6 @@ struct CompactPopover: View {
 
             mainSection
 
-            // Power flow diagram (only outside stats — stats includes it inline)
-            if !showStats, viewModel.showPowerFlow, let status = viewModel.batteryStatus {
-                Divider()
-                powerFlowSection(status)
-            }
-
             Divider()
 
             footerSection
@@ -461,20 +455,10 @@ struct CompactPopover: View {
                 statRow(icon: "clock", label: "Remaining", value: formatMinutes(tte))
             }
 
-            // Power flow inline in stats (always available here)
+            // Power flow inline in stats
             if let status = viewModel.batteryStatus {
-                Divider()
-                DisclosureGroup {
-                    PowerFlowView(data: PowerFlowData.from(status))
-                        .padding(.top, 4)
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "arrow.left.arrow.right")
-                            .scaledFont(.caption2)
-                        Text("Power Flow")
-                            .scaledFont(.caption)
-                    }
-                }
+                PowerFlowView(data: PowerFlowData.from(status))
+                    .padding(.top, 4)
             }
         }
     }
@@ -500,24 +484,6 @@ struct CompactPopover: View {
                 }
             }
         }
-    }
-
-    // MARK: - Power Flow
-
-    private func powerFlowSection(_ status: BatteryStatus) -> some View {
-        DisclosureGroup {
-            PowerFlowView(data: PowerFlowData.from(status))
-                .padding(.top, 4)
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "arrow.left.arrow.right")
-                    .scaledFont(.caption2)
-                Text("Power Flow")
-                    .scaledFont(.caption)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 4)
     }
 
     // MARK: - Footer
