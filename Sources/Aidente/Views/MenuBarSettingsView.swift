@@ -20,7 +20,7 @@ struct MenuBarSettingsView: View {
 
     private var iconStyleCard: some View {
         MetricCard(title: "Icon Style", icon: Image(systemName: "paintbrush.fill"), iconColor: .purple) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 2), spacing: 12) {
                 ForEach(MenuBarIconStyle.allCases) { style in
                     iconStyleCell(style)
                 }

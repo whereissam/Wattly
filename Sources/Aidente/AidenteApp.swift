@@ -68,12 +68,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let button = statusItem.button {
             button.target = self
             button.action = #selector(togglePopover(_:))
-            button.title = "Ai"
-            button.image = NSImage(systemSymbolName: "battery.100percent", accessibilityDescription: "Battery")
-            button.imagePosition = .imageLeading
-            print("[Aidente] button.frame=\(button.frame), image=\(button.image != nil), title=\(button.title)")
-        } else {
-            print("[Aidente] WARNING: statusItem.button is nil!")
+            button.image = Self.menuBarImage(systemName: "battery.100percent")
+            button.imagePosition = .imageOnly
         }
 
         popover = NSPopover()
@@ -109,6 +105,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Create a template image for the menu bar from an SF Symbol name.
+    private static func menuBarImage(systemName: String) -> NSImage {
+        let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
+        let image = NSImage(systemSymbolName: systemName, accessibilityDescription: "Battery")?
+            .withSymbolConfiguration(config)
+            ?? NSImage(systemSymbolName: "battery.100percent", accessibilityDescription: "Battery")!
+                .withSymbolConfiguration(config)!
+        image.isTemplate = true
+        return image
+    }
+
     private func updateStatusItemButton() {
         guard let button = statusItem?.button else { return }
 
@@ -125,35 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             heatActive: heatActive
         )
 
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: "Battery")
-            ?? NSImage(systemSymbolName: "battery.100percent", accessibilityDescription: "Battery")
-        if let image {
-            let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
-            button.image = image.withSymbolConfiguration(config) ?? image
-        }
-
-        var textParts: [String] = []
-        if viewModel.showPercentInMenuBar {
-            if viewModel.showHardwarePercent,
-               let raw = viewModel.batteryStatus?.rawPercent, raw != percent {
-                textParts.append("\(percent)%(\(raw)%)")
-            } else {
-                textParts.append("\(percent)%")
-            }
-        }
-        if viewModel.showWattsInMenuBar, let watts = viewModel.currentWatts {
-            textParts.append(String(format: "%.0fW", watts))
-        }
-
-        if textParts.isEmpty {
-            button.title = ""
-            button.imagePosition = .imageOnly
-        } else {
-            let text = " " + textParts.joined(separator: " ")
-            let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
-            button.attributedTitle = NSAttributedString(string: text, attributes: [.font: font])
-            button.imagePosition = .imageLeading
-        }
+        button.image = Self.menuBarImage(systemName: name)
     }
 }
 
