@@ -19,12 +19,8 @@ public final class BatteryHistory: @unchecked Sendable {
     private let lock = NSLock()
     private let calendar = Calendar.current
 
-    private static let fileURL: URL = {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let dir = appSupport.appendingPathComponent("Aidente", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("battery-history.json")
-    }()
+    private static let fileURL: URL =
+        SharedContainer.sharedDirectory.appendingPathComponent("battery-history.json")
 
     private init() {
         load()

@@ -170,19 +170,25 @@ WPLIST
 
 echo "    App bundle: $APP_BUNDLE"
 
+# Entitlements
+WIDGET_ENTITLEMENTS="$PROJECT_DIR/Resources/AidenteWidget.entitlements"
+APP_ENTITLEMENTS="$PROJECT_DIR/Resources/Aidente.entitlements"
+
 # Code signing
 if [[ -n "$SIGN_IDENTITY" ]]; then
     echo "==> Signing..."
-    # Sign the widget extension first (innermost)
+    # Sign the widget extension first (innermost) with App Group entitlement
     codesign --force --options runtime --sign "$SIGN_IDENTITY" \
+        --entitlements "$WIDGET_ENTITLEMENTS" \
         "$WIDGET_APPEX"
 
     # Sign the helper (innermost binary)
     codesign --force --options runtime --sign "$SIGN_IDENTITY" \
         "$APP_BUNDLE/Contents/MacOS/AidenteHelper"
 
-    # Sign the app bundle (outermost)
+    # Sign the app bundle (outermost) with App Group entitlement
     codesign --force --options runtime --sign "$SIGN_IDENTITY" \
+        --entitlements "$APP_ENTITLEMENTS" \
         "$APP_BUNDLE"
 
     echo "    Verifying signature..."

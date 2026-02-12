@@ -98,8 +98,11 @@ public struct ScheduleEntry: Codable, Identifiable, Sendable {
 
 extension ScheduleEntry {
     private static var fileURL: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("Aidente", isDirectory: true)
+        let appSupport = try! FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask,
+            appropriateFor: nil, create: true
+        )
+        let dir = appSupport.appendingPathComponent("Aidente", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("schedules.json")
     }

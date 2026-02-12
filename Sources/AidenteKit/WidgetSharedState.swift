@@ -1,7 +1,7 @@
 import Foundation
 
 /// Cross-process state that the main app writes and the widget extension reads.
-/// Persisted to `widget-state.json` in the Application Support directory.
+/// Persisted to `widget-state.json` in the shared App Group container.
 public struct WidgetSharedState: Codable, Sendable {
     public var chargeLimitPercent: Int
     public var chargeControlEnabled: Bool
@@ -43,10 +43,7 @@ public struct WidgetSharedState: Codable, Sendable {
     private static let fileName = "widget-state.json"
 
     private static var fileURL: URL {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let dir = appSupport.appendingPathComponent("Aidente", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent(fileName)
+        SharedContainer.sharedDirectory.appendingPathComponent(fileName)
     }
 
     public func save() {

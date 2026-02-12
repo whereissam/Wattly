@@ -60,7 +60,10 @@ public struct ChargeOverride: Codable, Sendable {
     // MARK: - Persistence
 
     private static let fileURL: URL = {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        let appSupport = try! FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask,
+            appropriateFor: nil, create: true
+        )
         let dir = appSupport.appendingPathComponent("Aidente", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("charge-override.json")

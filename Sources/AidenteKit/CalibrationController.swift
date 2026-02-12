@@ -140,7 +140,10 @@ public final class CalibrationController: @unchecked Sendable {
 
     /// Persistence path
     private static let stateFileURL: URL = {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        let appSupport = try! FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask,
+            appropriateFor: nil, create: true
+        )
         let dir = appSupport.appendingPathComponent("Aidente", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("calibration-state.json")
