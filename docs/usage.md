@@ -255,6 +255,67 @@ Data is collected automatically (one sample per calendar day, kept for 365 days)
 
 ---
 
+## Desktop Widgets
+
+Aidente provides macOS desktop widgets (requires macOS 14 Sonoma+) for at-a-glance battery monitoring.
+
+### Adding Widgets
+
+1. Right-click the desktop and select **Edit Widgets** (or open Notification Center and click **Edit Widgets**)
+2. Search for **"Aidente"** or **"Battery"**
+3. Drag a widget onto the desktop
+
+### Available Widgets
+
+**Battery Metric** (configurable) — pick any of 12 metrics from the widget editor:
+
+| Metric | Small | Medium |
+|--------|-------|--------|
+| Battery Level | Gauge + percent + power source | Gauge + charge limit + time remaining |
+| Battery Health | Health % + progress bar + delta | Health % + capacity + 30-day sparkline |
+| Temperature | Temp value + condition label | Temp + condition + icon |
+| Battery Cycles | Count + delta | Count + delta + 30-day sparkline |
+| Time Remaining | Time to full/empty | Time + status label |
+| Power Adapter | Watts + name | Watts + name + voltage/amperage |
+| Power Consumption | System draw in watts | System draw + voltage/mA |
+| Power Flow | Source/dest arrows + watts | Static Sankey diagram |
+| Maximum Capacity | mAh + wear % | mAh + design capacity + sparkline |
+| Charge Status | Status label + indicators | Status + control description + warnings |
+| Last Calibration | Date + days ago | Date + days ago + recalibration warning |
+| Battery Specs | Model + chip + age | Model + chip + manufactured + age |
+
+**Legacy widgets** (static, no configuration):
+
+- **Battery Status** (small) — gauge with health and temperature
+- **Health Trend** (medium) — 30-day health sparkline with deltas
+- **Battery Dashboard** (large) — full dashboard with sparklines and metrics
+
+### Requirements for Widget Discovery
+
+Widgets require the app to be **code-signed** for macOS to register the extension. Unsigned debug builds will not appear in the widget gallery.
+
+```bash
+# Option 1: Build with a signing identity
+./scripts/build.sh --release --sign "Apple Development: your@email.com"
+
+# Option 2: Ad-hoc sign an existing build
+codesign -s - --force --deep .build/bundle/Aidente.app/Contents/PlugIns/AidenteWidget.appex
+codesign -s - --force --deep .build/bundle/Aidente.app
+```
+
+To get a signing identity (free Apple ID is sufficient):
+1. Open **Xcode** > **Settings** > **Accounts** > add your Apple ID
+2. Xcode automatically creates a development signing certificate
+3. Run `security find-identity -v -p codesigning` to see the identity name
+
+After signing, launch the app at least once: `open .build/bundle/Aidente.app`
+
+### Widget Data
+
+Widgets refresh every 15 minutes and also update when battery state changes. The main app shares charge control state (limits, calibration, heat protection) with the widget via an App Group container (`group.com.aidente.app`). Battery readings and history are fetched directly by the widget extension.
+
+---
+
 ## Siri Shortcuts Integration
 
 Aidente provides App Intents for Apple Shortcuts:
@@ -297,12 +358,15 @@ All data is stored locally. No network connections are ever made.
 
 | File | Location | Purpose |
 |------|----------|---------|
-| Battery history | `~/Library/Application Support/Aidente/battery-history.json` | Daily capacity/health/cycle samples |
+| Battery history | `~/Library/Group Containers/group.com.aidente.app/Aidente/battery-history.json` | Daily capacity/health/cycle samples (shared with widget) |
+| Widget state | `~/Library/Group Containers/group.com.aidente.app/Aidente/widget-state.json` | Charge control state for widget display |
 | Calibration state | `~/Library/Application Support/Aidente/calibration-state.json` | Crash recovery for in-progress calibration |
 | Charge override | `~/Library/Application Support/Aidente/charge-override.json` | Temporary override expiry + previous limit |
 | Schedules | `~/Library/Application Support/Aidente/schedules.json` | Saved charge schedules |
 | Audit log | `~/Library/Logs/Aidente/audit.log` | Ring buffer of last 1000 SMC operations |
 | User preferences | `~/Library/Preferences/` (UserDefaults) | All settings (charge limit, modes, toggles) |
+
+> **Note:** Battery history and widget state use a shared App Group container so the widget extension can access them. Without App Group entitlements (e.g., unsigned builds), these fall back to `~/Library/Application Support/Aidente/`.
 
 ---
 
