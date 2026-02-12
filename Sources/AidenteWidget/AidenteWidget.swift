@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import AppIntents
 
 @main
 struct AidenteWidgets: WidgetBundle {
@@ -7,6 +8,26 @@ struct AidenteWidgets: WidgetBundle {
         BatteryStatusWidget()
         HealthTrendWidget()
         FullDashboardWidget()
+        ConfigurableMetricWidget()
+    }
+}
+
+// MARK: - Configurable Metric Widget (Small + Medium)
+
+struct ConfigurableMetricWidget: Widget {
+    let kind = "ConfigurableMetric"
+
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(
+            kind: kind,
+            intent: SelectMetricIntent.self,
+            provider: ConfigurableTimelineProvider()
+        ) { entry in
+            MetricWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Battery Metric")
+        .description("Pick any battery metric to display.")
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 

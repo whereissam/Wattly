@@ -8,6 +8,9 @@ struct BatteryEntry: TimelineEntry {
     let samples: [BatterySample]
     let healthDelta30: Double?
     let cyclesDelta30: Int?
+    var hardwareInfo: HardwareInfo? = nil
+    var sharedState: WidgetSharedState? = nil
+    var selectedMetric: WidgetMetric = .batteryLevel
 }
 
 struct BatteryTimelineProvider: TimelineProvider {
@@ -42,7 +45,9 @@ struct BatteryTimelineProvider: TimelineProvider {
             status: status,
             samples: samples,
             healthDelta30: history.healthDelta(days: 30),
-            cyclesDelta30: history.cyclesDelta(days: 30)
+            cyclesDelta30: history.cyclesDelta(days: 30),
+            hardwareInfo: HardwareDetector().detect(),
+            sharedState: WidgetSharedState.load()
         )
     }
 }

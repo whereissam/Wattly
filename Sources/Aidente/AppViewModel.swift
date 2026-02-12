@@ -246,6 +246,7 @@ final class AppViewModel: ObservableObject {
                 self.checkChargeOverrideExpiry()
                 self.handleTopUpACEvent(event)
                 BatteryHistory.shared.recordSample(from: status)
+                self.writeWidgetState()
                 WidgetCenter.shared.reloadAllTimelines()
                 if self.smartAlertsEnabled {
                     SmartAlerts.shared.evaluate(status: status)
@@ -284,6 +285,8 @@ final class AppViewModel: ObservableObject {
                 guard let self else { return }
                 logger.debug("controlState updated — isActive=\(state.isActive), isDischarging=\(state.isDischarging)")
                 self.controlState = state
+                self.writeWidgetState()
+                WidgetCenter.shared.reloadAllTimelines()
             }
         }
         ctrl.onHeatProtectionChange = { [weak self] active in
@@ -706,6 +709,24 @@ final class AppViewModel: ObservableObject {
                 }
             }
         }
+    }
+
+    // MARK: - Widget State
+
+    func writeWidgetState() {
+        let state = WidgetSharedState(
+            chargeLimitPercent: chargeLimitPercent,
+            chargeControlEnabled: chargeControlEnabled,
+            lastCalibrationDate: lastCalibrationDate,
+            isHeatProtectionActive: controlState?.isHeatProtectionActive ?? false,
+            isInhibiting: controlState?.isInhibiting ?? false,
+            isDischarging: controlState?.isDischarging ?? false,
+            controlStateDescription: controlState?.statusDescription,
+            confidenceDegraded: controlState?.confidence == .degraded,
+            batteryAge: batteryAge,
+            updatedAt: .now
+        )
+        state.save()
     }
 
     // MARK: - Reset

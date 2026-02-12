@@ -49,6 +49,13 @@ Safely influence macOS charging behavior when possible, and otherwise inform use
 * **Contextual Notifications** — opt-in alerts for high cycle count (>900), low health (<80%), elevated temperature, and rapid degradation.
 * **Rate Limited** — each alert type fires at most once per 24 hours.
 
+### Desktop Widgets
+
+* **Configurable Metric Widget** — add any of 12 battery metrics as a standalone macOS desktop widget. Pick the metric from the widget editor.
+* **12 Metrics Available** — Battery Level, Battery Health, Temperature, Cycles, Time Remaining, Power Adapter, Power Consumption, Power Flow, Maximum Capacity, Charge Status, Last Calibration, Battery Specs.
+* **Small + Medium Sizes** — each metric adapts its layout to the widget size. Small shows key values; medium adds sparklines, details, or Sankey diagrams.
+* **Legacy Widgets** — three pre-built static widgets (Battery Status, Health Trend, Full Dashboard) remain for backward compatibility.
+
 ### System Integration
 
 * **Siri Shortcuts** — App Intents for setting charge limit, getting battery state, starting calibration, and toggling charging.
@@ -139,6 +146,7 @@ Sources/
   AidenteKit/       — core logic: hardware detection, control, calibration, insights
   AidenteHelper/    — privileged daemon (XPC service)
   Aidente/          — SwiftUI menu bar app
+  AidenteWidget/    — WidgetKit extension (desktop widgets)
   aidente-cli/      — CLI prototype for testing
 docs/
   usage.md          — user guide
