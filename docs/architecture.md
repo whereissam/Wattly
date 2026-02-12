@@ -4,41 +4,53 @@
 
 Aidente is structured as a layered Swift Package with strict module boundaries. Each layer has a single responsibility and communicates through well-defined interfaces.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  Aidente (SwiftUI menu bar app)                             │  ← user-facing
-│  ┌────────────┐ ┌──────────────┐ ┌────────────┐            │
-│  │ AppViewModel│ │ Preferences  │ │ SmartAlerts│            │
-│  │ MenuBar    │ │ InsightsTab  │ │ Notif.Mgr  │            │
-│  └────────────┘ └──────────────┘ └────────────┘            │
-├─────────────────────────────────────────────────────────────┤
-│  AidenteKit                                                 │  ← core logic
-│  ┌────────────────┐ ┌──────────────────┐ ┌───────────────┐ │
-│  │ChargeLimitCtrl │ │CalibrationCtrl   │ │ BatteryHistory│ │
-│  │ WriteVerifier  │ │ Preconditions    │ │ ChargeOverride│ │
-│  ├────────────────┤ ├──────────────────┤ ├───────────────┤ │
-│  │ HelperClient   │ │ HardwareDetector │ │ RecommendedMD │ │
-│  └────────────────┘ └──────────────────┘ └───────────────┘ │
-├──────────────────┬──────────────────────────────────────────┤
-│  BatteryKit      │  SMCKit                                  │  ← hardware
-│  (IOPowerSources │  (SMCClient)                             │
-│   + IORegistry)  │                                          │
-│  PowerSourceMon  │                                          │
-│  SleepWakeHandler│                                          │
-├──────────────────┼──────────────────────────────────────────┤
-│                  │  CSMCKit                                  │  ← C layer
-│                  │  (smc.h / smc.c)                          │
-├──────────────────┴──────────────────────────────────────────┤
-│  IOKit (macOS system framework)                             │  ← kernel
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph App["Aidente · SwiftUI menu bar app"]
+        direction LR
+        AVM["AppViewModel\nMenuBar"]
+        Prefs["Preferences\nInsightsTab"]
+        SA["SmartAlerts\nNotif.Mgr"]
+    end
 
-┌──────────────────┐
-│  AidenteHelper   │  ← privileged daemon (root, launchd)
-│  HelperService   │
-│  Watchdog        │
-│  AuditLog        │
-│  ShutdownTracker │
-└──────────────────┘
+    subgraph Kit["AidenteKit · core logic"]
+        direction LR
+        CLC["ChargeLimitCtrl\nWriteVerifier"]
+        CC["CalibrationCtrl\nPreconditions"]
+        BH["BatteryHistory\nChargeOverride"]
+        HC[HelperClient]
+        HD[HardwareDetector]
+        RMD[RecommendedMD]
+    end
+
+    subgraph HW["Hardware Abstraction"]
+        direction LR
+        BK["BatteryKit\nIOPowerSources · IORegistry\nPowerSourceMon · SleepWakeHandler"]
+        SK["SMCKit\nSMCClient"]
+    end
+
+    subgraph CLayer["C Layer"]
+        CSMC["CSMCKit\nsmc.h · smc.c"]
+    end
+
+    subgraph Kernel["macOS Kernel"]
+        IOKit[IOKit]
+    end
+
+    subgraph Helper["AidenteHelper · privileged daemon"]
+        direction LR
+        HS[HelperService]
+        WD[Watchdog]
+        AL[AuditLog]
+        ST[ShutdownTracker]
+    end
+
+    App --> Kit
+    Kit --> HW
+    SK --> CLayer
+    CLayer --> Kernel
+    BK --> Kernel
+    Helper --> Kit
 ```
 
 ## Modules
@@ -105,17 +117,11 @@ Core logic layer. Re-exports BatteryKit and SMCKit so consumers only need one im
 
 Classifies the current Mac by chip family and determines supported SMC keys.
 
-```
-sysctlbyname("machdep.cpu.brand_string")  →  "Apple M4"
-sysctlbyname("hw.model")                  →  "Mac16,8"
-                    ↓
-            classifyChip()
-                    ↓
-        ┌───────────────────────┐
-        │ ChipFamily: .m4       │
-        │ Support: .partial     │
-        │ Keys: CH0C, CH0B, CH0I│
-        └───────────────────────┘
+```mermaid
+flowchart TB
+    A["sysctlbyname(machdep.cpu.brand_string) → Apple M4\nsysctlbyname(hw.model) → Mac16,8"]
+    A --> B[classifyChip]
+    B --> C["ChipFamily: .m4\nSupport: .partial\nKeys: CH0C, CH0B, CH0I"]
 ```
 
 Detection priority: CPU brand string first (exact match for M4/M3/M2/M1/Intel), then fallback to model identifier regex.
@@ -151,23 +157,23 @@ Wires `PowerSourceMonitor` → evaluation logic → `HelperClient` for charge co
 
 Post-write verification and confidence tracking.
 
-```
-inhibitCharging(enabled: true)
-        │
-        ├─→ XPC: setInhibitCharging(true)
-        │
-        └─→ 500ms later: readSMCKey("CH0C")
-              │
-              ├─ Match? → confidence = .full
-              │
-              └─ Mismatch? → retry once (500ms)
-                    │
-                    ├─ Match? → confidence = .full
-                    └─ Still mismatch? → confidence = .degraded
-                          │
-                          └─→ Recovery timer: every 60s re-verify
-                               If verified → promote to .full
-                               If degraded >10min → notification
+```mermaid
+flowchart TB
+    Start["inhibitCharging(enabled: true)"]
+    Start --> XPC["XPC: setInhibitCharging(true)"]
+    Start --> Delay[500ms delay]
+    Delay --> Read1["readSMCKey(CH0C)"]
+    Read1 --> Match1{Match?}
+    Match1 -->|Yes| Full1["✅ confidence = .full"]
+    Match1 -->|No| Retry[Retry 500ms]
+    Retry --> Read2["readSMCKey(CH0C)"]
+    Read2 --> Match2{Match?}
+    Match2 -->|Yes| Full2["✅ confidence = .full"]
+    Match2 -->|No| Degraded["⚠️ confidence = .degraded"]
+    Degraded --> Recovery["Recovery timer\nevery 60s re-verify"]
+    Recovery --> Verified{Verified?}
+    Verified -->|Yes| Promote["✅ promote to .full"]
+    Verified -->|"No + >10min"| Notify["⚠️ Send notification"]
 ```
 
 **`ControlConfidence`:** `.full` / `.degraded` / `.observational`
@@ -178,9 +184,36 @@ inhibitCharging(enabled: true)
 
 Automated three-phase battery calibration state machine.
 
-```
-Phase 1: Charge to 100%  →  Phase 2: Discharge to floor  →  Phase 3: Recharge to 100%
-     (allow charging)         (inhibit + prevent sleep)        (allow charging)
+```mermaid
+stateDiagram-v2
+    [*] --> Preconditions: User starts calibration
+    Preconditions --> Phase1: All met ✓
+    Preconditions --> Failed: Not met ✗
+    Failed --> [*]: Show in CalibrationView
+
+    state Phase1 {
+        direction LR
+        [*] --> Charging1: setInhibitCharging(false)
+        Charging1 --> [*]: percent >= 100
+    }
+
+    state Phase2 {
+        direction LR
+        [*] --> Discharging: setInhibitCharging(true) + IOPMAssertion
+        Discharging --> [*]: percent <= 10
+        Discharging --> Abort: AC lost / temp>45 / thermal critical
+    }
+
+    state Phase3 {
+        direction LR
+        [*] --> Charging3: Release assertion + setInhibitCharging(false)
+        Charging3 --> [*]: percent >= 100
+    }
+
+    Phase1 --> Phase2: Charge to 100%
+    Phase2 --> Phase3: Discharge to floor
+    Phase3 --> Complete: Recharge to 100%
+    Complete --> [*]: resetToDefault() + restore user limit
 ```
 
 **Preconditions (enforced before start and continuously during):**
@@ -305,18 +338,30 @@ Thin wrapper around `UNUserNotificationCenter`. Notification types:
 
 ## XPC Architecture
 
-```
-┌──────────────────┐    XPC (Mach)    ┌──────────────────┐
-│  Aidente App     │ ←──────────────→ │  AidenteHelper    │
-│  (user)          │                  │  (root, launchd)  │
-│                  │                  │                    │
-│  HelperClient    │   protocol v3   │  HelperService     │
-│  NSXPCConnection │                  │  NSXPCListener     │
-│  .privileged     │                  │  SMCClient         │
-│                  │  heartbeat 10s  │  Watchdog 30s      │
-│  WriteVerifier   │ ─────────────→  │  AuditLog          │
-│  (readSMCKey)    │                  │  ShutdownTracker   │
-└──────────────────┘                  └──────────────────┘
+```mermaid
+sequenceDiagram
+    participant App as Aidente App (user space)
+    participant Helper as AidenteHelper (root, launchd)
+
+    Note over App: HelperClient / NSXPCConnection / WriteVerifier
+    Note over Helper: HelperService / SMCClient / Watchdog / AuditLog
+
+    App->>Helper: NSXPCConnection (.privileged)
+    Helper-->>App: Protocol v3
+
+    loop Every 10s
+        App->>Helper: heartbeat()
+        Helper-->>App: ack
+    end
+
+    App->>Helper: setInhibitCharging(enabled)
+    Helper->>Helper: SMCClient.write(CH0C)
+    Helper-->>App: success / error
+
+    App->>Helper: readSMCKey("CH0C")
+    Helper-->>App: value (verify write)
+
+    Note over Helper: Watchdog resets if no heartbeat for 30s
 ```
 
 **Protocol:** `AidenteHelperProtocol` (version 3)
@@ -339,82 +384,92 @@ Thin wrapper around `UNUserNotificationCenter`. Notification types:
 
 ### Battery monitoring → UI
 
-```
-PowerSourceMonitor (IOKit push notifications)
-      │
-      ├─→ AppViewModel.batteryStatus = status
-      │     ├─→ SwiftUI views update
-      │     ├─→ BatteryHistory.recordSample()  (1x/day)
-      │     ├─→ SmartAlerts.evaluate()
-      │     └─→ checkChargeOverrideExpiry()
-      │
-      └─→ ChargeLimitController.evaluate(status:)
-            ├─→ Heat check (priority)
-            ├─→ Limit check (sailing or hysteresis)
-            ├─→ inhibitCharging() / resumeCharging()
-            │     ├─→ XPC: setInhibitCharging
-            │     └─→ WriteVerifier.scheduleVerification()
-            └─→ publishState() → AppViewModel.controlState
+```mermaid
+flowchart TB
+    PSM["PowerSourceMonitor\n(IOKit push notifications)"]
+    PSM --> AVM["AppViewModel\n.batteryStatus = status"]
+    PSM --> CLC["ChargeLimitController\n.evaluate(status)"]
+
+    AVM --> Views[SwiftUI views update]
+    AVM --> BHist["BatteryHistory\n.recordSample() 1x/day"]
+    AVM --> SmartA["SmartAlerts\n.evaluate()"]
+    AVM --> COE[checkChargeOverrideExpiry]
+
+    CLC --> Heat["Heat check\n(priority)"]
+    CLC --> Limit["Limit check\n(sailing or hysteresis)"]
+    Heat --> Action["inhibitCharging()\nresumeCharging()"]
+    Limit --> Action
+
+    Action --> XPC["XPC: setInhibitCharging"]
+    Action --> WV["WriteVerifier\n.scheduleVerification()"]
+
+    CLC --> Publish[publishState]
+    Publish --> CS["AppViewModel\n.controlState"]
 ```
 
 ### Charge control (Apple Silicon)
 
-```
-User sets 80% limit (sailing mode, spread=5)
-      │
-      └─→ ChargeLimitController evaluates on every power event:
-            │
-            ├─ currentPercent >= 80 → inhibit charging
-            │     ├─→ XPC: setInhibitCharging(enabled: true)
-            │     └─→ 500ms later: readSMCKey("CH0C") → verify 0x01
-            │
-            └─ currentPercent <= 75 → resume charging
-                  ├─→ XPC: setInhibitCharging(enabled: false)
-                  └─→ 500ms later: readSMCKey("CH0C") → verify 0x00
+```mermaid
+flowchart TB
+    User["User sets 80% limit\n(sailing mode, spread=5)"]
+    User --> CLC["ChargeLimitController\nevaluates on every power event"]
+
+    CLC --> High["currentPercent >= 80"]
+    CLC --> Low["currentPercent <= 75"]
+
+    High --> Inhibit["XPC: setInhibitCharging(true)"]
+    Inhibit --> V1["500ms later: readSMCKey(CH0C)\n→ verify 0x01"]
+
+    Low --> Resume["XPC: setInhibitCharging(false)"]
+    Resume --> V2["500ms later: readSMCKey(CH0C)\n→ verify 0x00"]
 ```
 
 ### Calibration flow
 
-```
-User starts calibration
-      │
-      ├─ checkPreconditions() → all met?
-      │     No → return failures, show in CalibrationView
-      │     Yes ↓
-      │
-      ├─ Phase 1: Charge to 100%
-      │     setInhibitCharging(false)
-      │     Monitor: currentPercent >= 100 → transition
-      │
-      ├─ Phase 2: Discharge to 10%
-      │     setInhibitCharging(true)
-      │     IOPMAssertion (prevent sleep)
-      │     Monitor: currentPercent <= 10 → transition
-      │     Continuous safety: abort if AC lost, temp>45, thermal critical
-      │
-      ├─ Phase 3: Recharge to 100%
-      │     Release sleep assertion
-      │     setInhibitCharging(false)
-      │     Monitor: currentPercent >= 100 → complete
-      │
-      └─ Complete: resetToDefault(), restore user's charge limit
+```mermaid
+flowchart TB
+    Start[User starts calibration]
+    Start --> Check{checkPreconditions\nall met?}
+    Check -->|No| Fail[Return failures\nshow in CalibrationView]
+    Check -->|Yes| P1
+
+    subgraph P1["Phase 1: Charge to 100%"]
+        P1a["setInhibitCharging(false)\nMonitor: percent >= 100"]
+    end
+
+    subgraph P2["Phase 2: Discharge to 10%"]
+        P2a["setInhibitCharging(true)\nIOPMAssertion (prevent sleep)\nMonitor: percent <= 10"]
+        P2b["Abort if: AC lost,\ntemp>45, thermal critical"]
+        P2a -.-> P2b
+    end
+
+    subgraph P3["Phase 3: Recharge to 100%"]
+        P3a["Release sleep assertion\nsetInhibitCharging(false)\nMonitor: percent >= 100"]
+    end
+
+    P1 --> P2
+    P2 --> P3
+    P3 --> Done["Complete: resetToDefault()\nrestore user's charge limit"]
 ```
 
 ## Module Dependency Graph
 
-```
-Aidente (menu bar app)
-     └─ AidenteKit
-          ├─ @_exported BatteryKit
-          │       └─ IOKit (system)
-          ├─ @_exported SMCKit
-          │       ├─ CSMCKit
-          │       │    └─ IOKit (system)
-          │       └─ IOKit (system)
-          └─ Foundation (system)
+```mermaid
+flowchart TB
+    App["Aidente\n(menu bar app)"]
+    Helper["AidenteHelper\n(daemon)"]
 
-AidenteHelper (daemon)
-     └─ AidenteKit (same as above)
+    App --> AK[AidenteKit]
+    Helper --> AK
+
+    AK -->|"@_exported"| BK[BatteryKit]
+    AK -->|"@_exported"| SK[SMCKit]
+    AK --> Found["Foundation\n(system)"]
+
+    BK --> IOKit1["IOKit\n(system)"]
+    SK --> CSMC[CSMCKit]
+    SK --> IOKit2["IOKit\n(system)"]
+    CSMC --> IOKit3["IOKit\n(system)"]
 ```
 
 All inter-module dependencies flow downward. No circular dependencies.
