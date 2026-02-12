@@ -48,6 +48,7 @@ flowchart TB
     App --> Kit
     Kit --> HW
     SK --> CLayer
+    SK --> Kernel
     CLayer --> Kernel
     BK --> Kernel
     Helper --> Kit
