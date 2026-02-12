@@ -36,7 +36,7 @@ struct PillSegmentedPicker<SelectionValue: Hashable>: View {
 
 /// Modern dropdown picker using Menu with a styled capsule button.
 struct StyledPicker<SelectionValue: Hashable>: View {
-    let selection: Binding<SelectionValue>
+    @Binding var selection: SelectionValue
     let options: [SelectionValue]
     let label: (SelectionValue) -> String
 
@@ -44,11 +44,11 @@ struct StyledPicker<SelectionValue: Hashable>: View {
         Menu {
             ForEach(options, id: \.self) { option in
                 Button {
-                    selection.wrappedValue = option
+                    selection = option
                 } label: {
                     HStack {
                         Text(label(option))
-                        if selection.wrappedValue == option {
+                        if selection == option {
                             Image(systemName: "checkmark")
                         }
                     }
@@ -56,7 +56,7 @@ struct StyledPicker<SelectionValue: Hashable>: View {
             }
         } label: {
             HStack(spacing: 6) {
-                Text(label(selection.wrappedValue))
+                Text(label(selection))
                     .scaledFont(.subheadline, weight: .medium)
                 Image(systemName: "chevron.up.chevron.down")
                     .scaledFont(size: 9, weight: .medium)
