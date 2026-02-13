@@ -159,7 +159,6 @@ struct AidenteApp: App {
         Window("Aidente", id: "main") {
             MainWindowView(viewModel: appDelegate.viewModel)
                 .frame(minWidth: 700, minHeight: 450)
-                .environment(\.fontScale, appDelegate.viewModel.fontScale)
         }
         .defaultSize(width: 900, height: 600)
     }

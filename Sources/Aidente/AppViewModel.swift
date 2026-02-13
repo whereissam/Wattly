@@ -588,7 +588,12 @@ final class AppViewModel: ObservableObject {
             }
         } catch {
             helperInstalled = false
-            helperInstallError = error.localizedDescription
+            let nsError = error as NSError
+            if nsError.domain == "OSStatus" && nsError.code == -67056 {
+                helperInstallError = "The app is not code-signed. SMAppService requires a signed app bundle.\n\nFix: run ./scripts/build.sh --sign \"Apple Development: you@example.com\" or build via Xcode with a signing team selected."
+            } else {
+                helperInstallError = error.localizedDescription
+            }
         }
     }
 

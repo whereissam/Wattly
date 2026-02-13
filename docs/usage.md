@@ -89,7 +89,9 @@ open Aidente.xcodeproj
 > - You do **not** need Xcode Cloud, App Store Connect, or the Apple Developer Program for local development and widget testing.
 > - Do **not** click "Import Profile..." or "Download Profile..." on the Provisioning Profile row — those are for enterprise/App Store distribution and are not needed here.
 > - If Team shows "None" and is not clickable, go to **Xcode > Settings > Accounts** and verify your Apple ID is listed. If not, add it first (see above).
-> - The helper daemon is **not** included in the Xcode project (use `build.sh` for full helper builds).
+> - The helper daemon is **not** included in the Xcode project — use `build.sh` for full helper builds (see below).
+
+> **Helper daemon and Xcode:** Xcode builds do not include the privileged helper daemon (`AidenteHelper`). The helper is only bundled by `build.sh`. To use the helper (required for charge control), build with `build.sh --sign` instead. See the [Install (release)](#install-release) section.
 
 > **Widgets:** Desktop widgets require the app to be code-signed. Building via Xcode with automatic signing is the easiest way to get widgets working. After launching the app, right-click the desktop > **Edit Widgets** > search "Aidente".
 
@@ -109,9 +111,23 @@ For day-to-day development, Xcode's `Cmd+R` is the fastest workflow. Use `build.
 
 ### Install (release)
 
-1. Run `./scripts/build.sh --release` to create the `.app` bundle in `.build/bundle/`.
-2. Drag `Aidente.app` into `/Applications`.
-3. Launch Aidente.
+The helper daemon requires **code signing**. Without signing, clicking "Install Helper" will fail with error `-67056` ("Codesigning failure loading plist").
+
+```bash
+# 1. Find your signing identity
+security find-identity -v -p codesigning
+
+# 2. Build with signing (replace with your identity from step 1)
+./scripts/build.sh --release --sign "Apple Development: you@example.com"
+
+# Alternative: ad-hoc sign an existing unsigned build
+codesign -s - --force --deep .build/bundle/Aidente.app
+```
+
+Then:
+
+1. Drag `Aidente.app` from `.build/bundle/` into `/Applications`.
+2. Launch Aidente.
 
 After launching, look for a **battery icon in the menu bar** (top-right of your screen, near Wi-Fi and clock icons). Click it to open the popover showing battery status and controls. The main window is also accessible from the Dock icon or by clicking **Open Aidente** in the popover.
 
@@ -120,6 +136,7 @@ After launching, look for a **battery icon in the menu bar** (top-right of your 
 1. **Click the battery icon** in the menu bar to open the popover.
 2. Click **Open Aidente** in the popover footer to open the main window.
 3. Navigate to **Settings** in the sidebar and click **Install Helper** to install the privileged background daemon. macOS will show a "Background Items Added" notification — this is expected.
+   - If you see **"Codesigning failure"** or error `-67056`, the app is not code-signed. Rebuild with `./scripts/build.sh --sign "Apple Development: ..."` (see [Install (release)](#install-release)).
 4. Toggle **Enable charge control** ON in the Charge Control section.
 
 ---
