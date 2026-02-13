@@ -41,6 +41,7 @@ targets:
       base:
         HEADER_SEARCH_PATHS:
           - $(SRCROOT)/Sources/CSMCKit/include
+        COPY_HEADERS_RUN_UNIFDEF: false
     dependencies:
       - target: CSMCKit
 
@@ -65,6 +66,30 @@ targets:
       - target: BatteryKit
       - target: SMCKit
 
+  # ── Widget extension (WidgetKit) ────────────────────────────────
+  AidenteWidget:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Sources/AidenteWidget
+        type: group
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.aidente.app.widget
+        INFOPLIST_FILE: SupportFiles/AidenteWidget-Info.plist
+        GENERATE_INFOPLIST_FILE: false
+        LD_RUNPATH_SEARCH_PATHS:
+          - $(inherited)
+          - "@executable_path/../Frameworks"
+          - "@executable_path/../../../../Frameworks"
+        CODE_SIGN_ENTITLEMENTS: Resources/AidenteWidget.entitlements
+    dependencies:
+      - target: AidenteKit
+      - target: BatteryKit
+      - target: SMCKit
+      - target: CSMCKit
+      - sdk: IOKit.framework
+
   # ── Main menu bar app (SwiftUI) ─────────────────────────────────
   Aidente:
     type: application
@@ -84,9 +109,13 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.aidente.app
         INFOPLIST_FILE: SupportFiles/Info.plist
         GENERATE_INFOPLIST_FILE: false
+        CODE_SIGN_ENTITLEMENTS: Resources/Aidente.entitlements
     dependencies:
       - target: AidenteKit
       - target: BatteryKit
       - target: SMCKit
       - target: CSMCKit
+      - target: AidenteWidget
+        embed: true
+        codeSign: true
       - sdk: IOKit.framework

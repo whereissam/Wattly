@@ -62,11 +62,15 @@ open Aidente.xcodeproj
 
 1. **Select the `Aidente` scheme** from the scheme picker in the toolbar.
 2. **Set the run destination** to **My Mac**.
-3. **Build & Run** (`Cmd+R`) — Xcode produces a real `.app` bundle in DerivedData with a proper Info.plist, so the menu bar icon and main window appear correctly.
+3. Go to **Signing & Capabilities** for both the **Aidente** and **AidenteWidget** targets and select your **Team** (Apple ID). A free Apple ID is sufficient for local development.
+4. **Build & Run** (`Cmd+R`) — Xcode produces a real `.app` bundle in DerivedData with the widget extension embedded at `PlugIns/AidenteWidget.appex`.
 
 > **Signing:** Xcode may show signing errors for release builds. For development:
-> - Select the **Aidente** target, go to **Signing & Capabilities**, and choose your development team.
+> - Select both the **Aidente** and **AidenteWidget** targets, go to **Signing & Capabilities**, and choose your development team.
+> - A free Apple ID provides a development signing certificate — no paid $99/year membership needed.
 > - The helper daemon is **not** included in the Xcode project (use `build.sh` for full helper builds).
+
+> **Widgets:** Desktop widgets require the app to be code-signed. Building via Xcode with automatic signing is the easiest way to get widgets working. After launching the app, right-click the desktop > **Edit Widgets** > search "Aidente".
 
 #### Xcode vs. build script
 
@@ -74,6 +78,7 @@ open Aidente.xcodeproj
 |---|---|---|
 | Produces `.app` bundle | Yes (in `.build/bundle/`) | Yes (in DerivedData) |
 | Menu bar icon | Works | Works |
+| Widget extension | Embedded in `.appex` | Embedded in `.appex` |
 | Helper install | Requires signed `.app` | Not included |
 | DMG installer | Yes | No |
 | Code signing | `--sign` flag | Automatic via Xcode |
