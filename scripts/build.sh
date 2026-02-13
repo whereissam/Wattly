@@ -156,7 +156,7 @@ cat > "$WIDGET_APPEX/Contents/Info.plist" << 'WPLIST'
     <key>CFBundleShortVersionString</key>
     <string>1.0.0</string>
     <key>CFBundlePackageType</key>
-    <string>XPC!</string>
+    <string>APPEX</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>NSExtension</key>
