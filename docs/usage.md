@@ -54,6 +54,16 @@ xcodegen generate
 
 Re-run `xcodegen generate` whenever `project.yml` changes (e.g., new source files added, targets modified).
 
+#### Add your Apple ID to Xcode
+
+You need a **free Apple ID** for code signing. You do **not** need the paid Apple Developer Program ($99/year) or Xcode Cloud — those are only for App Store distribution and cloud CI/CD.
+
+1. Open **Xcode > Settings > Accounts** (Cmd+,)
+2. Click **+** at the bottom left and choose **Apple ID**
+3. Sign in with your regular Apple ID (the same one you use for iCloud, App Store, etc.)
+
+This creates a local development signing certificate automatically.
+
 #### Open and run
 
 ```bash
@@ -62,12 +72,23 @@ open Aidente.xcodeproj
 
 1. **Select the `Aidente` scheme** from the scheme picker in the toolbar.
 2. **Set the run destination** to **My Mac**.
-3. Go to **Signing & Capabilities** for both the **Aidente** and **AidenteWidget** targets and select your **Team** (Apple ID). A free Apple ID is sufficient for local development.
-4. **Build & Run** (`Cmd+R`) — Xcode produces a real `.app` bundle in DerivedData with the widget extension embedded at `PlugIns/AidenteWidget.appex`.
+3. **Set code signing for the Aidente target:**
+   1. In the left sidebar under **TARGETS**, click **Aidente**.
+   2. Click the **Signing & Capabilities** tab at the top.
+   3. You should see a **macOS** section with fields for Provisioning Profile, Team, and Signing Certificate.
+   4. Click the word **"None"** next to **Team** (not "Provisioning Profile" — that is a different row above). A dropdown appears listing your available teams.
+   5. Select your personal team (shown as "Your Name (Personal Team)").
+   6. If clicking "None" next to Team does nothing, check for an **"Automatically manage signing"** checkbox — enable it first, then the Team dropdown becomes active.
+4. **Set code signing for the AidenteWidget target:**
+   1. In the left sidebar under **TARGETS**, click **AidenteWidget**.
+   2. Repeat the same steps — click **Signing & Capabilities**, then set **Team** to the same personal team.
+5. **Build & Run** (`Cmd+R`) — Xcode produces a real `.app` bundle in DerivedData with the widget extension embedded at `PlugIns/AidenteWidget.appex`.
 
-> **Signing:** Xcode may show signing errors for release builds. For development:
-> - Select both the **Aidente** and **AidenteWidget** targets, go to **Signing & Capabilities**, and choose your development team.
-> - A free Apple ID provides a development signing certificate — no paid $99/year membership needed.
+> **Signing notes:**
+> - A free Apple ID provides a development signing certificate — no paid membership needed.
+> - You do **not** need Xcode Cloud, App Store Connect, or the Apple Developer Program for local development and widget testing.
+> - Do **not** click "Import Profile..." or "Download Profile..." on the Provisioning Profile row — those are for enterprise/App Store distribution and are not needed here.
+> - If Team shows "None" and is not clickable, go to **Xcode > Settings > Accounts** and verify your Apple ID is listed. If not, add it first (see above).
 > - The helper daemon is **not** included in the Xcode project (use `build.sh` for full helper builds).
 
 > **Widgets:** Desktop widgets require the app to be code-signed. Building via Xcode with automatic signing is the easiest way to get widgets working. After launching the app, right-click the desktop > **Edit Widgets** > search "Aidente".
