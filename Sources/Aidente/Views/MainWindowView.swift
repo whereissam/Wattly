@@ -60,6 +60,7 @@ struct MainWindowView: View {
         } detail: {
             detail
         }
+        .font(.system(size: 13 * viewModel.fontScale))
         .environment(\.fontScale, viewModel.fontScale)
         .frame(minWidth: 700, minHeight: 450)
     }

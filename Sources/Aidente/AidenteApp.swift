@@ -145,6 +145,7 @@ private struct StatusBarPopoverView: View {
     var body: some View {
         CompactPopover(viewModel: viewModel)
             .frame(width: 360)
+            .font(.system(size: 13 * viewModel.fontScale))
             .environment(\.fontScale, viewModel.fontScale)
     }
 }
