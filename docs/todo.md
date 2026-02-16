@@ -817,3 +817,76 @@
   * App detects mismatch and prompts: "Please update the helper to use this feature"
   * Backward-compatible: new app works with old helper (new features just disabled)
   * Forward-compatible: old app works with new helper (extra methods ignored)
+
+---
+
+## Step 21: Install Wizard & Permission Onboarding
+
+> Guide first-time users through a step-by-step setup flow that explains each permission, why it's needed, and how to enable it — so the app is fully functional before the user ever sees the popover.
+
+* [x] **Build `SetupWizardView` (multi-step sheet)**
+  * Full-window modal presented on first launch (gate via `@AppStorage("hasCompletedOnboarding")`)
+  * Step indicator at top (dots or progress bar) showing current position
+  * Each step has: illustration/SF Symbol, title, explanation text, action button, skip option
+  * Navigation: Back / Next / Skip buttons, final "Done" dismisses wizard
+  * Re-accessible from preferences: "Run Setup Wizard Again" button in General tab
+
+* [x] **Step 1 — Welcome**
+  * App icon + "Welcome to Aidente" title
+  * Brief value proposition: "Extend your Mac's battery lifespan with smart charge control"
+  * "Get Started" button to proceed
+  * Hardware compatibility check shown inline:
+    * Chip family detected (e.g., "Apple M4 — fully supported")
+    * If unsupported: explain read-only mode and what features are available
+
+* [x] **Step 2 — Install Privileged Helper**
+  * Explain why root access is needed: "Aidente needs a small background helper to control charging via the SMC hardware interface"
+  * What it does / doesn't do (bullet points):
+    * "Runs as a lightweight background service"
+    * "Only communicates with the Aidente app"
+    * "Can be fully uninstalled from preferences"
+    * "No data leaves your Mac"
+  * "Install Helper" button → calls `SMAppService.daemon(...).register()`
+  * Explain the macOS system prompt: "macOS will show a 'Background Items Added' notification — this is expected"
+  * Show success/failure state inline after attempt
+  * Skip option: "Skip — you can install later from Preferences → Advanced"
+
+* [x] **Step 3 — Notification Permission**
+  * Explain what notifications are used for:
+    * "Charge limit reached"
+    * "Heat protection activated"
+    * "Calibration progress updates"
+  * "Enable Notifications" button → `UNUserNotificationCenter.requestAuthorization(options: [.alert, .sound])`
+  * Handle all outcomes:
+    * Granted: checkmark + "Notifications enabled"
+    * Denied: explain how to enable later in System Settings → Notifications → Aidente
+    * Already granted: auto-advance or show checkmark
+  * Skip option: "Skip — notifications are optional"
+
+* [x] **Step 4 — Recommended Settings**
+  * Present "Recommended Battery Care" mode as the default choice
+  * Explain what it enables (charge limit 80%, sailing mode, heat protection)
+  * Two options:
+    * "Use Recommended Settings" (default, highlighted) — enables Recommended Mode
+    * "I'll configure manually" — leaves all settings at defaults, user tunes in preferences
+  * Brief preview of what the popover will look like with these settings
+
+* [x] **Step 5 — All Set**
+  * Summary checklist of what was configured:
+    * Helper: Installed / Skipped
+    * Notifications: Enabled / Skipped
+    * Settings: Recommended / Manual
+  * "Open Aidente" button dismisses wizard and shows the menu bar popover
+  * Tip: "Click the battery icon in your menu bar to access Aidente anytime"
+
+* [x] **Track setup state**
+  * `@AppStorage("hasCompletedOnboarding")` — gates the wizard (default: false)
+  * `@AppStorage("onboardingVersion")` — version number so future updates can re-show wizard for new steps
+  * If user quits mid-wizard, resume at the last incomplete step on next launch
+  * Persist step progress so partially completed setups aren't lost
+
+* [x] **Handle edge cases**
+  * App update with new onboarding steps: check `onboardingVersion < currentOnboardingVersion` → show only new steps
+  * Helper already installed (e.g., reinstall scenario): auto-check step 2 and skip or show as complete
+  * Running on unsupported hardware: skip helper install step, explain read-only mode clearly
+  * MDM-managed environment: respect managed preferences, show lock icons on restricted steps

@@ -27,6 +27,8 @@ enum Lucide {
     nonisolated(unsafe) static let appWindowMac = load("app-window-mac")
     nonisolated(unsafe) static let power = load("power")
     nonisolated(unsafe) static let refreshCw = load("refresh-cw")
+    nonisolated(unsafe) static let sparkles = load("sparkles")
+    nonisolated(unsafe) static let lock = load("lock")
 
     private static func load(_ name: String) -> NSImage {
         guard let image = Bundle.module.image(forResource: name) else {

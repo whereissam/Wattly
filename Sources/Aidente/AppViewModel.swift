@@ -51,6 +51,9 @@ final class AppViewModel: ObservableObject {
     // Helper version mismatch
     @Published var helperVersionMismatch: Bool = false
 
+    // Setup wizard
+    @Published var showSetupWizard: Bool = false
+
     // MARK: - User Settings
 
     @AppStorage("chargeLimitPercent") var chargeLimitPercent: Int = 80
@@ -96,6 +99,11 @@ final class AppViewModel: ObservableObject {
 
     // Smart alerts
     @AppStorage("smartAlertsEnabled") var smartAlertsEnabled: Bool = true
+
+    // Onboarding
+    @AppStorage("hasCompletedOnboarding") var hasCompletedOnboarding: Bool = false
+    @AppStorage("onboardingVersion") var onboardingVersion: Int = 0
+    @AppStorage("onboardingStep") var onboardingStep: Int = 0
 
     // UI text size (0=small, 1=default, 2=large, 3=extra large)
     @Published var uiTextSize: Int = UserDefaults.standard.object(forKey: "uiTextSize") as? Int ?? 1 {
@@ -205,7 +213,11 @@ final class AppViewModel: ObservableObject {
         refreshBattery()
         logger.info("AppViewModel.init — batteryStatus=\(self.batteryStatus != nil ? "loaded" : "nil", privacy: .public)")
         startMonitoring()
-        NotificationManager.shared.requestAuthorization()
+        if hasCompletedOnboarding {
+            NotificationManager.shared.requestAuthorization()
+        } else {
+            showSetupWizard = true
+        }
         resumeCalibrationIfNeeded()
         loadPersistedOverride()
         loadSchedules()

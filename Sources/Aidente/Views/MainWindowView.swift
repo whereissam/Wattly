@@ -63,6 +63,10 @@ struct MainWindowView: View {
         .font(.system(size: 13 * viewModel.fontScale))
         .environment(\.fontScale, viewModel.fontScale)
         .frame(minWidth: 700, minHeight: 450)
+        .sheet(isPresented: $viewModel.showSetupWizard) {
+            SetupWizardView(viewModel: viewModel)
+                .interactiveDismissDisabled(true)
+        }
     }
 
     // MARK: - Sidebar

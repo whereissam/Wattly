@@ -329,6 +329,13 @@ struct GeneralSettingsView: View {
                             .foregroundStyle(hw.support == .full ? .green : .orange)
                     }
                 }
+
+                Divider()
+
+                Button("Run Setup Wizard Again") {
+                    viewModel.showSetupWizard = true
+                }
+                .buttonStyle(.capsule)
             }
         }
     }

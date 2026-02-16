@@ -29,6 +29,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         print("[Aidente] button.window=\(statusItem.button?.window?.frame ?? .zero)")
         print("[Aidente] button.isHidden=\(statusItem.button?.isHidden ?? true)")
 
+        // Show main window on first launch so the wizard sheet can appear
+        if !viewModel.hasCompletedOnboarding {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                self?.showMainWindow()
+            }
+        }
+
         // Delayed check — is it still there after 2 seconds?
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
             guard let self, let button = self.statusItem?.button else { return }
