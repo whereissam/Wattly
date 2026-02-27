@@ -15,6 +15,8 @@ struct BatteryEntry: TimelineEntry {
 
 struct BatteryTimelineProvider: TimelineProvider {
 
+    private static let cachedHardwareInfo = HardwareDetector().detect()
+
     func placeholder(in context: Context) -> BatteryEntry {
         BatteryEntry(
             date: .now,
@@ -46,7 +48,7 @@ struct BatteryTimelineProvider: TimelineProvider {
             samples: samples,
             healthDelta30: history.healthDelta(days: 30),
             cyclesDelta30: history.cyclesDelta(days: 30),
-            hardwareInfo: HardwareDetector().detect(),
+            hardwareInfo: Self.cachedHardwareInfo,
             sharedState: WidgetSharedState.load()
         )
     }

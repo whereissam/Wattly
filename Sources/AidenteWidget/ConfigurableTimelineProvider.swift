@@ -4,6 +4,8 @@ import AidenteKit
 
 struct ConfigurableTimelineProvider: AppIntentTimelineProvider {
 
+    private static let cachedHardwareInfo = HardwareDetector().detect()
+
     func placeholder(in context: Context) -> BatteryEntry {
         BatteryEntry(
             date: .now,
@@ -32,7 +34,7 @@ struct ConfigurableTimelineProvider: AppIntentTimelineProvider {
         let status = try? reader.readStatus()
         let history = BatteryHistory.shared
         let samples = Array(history.allSamples.suffix(30))
-        let hw = HardwareDetector().detect()
+        let hw = Self.cachedHardwareInfo
         let shared = WidgetSharedState.load()
         return BatteryEntry(
             date: .now,

@@ -42,9 +42,8 @@ public struct WidgetSharedState: Codable, Sendable {
 
     private static let fileName = "widget-state.json"
 
-    private static var fileURL: URL {
+    private static let fileURL: URL =
         SharedContainer.sharedDirectory.appendingPathComponent(fileName)
-    }
 
     public func save() {
         let encoder = JSONEncoder()

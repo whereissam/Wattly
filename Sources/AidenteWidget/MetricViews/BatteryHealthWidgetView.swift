@@ -38,7 +38,7 @@ struct BatteryHealthWidgetView: View {
             if let delta = entry.healthDelta30 {
                 Text(String(format: "%+.2f%%/30d", delta))
                     .font(.caption2)
-                    .foregroundStyle(delta < 0 ? .red : .green)
+                    .foregroundStyle(delta < 0 ? .red : delta > 0 ? .green : .secondary)
             }
         }
     }
@@ -67,7 +67,7 @@ struct BatteryHealthWidgetView: View {
                 if let delta = entry.healthDelta30 {
                     Text(String(format: "%+.2f%% / 30d", delta))
                         .font(.caption2)
-                        .foregroundStyle(delta < 0 ? .red : .green)
+                        .foregroundStyle(delta < 0 ? .red : delta > 0 ? .green : .secondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

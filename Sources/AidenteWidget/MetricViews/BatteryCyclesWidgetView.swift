@@ -31,7 +31,7 @@ struct BatteryCyclesWidgetView: View {
                 .foregroundStyle(.secondary)
 
             if let delta = entry.cyclesDelta30 {
-                Text("+\(delta)/30d")
+                Text(String(format: "%+d/30d", delta))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -54,7 +54,7 @@ struct BatteryCyclesWidgetView: View {
                     .foregroundStyle(.secondary)
 
                 if let delta = entry.cyclesDelta30 {
-                    Text("+\(delta) in 30 days")
+                    Text(String(format: "%+d in 30 days", delta))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }

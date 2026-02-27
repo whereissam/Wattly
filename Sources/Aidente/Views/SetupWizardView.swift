@@ -31,7 +31,7 @@ enum SetupWizardStep: Int, CaseIterable {
 }
 
 /// Current onboarding version. Bump to re-trigger the wizard for existing users.
-private let currentOnboardingVersion = 1
+let currentOnboardingVersion = 1
 
 // MARK: - Setup Wizard View
 
@@ -289,7 +289,7 @@ struct SetupWizardView: View {
             .frame(maxWidth: 340, alignment: .leading)
             .padding(.top, 4)
 
-            if let status = notificationStatus {
+            if let status = notificationStatus, status != .notDetermined {
                 HStack(spacing: 6) {
                     if status == .authorized {
                         Image(systemName: "checkmark.circle.fill")

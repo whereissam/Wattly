@@ -42,17 +42,12 @@ struct StyledPicker<SelectionValue: Hashable>: View {
 
     var body: some View {
         Menu {
-            ForEach(options, id: \.self) { option in
-                Button {
-                    selection = option
-                } label: {
-                    HStack {
-                        Text(label(option))
-                        if selection == option {
-                            Image(systemName: "checkmark")
-                        }
-                    }
+            Picker(selection: $selection) {
+                ForEach(options, id: \.self) { option in
+                    Text(label(option)).tag(option)
                 }
+            } label: {
+                EmptyView()
             }
         } label: {
             HStack(spacing: 6) {
@@ -67,5 +62,12 @@ struct StyledPicker<SelectionValue: Hashable>: View {
             .background(.quaternary, in: Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityRepresentation {
+            Picker(label(selection), selection: $selection) {
+                ForEach(options, id: \.self) { option in
+                    Text(label(option)).tag(option)
+                }
+            }
+        }
     }
 }

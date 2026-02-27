@@ -213,10 +213,10 @@ final class AppViewModel: ObservableObject {
         refreshBattery()
         logger.info("AppViewModel.init — batteryStatus=\(self.batteryStatus != nil ? "loaded" : "nil", privacy: .public)")
         startMonitoring()
-        if hasCompletedOnboarding {
-            NotificationManager.shared.requestAuthorization()
-        } else {
+        if !hasCompletedOnboarding || onboardingVersion < currentOnboardingVersion {
             showSetupWizard = true
+        } else {
+            NotificationManager.shared.requestAuthorization()
         }
         resumeCalibrationIfNeeded()
         loadPersistedOverride()
@@ -324,12 +324,16 @@ final class AppViewModel: ObservableObject {
         controller?.stop()
         controller = nil
         controlState = nil
+        writeWidgetState()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     func updateChargeLimit(_ percent: Int) {
         let clamped = managedPolicy.clampPercent(percent)
         chargeLimitPercent = clamped
         controller?.limitPercent = clamped
+        writeWidgetState()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     func updateHardFloor(_ floor: Int) {
@@ -399,6 +403,9 @@ final class AppViewModel: ObservableObject {
         updateHeatThreshold(RecommendedModeDefaults.heatThresholdCelsius)
         updateHardFloor(RecommendedModeDefaults.hardFloor)
         notificationsEnabled = true
+        if !experimentalEnabled {
+            experimentalEnabled = true
+        }
         if !chargeControlEnabled {
             startChargeControl()
         }

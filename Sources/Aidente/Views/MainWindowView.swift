@@ -65,7 +65,6 @@ struct MainWindowView: View {
         .frame(minWidth: 700, minHeight: 450)
         .sheet(isPresented: $viewModel.showSetupWizard) {
             SetupWizardView(viewModel: viewModel)
-                .interactiveDismissDisabled(true)
         }
     }
 

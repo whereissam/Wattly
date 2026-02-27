@@ -20,11 +20,11 @@ struct PillToggleStyle: ToggleStyle {
                     .padding(2)
             }
             .animation(.easeInOut(duration: 0.15), value: configuration.isOn)
-            .onTapGesture {
-                configuration.isOn.toggle()
-            }
         }
         .contentShape(Rectangle())
+        .onTapGesture {
+            configuration.isOn.toggle()
+        }
     }
 }
 
