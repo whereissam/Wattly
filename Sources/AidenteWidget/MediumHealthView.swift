@@ -26,11 +26,11 @@ struct MediumHealthView: View {
                 if let delta = entry.healthDelta30 {
                     Text(String(format: "%+.2f%% / 30d", delta))
                         .font(.caption2)
-                        .foregroundStyle(delta < 0 ? .red : .green)
+                        .foregroundStyle(delta < 0 ? .red : delta > 0 ? .green : .secondary)
                 }
 
                 if let cycles = entry.cyclesDelta30 {
-                    Text("+\(cycles) cycles / 30d")
+                    Text(String(format: "%+d cycles / 30d", cycles))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }

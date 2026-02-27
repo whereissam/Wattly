@@ -204,6 +204,7 @@ final class AppViewModel: ObservableObject {
     private var calibrationController: CalibrationController?
     private var topUpRevertTask: Task<Void, Never>?
     private var scheduleController: ScheduleController?
+    private var lastWidgetReload: Date = .distantPast
 
     init() {
         Self.shared = self
@@ -259,7 +260,11 @@ final class AppViewModel: ObservableObject {
                 self.handleTopUpACEvent(event)
                 BatteryHistory.shared.recordSample(from: status)
                 self.writeWidgetState()
-                WidgetCenter.shared.reloadAllTimelines()
+                // Throttle widget reloads to at most once per 60 seconds
+                if Date().timeIntervalSince(self.lastWidgetReload) >= 60 {
+                    self.lastWidgetReload = Date()
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
                 if self.smartAlertsEnabled {
                     SmartAlerts.shared.evaluate(status: status)
                 }
