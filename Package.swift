@@ -26,13 +26,16 @@ let package = Package(
             path: "Sources/CIOKit"
         ),
 
-        // C wrapper for AppleSMC IOKit calls (pure C)
+        // C header + Rust static library for AppleSMC IOKit calls.
+        // Build the Rust library first: cd rust/smc && cargo build --release
         .target(
             name: "CSMCKit",
             path: "Sources/CSMCKit",
             publicHeadersPath: "include",
             linkerSettings: [
                 .linkedFramework("IOKit"),
+                .unsafeFlags(["-L", "rust/smc/target/release"]),
+                .linkedLibrary("smc_rust"),
             ]
         ),
 
