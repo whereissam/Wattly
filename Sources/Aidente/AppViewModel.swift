@@ -54,6 +54,13 @@ final class AppViewModel: ObservableObject {
     // Setup wizard
     @Published var showSetupWizard: Bool = false
 
+    // Timeline
+    @Published var recentTimelineEvents: [TimelineEvent] = []
+
+    // MARK: - Reason Engine
+
+    private let reasonEngine = ReasonEngine()
+
     // MARK: - User Settings
 
     @AppStorage("chargeLimitPercent") var chargeLimitPercent: Int = 80
@@ -223,6 +230,9 @@ final class AppViewModel: ObservableObject {
         loadPersistedOverride()
         loadSchedules()
 
+        // Load timeline
+        recentTimelineEvents = TimelineStore.shared.recentEvents(count: 10)
+
         // Auto-start charge control if experimental was previously enabled
         if experimentalEnabled {
             startChargeControl()
@@ -301,7 +311,28 @@ final class AppViewModel: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 logger.debug("controlState updated — isActive=\(state.isActive), isDischarging=\(state.isDischarging)")
-                self.controlState = state
+
+                // Populate reasons via ReasonEngine
+                var enrichedState = state
+                enrichedState.reasons = self.reasonEngine.reasons(
+                    controlState: state,
+                    batteryPercent: self.batteryStatus?.currentPercent,
+                    temperature: self.batteryStatus?.temperature,
+                    isCharging: self.batteryStatus?.isCharging,
+                    hasOverride: self.chargeOverride != nil,
+                    overrideDescription: self.chargeOverride?.mode == .untilUnplug ? "reverts on unplug" : nil,
+                    activeScheduleName: self.activeSchedule?.name,
+                    isCalibrating: self.isCalibrating,
+                    calibrationDescription: self.calibrationState?.phaseDescription,
+                    helperInstalled: self.helperInstalled,
+                    chargeControlEnabled: self.chargeControlEnabled
+                )
+
+                // Record timeline events on state transitions
+                self.recordTimelineTransitions(previous: self.controlState, current: enrichedState)
+
+                self.controlState = enrichedState
+                self.recentTimelineEvents = TimelineStore.shared.recentEvents(count: 10)
                 self.writeWidgetState()
                 WidgetCenter.shared.reloadAllTimelines()
             }
@@ -316,12 +347,20 @@ final class AppViewModel: ObservableObject {
                 }
             }
         }
-        ctrl.onDegradedTooLong = {
+        ctrl.onDegradedTooLong = { [weak self] in
             NotificationManager.shared.postControlDegraded()
+            Task { @MainActor in
+                guard let self else { return }
+                self.recentTimelineEvents = TimelineStore.shared.recentEvents(count: 10)
+            }
         }
         ctrl.start()
         controller = ctrl
         chargeControlEnabled = true
+        TimelineStore.shared.record(kind: .controlStarted,
+            title: "Charge control started",
+            subtitle: "Limit set to \(chargeLimitPercent)%")
+        recentTimelineEvents = TimelineStore.shared.recentEvents(count: 10)
     }
 
     func stopChargeControl() {
@@ -329,8 +368,68 @@ final class AppViewModel: ObservableObject {
         controller?.stop()
         controller = nil
         controlState = nil
+        TimelineStore.shared.record(kind: .controlStopped, title: "Charge control stopped")
+        recentTimelineEvents = TimelineStore.shared.recentEvents(count: 10)
         writeWidgetState()
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    // MARK: - Timeline Recording
+
+    private func recordTimelineTransitions(previous: ChargeControlState?, current: ChargeControlState) {
+        let wasInhibiting = previous?.isInhibiting ?? false
+        let wasDischarging = previous?.isDischarging ?? false
+        let wasHeatActive = previous?.isHeatProtectionActive ?? false
+        let wasDegraded = previous?.confidence == .degraded
+
+        // Charging paused
+        if current.isInhibiting && !wasInhibiting && !current.isDischarging {
+            let reason = current.reasons.first?.localizedDescription
+            if current.isHeatProtectionActive && !wasHeatActive {
+                TimelineStore.shared.record(kind: .heatProtectionTriggered,
+                    title: "Heat protection triggered",
+                    subtitle: reason)
+            } else {
+                TimelineStore.shared.record(kind: .chargingPaused,
+                    title: "Charging paused at \(current.limitPercent)%",
+                    subtitle: reason)
+            }
+        }
+
+        // Charging resumed
+        if !current.isInhibiting && wasInhibiting {
+            TimelineStore.shared.record(kind: .chargingResumed,
+                title: "Charging resumed",
+                subtitle: current.reasons.first?.localizedDescription)
+        }
+
+        // Discharge started/stopped
+        if current.isDischarging && !wasDischarging {
+            TimelineStore.shared.record(kind: .dischargingStarted,
+                title: "Discharging to \(current.limitPercent)%")
+        }
+        if !current.isDischarging && wasDischarging {
+            TimelineStore.shared.record(kind: .dischargingStopped,
+                title: "Discharge stopped")
+        }
+
+        // Heat protection cleared
+        if !current.isHeatProtectionActive && wasHeatActive {
+            TimelineStore.shared.record(kind: .heatProtectionCleared,
+                title: "Heat protection cleared")
+        }
+
+        // macOS override detected/cleared
+        if current.confidence == .degraded && !wasDegraded {
+            TimelineStore.shared.record(kind: .macOSOverrideDetected,
+                title: "macOS override detected",
+                subtitle: "Charge control confidence degraded")
+        }
+        if current.confidence == .full && wasDegraded {
+            TimelineStore.shared.record(kind: .macOSOverrideCleared,
+                title: "macOS override cleared",
+                subtitle: "Full control restored")
+        }
     }
 
     func updateChargeLimit(_ percent: Int) {
@@ -439,6 +538,10 @@ final class AppViewModel: ObservableObject {
         override.save()
         chargeOverride = override
         updateChargeLimit(100)
+        TimelineStore.shared.record(kind: .topUpStarted,
+            title: "Top-up started",
+            subtitle: "Charging to 100% \u{2014} reverts on unplug")
+        recentTimelineEvents = TimelineStore.shared.recentEvents(count: 10)
     }
 
     func cancelChargeOverride() {
@@ -448,6 +551,10 @@ final class AppViewModel: ObservableObject {
         updateChargeLimit(override.previousLimit)
         ChargeOverride.clear()
         chargeOverride = nil
+        TimelineStore.shared.record(kind: .topUpReverted,
+            title: "Top-up cancelled",
+            subtitle: "Limit restored to \(override.previousLimit)%")
+        recentTimelineEvents = TimelineStore.shared.recentEvents(count: 10)
     }
 
     private func checkChargeOverrideExpiry() {
@@ -479,6 +586,10 @@ final class AppViewModel: ObservableObject {
                 self.updateChargeLimit(current.previousLimit)
                 ChargeOverride.clear()
                 self.chargeOverride = nil
+                TimelineStore.shared.record(kind: .topUpReverted,
+                    title: "Top-up auto-reverted",
+                    subtitle: "AC disconnected \u{2014} limit restored to \(current.previousLimit)%")
+                self.recentTimelineEvents = TimelineStore.shared.recentEvents(count: 10)
             }
         case .acConnected:
             // AC reconnected within the delay — cancel the revert

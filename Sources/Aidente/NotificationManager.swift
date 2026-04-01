@@ -28,11 +28,11 @@ final class NotificationManager: @unchecked Sendable {
 
     // MARK: - Charge Limit
 
-    func postChargeLimitReached(percent: Int) {
+    func postChargeLimitReached(percent: Int, reason: String? = nil) {
         guard isEnabled else { return }
         let content = UNMutableNotificationContent()
         content.title = "Charge Limit Reached"
-        content.body = "Battery at \(percent)% — charging paused."
+        content.body = reason ?? "Battery at \(percent)% \u{2014} charging paused."
         content.sound = .default
         post(id: "charge-limit-reached", content: content)
     }
@@ -43,7 +43,7 @@ final class NotificationManager: @unchecked Sendable {
         guard isEnabled else { return }
         let content = UNMutableNotificationContent()
         content.title = "Heat Protection Active"
-        content.body = String(format: "Charging paused — battery temperature %.1f°C.", temperature)
+        content.body = String(format: "Charging paused \u{2014} battery temperature %.1f\u{00B0}C exceeds threshold.", temperature)
         content.sound = .default
         post(id: "heat-protection-triggered", content: content)
     }
@@ -52,7 +52,7 @@ final class NotificationManager: @unchecked Sendable {
         guard isEnabled else { return }
         let content = UNMutableNotificationContent()
         content.title = "Heat Protection Cleared"
-        content.body = "Temperature returned to normal — charging resumed."
+        content.body = "Temperature returned to normal \u{2014} charging resumed."
         content.sound = .default
         post(id: "heat-protection-cleared", content: content)
     }
@@ -95,8 +95,8 @@ final class NotificationManager: @unchecked Sendable {
     func postControlDegraded() {
         guard isEnabled else { return }
         let content = UNMutableNotificationContent()
-        content.title = "Charge Control Degraded"
-        content.body = "macOS may be overriding charge control. Check System Settings > Battery."
+        content.title = "Charge Control Override Detected"
+        content.body = "macOS may be overriding charge control. Possible causes: Optimized Charging, thermal pressure, or another battery app. Check System Settings \u{2192} Battery."
         content.sound = .default
         post(id: "control-degraded", content: content)
     }
@@ -105,7 +105,7 @@ final class NotificationManager: @unchecked Sendable {
         guard isEnabled else { return }
         let content = UNMutableNotificationContent()
         content.title = "Charge Control Restored"
-        content.body = "Write verification passed — full control resumed."
+        content.body = "Write verification passed \u{2014} full control resumed."
         content.sound = .default
         post(id: "control-recovered", content: content)
     }

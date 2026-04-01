@@ -890,3 +890,297 @@
   * Helper already installed (e.g., reinstall scenario): auto-check step 2 and skip or show as complete
   * Running on unsupported hardware: skip helper install step, explain read-only mode clearly
   * MDM-managed environment: respect managed preferences, show lock icons on restricted steps
+
+---
+
+# Product Layer — Engine → Product Transition
+
+> The engine is 9/10. The product is 5/10. These steps don't add features — they turn existing capabilities into something users trust, understand, and love. Priority order matters.
+
+---
+
+## Step 22: Reason Engine — "Why Is This Happening" (P0)
+
+> The #1 support killer. Users don't distrust bugs — they distrust silence. Every charging state change must have a human-readable explanation.
+
+* [x] **Build `ReasonEngine` model**
+  * Every `ChargeControlState` transition produces a `[ChargeReason]` array
+  * Reason types:
+    ```swift
+    enum ChargeReason {
+        case userLimitReached(limit: Int)
+        case sailingRangeReached(upper: Int, lower: Int)
+        case heatProtectionTriggered(temp: Double, threshold: Double)
+        case macOSOverrideDetected
+        case scheduleActive(name: String)
+        case topUpActive(expiresAt: Date?)
+        case calibrationPhase(phase: CalibrationPhase)
+        case overrideExpired
+        case manualPause
+    }
+    ```
+  * Each reason has a `localizedDescription` and optional `suggestion` string
+  * Persisted in memory (last 50 reasons) for timeline display
+
+* [x] **Display in popover — always visible**
+  * Below the battery percentage, show current state + reason:
+    ```
+    Charging paused at 80%
+    • User limit reached
+    • Battery temperature: 33°C (normal)
+    • macOS override: not detected
+    ```
+  * When macOS overrides:
+    ```
+    ⚠️ Charging resumed unexpectedly
+    • macOS optimized charging override detected
+    [Open Battery Settings]
+    ```
+  * Compact mode: single-line reason, expandable to full detail
+
+* [x] **Reason-annotated notifications**
+  * All existing notifications gain a reason suffix:
+    * "Charging paused — limit reached (80%)" instead of just "Charging paused"
+    * "Charging resumed — macOS override detected" instead of "Charging resumed"
+  * Reduces support load by 50%+
+
+---
+
+## Step 23: Trust Indicator UI (P0)
+
+> Replace `ControlConfidence` engineering model with a user-facing trust badge. One glance = "is this working?"
+
+* [x] **Status badge in popover header**
+  * Three states, always visible next to battery %:
+    * 🟢 **Fully Controlled** — "Aidente is managing your charging"
+    * 🟡 **Partially Controlled** — "macOS may be overriding charge control"
+    * ⚪ **Read-only** — "Monitoring only — helper not installed"
+  * Badge is tappable → expands to show `ReasonEngine` detail
+  * Maps directly from existing `ControlConfidence` enum
+
+* [x] **Menu bar icon tint reflects trust state**
+  * Full: default icon color
+  * Degraded: yellow tint or warning dot overlay
+  * Read-only: gray/dim icon
+  * Users can see trust state without opening popover
+
+* [x] **macOS override detection → proactive guidance**
+  * When confidence downgrades to `.degraded`, show actionable alert:
+    ```
+    ⚠️ macOS is overriding charge control
+
+    Possible causes:
+    • Optimized Battery Charging is enabled
+    • Thermal pressure from system load
+    • Another battery app is running (AlDente?)
+
+    [Open Battery Settings]  [Dismiss]
+    ```
+  * One-time per override episode (not spammy)
+  * "Open Battery Settings" deep-links to `x-apple.systempreferences:com.apple.Battery-Settings.extension`
+
+---
+
+## Step 24: Activity Timeline (P0)
+
+> Productize the existing audit log into a user-facing timeline. Proves the app is working and builds trust over time.
+
+* [x] **Build `TimelineEvent` model**
+  * Derived from existing `AuditLog` entries, simplified for user consumption
+  * Event types:
+    * Charging started / paused / resumed
+    * Limit reached
+    * Heat protection triggered / released
+    * macOS override detected / cleared
+    * Schedule activated / deactivated
+    * Top-up started / auto-reverted
+    * Calibration phase transitions
+  * Each event: timestamp, icon (SF Symbol), title, subtitle (reason), color
+
+* [x] **Build `TimelineView`**
+  * Grouped by day with relative headers ("Today", "Yesterday", date)
+  * Scrollable list in a new "Activity" section (popover or preferences tab)
+  * Each entry: `[icon] [time] [title]` — e.g., `⏸ 08:45 Charging paused at 80%`
+  * Compact: last 5 events visible in popover, full list in preferences
+  * Filter by event type (optional)
+
+* [x] **Persist timeline to disk**
+  * Store in Application Support (separate from raw audit log)
+  * Keep last 30 days of user-facing events
+  * Lightweight JSON, rotated weekly
+
+---
+
+## Step 25: Mode-Based UX — Simple Modes (P1)
+
+> Replace the 20+ scattered settings with 3 clear modes. Power users still get advanced settings behind a disclosure.
+
+* [ ] **Define 3 user-facing modes**
+  * **🛡 Protect (default)**
+    * Charge limit: 80%
+    * Sailing mode: on (5% spread)
+    * Heat protection: on (35°C)
+    * Discharge to limit: on
+    * "Maximum battery lifespan"
+  * **✈️ Travel**
+    * Allow charge to 100%
+    * Auto-revert when unplugged (uses existing top-up logic)
+    * "Full charge for when you need it"
+  * **⚡ Full Power**
+    * No charge limit
+    * No inhibition
+    * "Unrestricted charging"
+
+* [ ] **Build `ModeController`**
+  * `currentMode` published for UI
+  * Mode switch applies all underlying settings atomically
+  * "Custom" mode auto-activates when user manually changes any setting
+  * Mode persisted in `@AppStorage`
+
+* [ ] **Mode-based popover UI**
+  * Mode selector at top of popover (segmented control or pill buttons)
+  * Switching mode shows brief confirmation of what changed
+  * Advanced settings still accessible via "Customize..." link → expands full settings
+  * Replaces "Recommended Mode" toggle from Step 10 (superset)
+
+* [ ] **Mode-aware App Intents**
+  * `SetModeIntent` — "Set Aidente to Travel mode"
+  * `GetModeIntent` — "What mode is Aidente in?"
+  * Focus mode suggestions updated to use modes instead of individual settings
+
+---
+
+## Step 26: macOS Override Detection & User Guidance (P1)
+
+> Turn the existing confidence downgrade into active debugging assistance. When something goes wrong, help the user fix it.
+
+* [ ] **Detect specific override causes**
+  * Check `com.apple.smartcharging` preference for Optimized Charging state
+  * Check running processes for competing apps (`AlDente`, `BatFi`, `Battery Toolkit`)
+  * Check `thermalState` for thermal throttling
+  * Check `powerd` assertions via `pmset -g assertions`
+  * Map each to a specific `OverrideCause` enum
+
+* [ ] **Build `OverrideGuideView`**
+  * Shown when `ControlConfidence` is `.degraded`
+  * Lists detected causes with fix instructions:
+    * Optimized Charging → "Turn off in System Settings → Battery → Battery Health"
+    * Competing app → "Quit [app name] — only one app should control charging"
+    * Thermal → "Your Mac is hot — charging will resume when temperature drops"
+  * Direct links to relevant System Settings panes
+  * "Check Again" button to re-run detection
+
+* [ ] **Override history tracking**
+  * Log override episodes: start time, duration, detected cause, resolution
+  * Show in Timeline: "macOS overrode charging for 2h (Optimized Charging)"
+  * Helps users understand patterns (e.g., overrides always happen at night)
+
+---
+
+## Step 27: Battery Stress Score & Insights (P2)
+
+> Turn raw telemetry (temp, time above 90%, cycles, charge speed) into a single actionable number. This is insight, not raw data.
+
+* [ ] **Build `StressScoreEngine`**
+  * Daily stress score: 0–100 (lower = better)
+  * Inputs (weighted):
+    * Hours above 90% charge (weight: 30%)
+    * Average temperature while charging (weight: 25%)
+    * Number of charge cycles today (weight: 20%)
+    * Time at high charge rate (>50W) (weight: 15%)
+    * Time at extreme temp (>40°C) (weight: 10%)
+  * Score buckets: Low (0–30), Medium (31–60), High (61–100)
+  * Historical daily scores persisted in Application Support
+
+* [ ] **Stress score display**
+  * In popover insights section:
+    ```
+    Today's Battery Stress: Low
+    • 0h above 90%  •  Avg 32°C  •  0.3 cycles
+    ```
+  * Weekly summary in Insights preferences tab
+  * Trend sparkline (last 7/30 days)
+  * Color-coded: green (low), yellow (medium), red (high)
+
+* [ ] **Stress-based smart suggestions**
+  * If stress is consistently High: "Consider lowering your charge limit"
+  * If temperature is the main contributor: "Your Mac runs hot while charging — try improving airflow"
+  * Max 1 suggestion per day, dismissable
+
+---
+
+## Step 28: Use-Case Shortcuts (P2)
+
+> Replace "build your own schedule" with one-tap common use cases. 80% of users need 3 actions, not a schedule builder.
+
+* [ ] **Quick actions in popover**
+  * Always visible below the mode selector:
+    * **"Charge to full by tomorrow morning"**
+      * One tap: creates a ready-by schedule for next day 8 AM (or user's configured wake time)
+      * Uses existing `ScheduleController` ready-by logic
+      * Auto-deletes after execution
+    * **"Pause charging tonight"**
+      * One tap: inhibits charging until next morning (6 AM default)
+      * Uses existing `ChargeOverride` with timed expiry
+    * **"Charge to full now"**
+      * One tap: top-up to 100% with auto-revert on unplug (existing top-up flow)
+  * Context-aware visibility: only show relevant actions (e.g., don't show "charge to full" when already at 100%)
+
+* [ ] **App Intents for natural language**
+  * "Charge my Mac for my flight tomorrow"
+  * "Don't charge tonight"
+  * "Full battery by 8 AM"
+  * Map to the same quick actions, enabling Siri and Shortcuts automation
+
+---
+
+## Step 29: Education Layer — macOS Comparison (P2)
+
+> Build trust by explaining what Aidente does differently from macOS Optimized Charging. This is a trust builder, not a feature.
+
+* [ ] **"How is this different?" section in onboarding (Step 4 addition)**
+  * Side-by-side comparison:
+    ```
+    macOS Optimized Charging:
+    • Learns from your usage patterns
+    • Unpredictable timing
+    • No user control over target %
+    • May charge to 100% before you expect
+
+    Aidente:
+    • Deterministic — does exactly what you set
+    • Immediate effect
+    • You choose the limit
+    • Full visibility into what's happening
+    ```
+  * Brief, non-aggressive, factual
+
+* [ ] **"Learn More" link in preferences**
+  * Expandable section in General preferences explaining:
+    * Why 80% is the recommended limit (lithium-ion chemistry)
+    * What sailing mode does and why it reduces wear
+    * Why heat matters for battery longevity
+    * How SMC control works (simplified, non-technical)
+  * Links to Apple's own battery health documentation
+
+* [ ] **First-week tips (drip notifications)**
+  * Day 1: "Aidente is protecting your battery at 80%"
+  * Day 3: "Your battery spent 0 hours above 90% this week — great!"
+  * Day 7: "Battery stress this week: Low. Check your Activity timeline for details."
+  * Opt-in during onboarding, auto-disabled after week 1
+  * Builds confidence that the app is actively working
+
+---
+
+## Product Priority Summary
+
+| Priority | Step | Impact | Effort |
+|----------|------|--------|--------|
+| **P0** | 22. Reason Engine | Kills 50% of support questions | Medium |
+| **P0** | 23. Trust Indicator UI | Instant "is it working?" answer | Low |
+| **P0** | 24. Activity Timeline | Trust through transparency | Medium |
+| **P1** | 25. Mode-Based UX | Accessible to non-power-users | Medium |
+| **P1** | 26. Override Detection & Guide | Active debugging for users | Medium |
+| **P2** | 27. Battery Stress Score | Insight, not raw data | Medium |
+| **P2** | 28. Use-Case Shortcuts | 80% use case in 1 tap | Low |
+| **P2** | 29. Education Layer | Trust building for new users | Low |

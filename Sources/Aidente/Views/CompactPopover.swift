@@ -5,6 +5,7 @@ import AidenteKit
 struct CompactPopover: View {
     @ObservedObject var viewModel: AppViewModel
     @State private var showStats = false
+    @State private var showTimeline = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -166,6 +167,11 @@ struct CompactPopover: View {
                             .scaledFont(.caption)
                             .foregroundStyle(.green)
                     }
+
+                    Spacer()
+
+                    // Trust badge
+                    trustBadge
                 }
             }
 
@@ -250,6 +256,81 @@ struct CompactPopover: View {
 
             // Condensed status (single most important line)
             condensedStatus
+
+            // Reason explanation (why is this happening?)
+            reasonDisplay
+
+            // Compact activity timeline
+            if showTimeline {
+                CompactTimelineView(events: viewModel.recentTimelineEvents)
+            }
+        }
+    }
+
+    // MARK: - Trust Badge
+
+    private var trustBadge: some View {
+        Group {
+            if !viewModel.chargeControlEnabled {
+                trustPill(icon: "circle", color: .secondary, text: "Read-only")
+            } else if viewModel.controlState?.confidence == .degraded {
+                trustPill(icon: "exclamationmark.triangle.fill", color: .yellow, text: "Override")
+            } else if viewModel.controlState?.confidence == .full {
+                trustPill(icon: "checkmark.circle.fill", color: .green, text: "Controlled")
+            } else {
+                trustPill(icon: "circle", color: .secondary, text: "Read-only")
+            }
+        }
+    }
+
+    private func trustPill(icon: String, color: Color, text: String) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: icon)
+                .scaledFont(size: 8)
+            Text(text)
+                .scaledFont(size: 9, weight: .medium)
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(color.opacity(0.12))
+        .clipShape(Capsule())
+    }
+
+    // MARK: - Reason Display
+
+    @ViewBuilder
+    private var reasonDisplay: some View {
+        if let reasons = viewModel.controlState?.reasons, !reasons.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(Array(reasons.prefix(3).enumerated()), id: \.offset) { _, reason in
+                    HStack(spacing: 4) {
+                        Text("\u{2022}")
+                            .scaledFont(size: 9)
+                            .foregroundStyle(.tertiary)
+                        Text(reason.localizedDescription)
+                            .scaledFont(size: 10)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                if let suggestion = reasons.first(where: { $0.suggestion != nil })?.suggestion {
+                    HStack(spacing: 4) {
+                        Image(systemName: "lightbulb.fill")
+                            .scaledFont(size: 9)
+                            .foregroundStyle(.yellow)
+                        Text(suggestion)
+                            .scaledFont(size: 10)
+                            .foregroundStyle(.yellow)
+                    }
+                    .padding(.top, 1)
+                }
+            }
+            .padding(.vertical, 4)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.quaternary.opacity(0.5))
+            .clipShape(RoundedRectangle(cornerRadius: 6))
         }
     }
 
@@ -263,7 +344,7 @@ struct CompactPopover: View {
                     .fill(.blue)
                     .frame(width: 6, height: 6)
                 Text(override.mode == .untilUnplug
-                     ? "Charging to 100% — reverts on unplug"
+                     ? "Charging to 100% \u{2014} reverts on unplug"
                      : "Charging to 100%")
                     .scaledFont(.caption2)
                     .foregroundStyle(.blue)
@@ -282,7 +363,7 @@ struct CompactPopover: View {
                     Circle()
                         .fill(.orange)
                         .frame(width: 6, height: 6)
-                    Text("\(viewModel.batteryStatus?.currentPercent ?? 0)% → \(state.limitPercent)%")
+                    Text("\(viewModel.batteryStatus?.currentPercent ?? 0)% \u{2192} \(state.limitPercent)%")
                         .scaledFont(.caption2, monospacedDigit: true)
                         .foregroundStyle(.orange)
                     Spacer()
@@ -361,6 +442,7 @@ struct CompactPopover: View {
             Button {
                 withAnimation(.easeInOut(duration: 0.15)) {
                     showStats.toggle()
+                    if showStats { showTimeline = false }
                 }
             } label: {
                 Group {
@@ -372,6 +454,16 @@ struct CompactPopover: View {
                 }
             }
             .buttonStyle(.capsuleSmall)
+
+            Button {
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    showTimeline.toggle()
+                }
+            } label: {
+                Image(systemName: showTimeline ? "clock.fill" : "clock")
+            }
+            .buttonStyle(.capsuleSmall)
+            .foregroundStyle(showTimeline ? .blue : .secondary)
 
             Spacer()
 

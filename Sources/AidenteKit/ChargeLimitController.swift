@@ -711,6 +711,8 @@ public struct ChargeControlState: Sendable {
     public let isHeatProtectionActive: Bool
     public let lastInhibitReason: ChargeLimitController.InhibitReason?
     public let confidence: ControlConfidence
+    /// Human-readable reasons explaining the current state (populated by ReasonEngine at the UI layer).
+    public var reasons: [ChargeReason]
 
     public init(
         controllerState: ChargeLimitController.State,
@@ -723,7 +725,8 @@ public struct ChargeControlState: Sendable {
         sailingLowerLimit: Int = 0,
         isHeatProtectionActive: Bool = false,
         lastInhibitReason: ChargeLimitController.InhibitReason? = nil,
-        confidence: ControlConfidence = .full
+        confidence: ControlConfidence = .full,
+        reasons: [ChargeReason] = []
     ) {
         self.controllerState = controllerState
         self.limitPercent = limitPercent
@@ -736,6 +739,7 @@ public struct ChargeControlState: Sendable {
         self.isHeatProtectionActive = isHeatProtectionActive
         self.lastInhibitReason = lastInhibitReason
         self.confidence = confidence
+        self.reasons = reasons
     }
 
     public var isActive: Bool {
