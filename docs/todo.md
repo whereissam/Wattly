@@ -1054,14 +1054,14 @@
 
 > Turn the existing confidence downgrade into active debugging assistance. When something goes wrong, help the user fix it.
 
-* [ ] **Detect specific override causes**
+* [x] **Detect specific override causes**
   * Check `com.apple.smartcharging` preference for Optimized Charging state
   * Check running processes for competing apps (`AlDente`, `BatFi`, `Battery Toolkit`)
   * Check `thermalState` for thermal throttling
   * Check `powerd` assertions via `pmset -g assertions`
   * Map each to a specific `OverrideCause` enum
 
-* [ ] **Build `OverrideGuideView`**
+* [x] **Build `OverrideGuideView`**
   * Shown when `ControlConfidence` is `.degraded`
   * Lists detected causes with fix instructions:
     * Optimized Charging → "Turn off in System Settings → Battery → Battery Health"
@@ -1070,7 +1070,7 @@
   * Direct links to relevant System Settings panes
   * "Check Again" button to re-run detection
 
-* [ ] **Override history tracking**
+* [x] **Override history tracking**
   * Log override episodes: start time, duration, detected cause, resolution
   * Show in Timeline: "macOS overrode charging for 2h (Optimized Charging)"
   * Helps users understand patterns (e.g., overrides always happen at night)

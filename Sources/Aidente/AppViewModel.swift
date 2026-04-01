@@ -57,6 +57,9 @@ final class AppViewModel: ObservableObject {
     // Timeline
     @Published var recentTimelineEvents: [TimelineEvent] = []
 
+    // Override detection
+    @Published var detectedOverrideCauses: [OverrideCause] = []
+
     // MARK: - Reason Engine
 
     private let reasonEngine = ReasonEngine()
@@ -424,14 +427,26 @@ final class AppViewModel: ObservableObject {
 
         // macOS override detected/cleared
         if current.confidence == .degraded && !wasDegraded {
+            let causes = OverrideDetector.shared.detect()
+            detectedOverrideCauses = causes
+            OverrideDetector.shared.startEpisode(causes: causes)
+            let causeText = causes.map(\.title).joined(separator: ", ")
             TimelineStore.shared.record(kind: .macOSOverrideDetected,
                 title: "macOS override detected",
-                subtitle: "Charge control confidence degraded")
+                subtitle: causeText)
         }
         if current.confidence == .full && wasDegraded {
-            TimelineStore.shared.record(kind: .macOSOverrideCleared,
-                title: "macOS override cleared",
-                subtitle: "Full control restored")
+            if let episode = OverrideDetector.shared.endEpisode() {
+                let causeText = episode.detectedCauses.joined(separator: ", ")
+                TimelineStore.shared.record(kind: .macOSOverrideCleared,
+                    title: "Override cleared (\(episode.durationDescription))",
+                    subtitle: causeText)
+            } else {
+                TimelineStore.shared.record(kind: .macOSOverrideCleared,
+                    title: "macOS override cleared",
+                    subtitle: "Full control restored")
+            }
+            detectedOverrideCauses = []
         }
     }
 
@@ -520,19 +535,43 @@ final class AppViewModel: ObservableObject {
         AidenteMode(rawValue: currentModeRaw) ?? .protect
     }
 
+    /// Whether mode detection should be suppressed (during setMode atomic apply).
+    private var _suppressModeDetection = false
+
     /// Switch to a new mode, applying all underlying settings atomically.
     func setMode(_ mode: AidenteMode) {
         guard mode != .custom else { return } // Custom is auto-detected only
 
         let settings = ModeSettings.settings(for: mode)
 
-        // Apply all settings
+        // Save the user's original limit BEFORE changing anything (for top-up revert)
+        let originalLimit = chargeLimitPercent
+
+        // Cancel any existing override FIRST, restoring to current limit
+        // (before we change the limit to the new mode's value)
+        if chargeOverride != nil {
+            // Bypass cancelChargeOverride() to avoid restoring the override's
+            // previousLimit — we're about to set a new limit anyway
+            topUpRevertTask?.cancel()
+            topUpRevertTask = nil
+            ChargeOverride.clear()
+            chargeOverride = nil
+        }
+
+        // Suppress mode detection during atomic apply
+        _suppressModeDetection = true
+
+        // Apply all settings atomically
         updateChargeLimit(settings.chargeLimit)
         updateSailingMode(settings.sailingEnabled)
         updateSailingSpread(settings.sailingSpread)
         updateHeatProtection(settings.heatProtectionEnabled)
         updateHeatThreshold(settings.heatThresholdCelsius)
         updateDischargeEnabled(settings.dischargeEnabled)
+        updateHardFloor(RecommendedModeDefaults.hardFloor)
+        notificationsEnabled = true
+
+        _suppressModeDetection = false
 
         // Ensure charge control is on
         if settings.experimentalEnabled && !experimentalEnabled {
@@ -542,11 +581,18 @@ final class AppViewModel: ObservableObject {
             startChargeControl()
         }
 
-        // Travel mode uses top-up
-        if settings.usesTopUp && chargeOverride == nil {
-            startTopUp()
-        } else if !settings.usesTopUp && chargeOverride != nil {
-            cancelChargeOverride()
+        // Travel mode uses top-up — capture the ORIGINAL limit for revert
+        if settings.usesTopUp {
+            topUpRevertTask?.cancel()
+            topUpRevertTask = nil
+            let override = ChargeOverride(untilUnplug: originalLimit)
+            override.save()
+            chargeOverride = override
+            // chargeLimit is already 100 from settings.chargeLimit
+            TimelineStore.shared.record(kind: .topUpStarted,
+                title: "Top-up started (Travel mode)",
+                subtitle: "Charging to 100% \u{2014} reverts to \(originalLimit)% on unplug")
+            recentTimelineEvents = TimelineStore.shared.recentEvents(count: 10)
         }
 
         // Update legacy flag
@@ -565,6 +611,8 @@ final class AppViewModel: ObservableObject {
     /// Check if current settings still match the persisted mode.
     /// If not, auto-switch to Custom.
     func detectModeFromSettings() {
+        guard !_suppressModeDetection else { return }
+
         let mode = currentMode
         guard mode != .custom else { return }
 
@@ -572,12 +620,21 @@ final class AppViewModel: ObservableObject {
         let mismatched =
             chargeLimitPercent != expected.chargeLimit ||
             sailingModeEnabled != expected.sailingEnabled ||
+            sailingSpread != expected.sailingSpread ||
             heatProtectionEnabled != expected.heatProtectionEnabled ||
+            heatThresholdCelsius != expected.heatThresholdCelsius ||
             dischargeEnabled != expected.dischargeEnabled
 
         if mismatched {
             currentModeRaw = AidenteMode.custom.rawValue
         }
+    }
+
+    // MARK: - Override Detection
+
+    /// Re-run override detection (for "Check Again" button).
+    func runOverrideDetection() {
+        detectedOverrideCauses = OverrideDetector.shared.detect()
     }
 
     // MARK: - Charge Override

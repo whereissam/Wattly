@@ -449,15 +449,11 @@ struct CompactPopover: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else if viewModel.controlState?.confidence == .degraded {
-            HStack(spacing: 4) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .scaledFont(.caption2)
-                    .foregroundStyle(.yellow)
-                Text("Control confidence degraded")
-                    .scaledFont(.caption2)
-                    .foregroundStyle(.yellow)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            OverrideGuideView(
+                causes: viewModel.detectedOverrideCauses,
+                episode: OverrideDetector.shared.currentEpisode,
+                onCheckAgain: { viewModel.runOverrideDetection() }
+            )
         } else if viewModel.chargeControlEnabled, let state = viewModel.controlState {
             HStack(spacing: 4) {
                 Circle()
