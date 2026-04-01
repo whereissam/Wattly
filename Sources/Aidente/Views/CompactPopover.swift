@@ -32,6 +32,11 @@ struct CompactPopover: View {
             // Header: battery percentage + health ring
             headerSection
 
+            // Mode selector
+            if viewModel.experimentalEnabled {
+                modeSelector
+            }
+
             Divider()
 
             mainSection
@@ -264,6 +269,57 @@ struct CompactPopover: View {
             if showTimeline {
                 CompactTimelineView(events: viewModel.recentTimelineEvents)
             }
+        }
+    }
+
+    // MARK: - Mode Selector
+
+    private var modeSelector: some View {
+        HStack(spacing: 4) {
+            ForEach(AidenteMode.selectableModes, id: \.rawValue) { mode in
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        viewModel.setMode(mode)
+                    }
+                } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: mode.iconName)
+                            .scaledFont(size: 9)
+                        Text(mode.displayName)
+                            .scaledFont(size: 10, weight: .medium)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity)
+                    .background(viewModel.currentMode == mode
+                        ? modeColor(mode).opacity(0.15)
+                        : Color.clear)
+                    .foregroundStyle(viewModel.currentMode == mode
+                        ? modeColor(mode)
+                        : .secondary)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+        .overlay(alignment: .trailing) {
+            if viewModel.currentMode == .custom {
+                Text("Custom")
+                    .scaledFont(size: 8, weight: .medium)
+                    .foregroundStyle(.secondary)
+                    .padding(.trailing, 20)
+            }
+        }
+    }
+
+    private func modeColor(_ mode: AidenteMode) -> Color {
+        switch mode {
+        case .protect: return .green
+        case .travel: return .blue
+        case .fullPower: return .orange
+        case .custom: return .secondary
         }
     }
 

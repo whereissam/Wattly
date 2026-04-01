@@ -1015,7 +1015,7 @@
 
 > Replace the 20+ scattered settings with 3 clear modes. Power users still get advanced settings behind a disclosure.
 
-* [ ] **Define 3 user-facing modes**
+* [x] **Define 3 user-facing modes**
   * **🛡 Protect (default)**
     * Charge limit: 80%
     * Sailing mode: on (5% spread)
@@ -1031,19 +1031,19 @@
     * No inhibition
     * "Unrestricted charging"
 
-* [ ] **Build `ModeController`**
+* [x] **Build `ModeController`**
   * `currentMode` published for UI
   * Mode switch applies all underlying settings atomically
   * "Custom" mode auto-activates when user manually changes any setting
   * Mode persisted in `@AppStorage`
 
-* [ ] **Mode-based popover UI**
+* [x] **Mode-based popover UI**
   * Mode selector at top of popover (segmented control or pill buttons)
   * Switching mode shows brief confirmation of what changed
   * Advanced settings still accessible via "Customize..." link → expands full settings
   * Replaces "Recommended Mode" toggle from Step 10 (superset)
 
-* [ ] **Mode-aware App Intents**
+* [x] **Mode-aware App Intents**
   * `SetModeIntent` — "Set Aidente to Travel mode"
   * `GetModeIntent` — "What mode is Aidente in?"
   * Focus mode suggestions updated to use modes instead of individual settings

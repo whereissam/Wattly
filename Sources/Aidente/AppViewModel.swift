@@ -101,8 +101,11 @@ final class AppViewModel: ObservableObject {
     // Notifications
     @AppStorage("notificationsEnabled") var notificationsEnabled: Bool = true
 
-    // Recommended mode
+    // Recommended mode (legacy — superseded by currentMode)
     @AppStorage("recommendedModeEnabled") var recommendedModeEnabled: Bool = true
+
+    // Mode-based UX
+    @AppStorage("currentMode") var currentModeRaw: String = AidenteMode.protect.rawValue
 
     // Smart alerts
     @AppStorage("smartAlertsEnabled") var smartAlertsEnabled: Bool = true
@@ -436,6 +439,7 @@ final class AppViewModel: ObservableObject {
         let clamped = managedPolicy.clampPercent(percent)
         chargeLimitPercent = clamped
         controller?.limitPercent = clamped
+        detectModeFromSettings()
         writeWidgetState()
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -450,6 +454,7 @@ final class AppViewModel: ObservableObject {
     func updateSailingMode(_ enabled: Bool) {
         sailingModeEnabled = enabled
         controller?.sailingModeEnabled = enabled
+        detectModeFromSettings()
     }
 
     func updateSailingSpread(_ spread: Int) {
@@ -462,6 +467,7 @@ final class AppViewModel: ObservableObject {
     func updateHeatProtection(_ enabled: Bool) {
         heatProtectionEnabled = enabled
         controller?.heatProtectionEnabled = enabled
+        detectModeFromSettings()
     }
 
     func updateHeatThreshold(_ celsius: Double) {
@@ -474,6 +480,7 @@ final class AppViewModel: ObservableObject {
     func updateDischargeEnabled(_ enabled: Bool) {
         dischargeEnabled = enabled
         controller?.dischargeEnabled = enabled
+        detectModeFromSettings()
     }
 
     // MARK: - Sleep & Quit
@@ -496,27 +503,81 @@ final class AppViewModel: ObservableObject {
         controller?.evaluateNow()
     }
 
-    // MARK: - Recommended Mode
+    // MARK: - Recommended Mode (legacy — use setMode instead)
 
     func enableRecommendedMode() {
-        recommendedModeEnabled = true
-        updateChargeLimit(RecommendedModeDefaults.chargeLimit)
-        updateSailingMode(RecommendedModeDefaults.sailingEnabled)
-        updateSailingSpread(RecommendedModeDefaults.sailingSpread)
-        updateHeatProtection(RecommendedModeDefaults.heatProtectionEnabled)
-        updateHeatThreshold(RecommendedModeDefaults.heatThresholdCelsius)
-        updateHardFloor(RecommendedModeDefaults.hardFloor)
-        notificationsEnabled = true
-        if !experimentalEnabled {
-            experimentalEnabled = true
-        }
-        if !chargeControlEnabled {
-            startChargeControl()
-        }
+        setMode(.protect)
     }
 
     func disableRecommendedMode() {
         recommendedModeEnabled = false
+    }
+
+    // MARK: - Mode-Based UX
+
+    /// Current mode (computed from persisted raw value).
+    var currentMode: AidenteMode {
+        AidenteMode(rawValue: currentModeRaw) ?? .protect
+    }
+
+    /// Switch to a new mode, applying all underlying settings atomically.
+    func setMode(_ mode: AidenteMode) {
+        guard mode != .custom else { return } // Custom is auto-detected only
+
+        let settings = ModeSettings.settings(for: mode)
+
+        // Apply all settings
+        updateChargeLimit(settings.chargeLimit)
+        updateSailingMode(settings.sailingEnabled)
+        updateSailingSpread(settings.sailingSpread)
+        updateHeatProtection(settings.heatProtectionEnabled)
+        updateHeatThreshold(settings.heatThresholdCelsius)
+        updateDischargeEnabled(settings.dischargeEnabled)
+
+        // Ensure charge control is on
+        if settings.experimentalEnabled && !experimentalEnabled {
+            experimentalEnabled = true
+        }
+        if !chargeControlEnabled && settings.experimentalEnabled {
+            startChargeControl()
+        }
+
+        // Travel mode uses top-up
+        if settings.usesTopUp && chargeOverride == nil {
+            startTopUp()
+        } else if !settings.usesTopUp && chargeOverride != nil {
+            cancelChargeOverride()
+        }
+
+        // Update legacy flag
+        recommendedModeEnabled = (mode == .protect)
+
+        // Persist mode
+        currentModeRaw = mode.rawValue
+
+        // Record timeline
+        TimelineStore.shared.record(kind: .controlStarted,
+            title: "Switched to \(mode.displayName) mode",
+            subtitle: mode.subtitle)
+        recentTimelineEvents = TimelineStore.shared.recentEvents(count: 10)
+    }
+
+    /// Check if current settings still match the persisted mode.
+    /// If not, auto-switch to Custom.
+    func detectModeFromSettings() {
+        let mode = currentMode
+        guard mode != .custom else { return }
+
+        let expected = ModeSettings.settings(for: mode)
+        let mismatched =
+            chargeLimitPercent != expected.chargeLimit ||
+            sailingModeEnabled != expected.sailingEnabled ||
+            heatProtectionEnabled != expected.heatProtectionEnabled ||
+            dischargeEnabled != expected.dischargeEnabled
+
+        if mismatched {
+            currentModeRaw = AidenteMode.custom.rawValue
+        }
     }
 
     // MARK: - Charge Override

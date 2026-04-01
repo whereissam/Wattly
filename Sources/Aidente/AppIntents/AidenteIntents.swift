@@ -430,6 +430,76 @@ struct SetScheduleActiveIntent: AppIntent {
     }
 }
 
+// MARK: - Mode Enum for App Intents
+
+@available(macOS 14.0, *)
+enum AidenteModeOption: String, AppEnum {
+    case protect
+    case travel
+    case fullPower
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Battery Mode"
+    static let caseDisplayRepresentations: [AidenteModeOption: DisplayRepresentation] = [
+        .protect: "Protect",
+        .travel: "Travel",
+        .fullPower: "Full Power",
+    ]
+
+    var toAidenteMode: AidenteMode {
+        switch self {
+        case .protect: return .protect
+        case .travel: return .travel
+        case .fullPower: return .fullPower
+        }
+    }
+}
+
+// MARK: - Set Mode
+
+@available(macOS 14.0, *)
+struct SetModeIntent: AppIntent {
+    static let title: LocalizedStringResource = "Set Battery Mode"
+    static let description = IntentDescription("Switch Aidente to a battery mode: Protect, Travel, or Full Power.")
+
+    @Parameter(title: "Mode", default: .protect)
+    var mode: AidenteModeOption
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Set battery mode to \(\.$mode)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let vm = AppViewModel.shared else {
+            return .result(dialog: "Aidente is not running.")
+        }
+
+        let aidenteMode = mode.toAidenteMode
+        vm.setMode(aidenteMode)
+
+        return .result(dialog: "Switched to \(aidenteMode.displayName) mode \u{2014} \(aidenteMode.subtitle).")
+    }
+}
+
+// MARK: - Get Mode
+
+@available(macOS 14.0, *)
+struct GetModeIntent: AppIntent {
+    static let title: LocalizedStringResource = "Get Battery Mode"
+    static let description = IntentDescription("Check what battery mode Aidente is currently in.")
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let vm = AppViewModel.shared else {
+            return .result(dialog: "Aidente is not running.")
+        }
+
+        let mode = vm.currentMode
+        let text = "Aidente is in \(mode.displayName) mode \u{2014} \(mode.subtitle)."
+        return .result(dialog: IntentDialog(stringLiteral: text))
+    }
+}
+
 // MARK: - App Shortcuts Provider
 
 @available(macOS 14.0, *)
@@ -521,6 +591,26 @@ struct AidenteShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Health Report",
             systemImageName: "heart.fill"
+        )
+
+        // Modes
+        AppShortcut(
+            intent: SetModeIntent(),
+            phrases: [
+                "Set \(.applicationName) to \(\.$mode) mode",
+                "Switch \(.applicationName) to \(\.$mode)"
+            ],
+            shortTitle: "Set Battery Mode",
+            systemImageName: "switch.2"
+        )
+
+        AppShortcut(
+            intent: GetModeIntent(),
+            phrases: [
+                "What mode is \(.applicationName) in"
+            ],
+            shortTitle: "Get Battery Mode",
+            systemImageName: "questionmark.circle"
         )
 
         // Automation
