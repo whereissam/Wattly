@@ -56,6 +56,17 @@ final class SmartAlerts: @unchecked Sendable {
                 )
             }
         }
+
+        // Stress score suggestion (max 1/day)
+        let stress = StressScoreEngine.shared.todayScore()
+        if stress.score > 30, let suggestion = stress.suggestion {
+            fireIfReady(key: "smartAlert.stressSuggestion") {
+                NotificationManager.shared.postSmartAlert(
+                    title: "Battery Stress: \(stress.level.displayName)",
+                    body: suggestion
+                )
+            }
+        }
     }
 
     // MARK: - Private

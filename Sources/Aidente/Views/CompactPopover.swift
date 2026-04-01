@@ -604,6 +604,62 @@ struct CompactPopover: View {
                 PowerFlowView(data: PowerFlowData.from(status))
                     .padding(.top, 4)
             }
+
+            // Stress score
+            if let stress = viewModel.todayStressScore, stress.score > 0 {
+                Divider()
+                stressScoreRow(stress)
+            }
+        }
+    }
+
+    private func stressScoreRow(_ stress: DailyStressScore) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Image(systemName: "gauge.with.dots.needle.33percent")
+                    .scaledFont(.caption)
+                    .foregroundStyle(stressColor(stress.level))
+                    .frame(width: 16)
+                Text("Battery Stress")
+                    .scaledFont(.subheadline)
+                Spacer()
+                Text(stress.level.displayName)
+                    .scaledFont(.subheadline, weight: .medium)
+                    .foregroundStyle(stressColor(stress.level))
+            }
+
+            HStack(spacing: 12) {
+                stressDetail(String(format: "%.0fh >90%%", stress.hoursAbove90))
+                stressDetail(String(format: "%.0f\u{00B0}C avg", stress.avgChargingTemp))
+                stressDetail(String(format: "%.1f cycles", stress.cyclesFraction))
+            }
+
+            if let suggestion = stress.suggestion {
+                HStack(spacing: 4) {
+                    Image(systemName: "lightbulb.fill")
+                        .scaledFont(size: 9)
+                        .foregroundStyle(.yellow)
+                    Text(suggestion)
+                        .scaledFont(size: 9)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                .padding(.top, 1)
+            }
+        }
+    }
+
+    private func stressDetail(_ text: String) -> some View {
+        Text(text)
+            .scaledFont(size: 9, monospacedDigit: true)
+            .foregroundStyle(.tertiary)
+    }
+
+    private func stressColor(_ level: StressLevel) -> Color {
+        switch level {
+        case .low: return .green
+        case .medium: return .yellow
+        case .high: return .red
         }
     }
 

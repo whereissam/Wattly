@@ -60,6 +60,9 @@ final class AppViewModel: ObservableObject {
     // Override detection
     @Published var detectedOverrideCauses: [OverrideCause] = []
 
+    // Stress score
+    @Published var todayStressScore: DailyStressScore?
+
     // MARK: - Reason Engine
 
     private let reasonEngine = ReasonEngine()
@@ -275,6 +278,8 @@ final class AppViewModel: ObservableObject {
                 self.checkChargeOverrideExpiry()
                 self.handleTopUpACEvent(event)
                 BatteryHistory.shared.recordSample(from: status)
+                StressScoreEngine.shared.recordSample(status: status)
+                self.todayStressScore = StressScoreEngine.shared.todayScore()
                 self.writeWidgetState()
                 // Throttle widget reloads to at most once per 60 seconds
                 if Date().timeIntervalSince(self.lastWidgetReload) >= 60 {
@@ -475,6 +480,7 @@ final class AppViewModel: ObservableObject {
     func updateSailingSpread(_ spread: Int) {
         sailingSpread = spread
         controller?.sailingSpread = spread
+        detectModeFromSettings()
     }
 
     // MARK: - Heat Protection
@@ -488,6 +494,7 @@ final class AppViewModel: ObservableObject {
     func updateHeatThreshold(_ celsius: Double) {
         heatThresholdCelsius = celsius
         controller?.heatThresholdCelsius = celsius
+        detectModeFromSettings()
     }
 
     // MARK: - Discharge Control

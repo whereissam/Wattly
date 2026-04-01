@@ -1081,7 +1081,7 @@
 
 > Turn raw telemetry (temp, time above 90%, cycles, charge speed) into a single actionable number. This is insight, not raw data.
 
-* [ ] **Build `StressScoreEngine`**
+* [x] **Build `StressScoreEngine`**
   * Daily stress score: 0–100 (lower = better)
   * Inputs (weighted):
     * Hours above 90% charge (weight: 30%)
@@ -1092,7 +1092,7 @@
   * Score buckets: Low (0–30), Medium (31–60), High (61–100)
   * Historical daily scores persisted in Application Support
 
-* [ ] **Stress score display**
+* [x] **Stress score display**
   * In popover insights section:
     ```
     Today's Battery Stress: Low
@@ -1102,7 +1102,7 @@
   * Trend sparkline (last 7/30 days)
   * Color-coded: green (low), yellow (medium), red (high)
 
-* [ ] **Stress-based smart suggestions**
+* [x] **Stress-based smart suggestions**
   * If stress is consistently High: "Consider lowering your charge limit"
   * If temperature is the main contributor: "Your Mac runs hot while charging — try improving airflow"
   * Max 1 suggestion per day, dismissable
