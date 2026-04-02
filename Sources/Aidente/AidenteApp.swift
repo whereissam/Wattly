@@ -22,6 +22,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         print("[Aidente] applicationDidFinishLaunching called")
         print("[Aidente] activationPolicy=\(NSApp.activationPolicy().rawValue)")  // 0=regular, 1=accessory, 2=prohibited
+
+        // Set app icon from bundled .icns (works for both debug and release builds)
+        if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+           let icon = NSImage(contentsOf: iconURL) {
+            NSApp.applicationIconImage = icon
+        }
+
         setupStatusItem()
         startUpdateLoop()
         print("[Aidente] setupStatusItem done, statusItem=\(statusItem != nil), button=\(statusItem?.button != nil)")

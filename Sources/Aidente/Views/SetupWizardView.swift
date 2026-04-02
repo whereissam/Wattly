@@ -113,9 +113,16 @@ struct SetupWizardView: View {
         VStack(spacing: 16) {
             Spacer()
 
-            Image(systemName: "battery.100percent.circle.fill")
-                .font(.system(size: 56))
-                .foregroundStyle(.green)
+            if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+               let icon = NSImage(contentsOf: iconURL) {
+                Image(nsImage: icon)
+                    .resizable()
+                    .frame(width: 80, height: 80)
+            } else {
+                Image(systemName: "battery.100percent.circle.fill")
+                    .font(.system(size: 56))
+                    .foregroundStyle(.green)
+            }
 
             Text("Welcome to Aidente")
                 .scaledFont(.title3, weight: .semibold)

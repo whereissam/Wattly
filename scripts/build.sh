@@ -75,6 +75,12 @@ for bundle in "$BUILD_DIR"/*.bundle; do
     [ -d "$bundle" ] && cp -R "$bundle" "$APP_BUNDLE/"
 done
 
+# Copy app icon
+ICON_PATH="$PROJECT_DIR/Sources/Aidente/Resources/AppIcon.icns"
+if [[ -f "$ICON_PATH" ]]; then
+    cp "$ICON_PATH" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+fi
+
 # Copy launchd plist
 cp "$PROJECT_DIR/Resources/com.aidente.helper.plist" \
    "$APP_BUNDLE/Contents/Library/LaunchDaemons/com.aidente.helper.plist"
@@ -105,6 +111,8 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
     <string>public.app-category.utilities</string>
     <key>LSUIElement</key>
     <false/>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>SMPrivilegedExecutables</key>

@@ -364,9 +364,16 @@ struct GeneralSettingsView: View {
     private var aboutCard: some View {
         MetricCard(title: "About", icon: Image(systemName: "info.circle"), iconColor: .secondary) {
             VStack(spacing: 8) {
-                Image(systemName: "battery.100percent.circle.fill")
-                    .scaledFont(size: 36)
-                    .foregroundStyle(.green)
+                if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+                   let icon = NSImage(contentsOf: iconURL) {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .frame(width: 48, height: 48)
+                } else {
+                    Image(systemName: "battery.100percent.circle.fill")
+                        .scaledFont(size: 36)
+                        .foregroundStyle(.green)
+                }
                 Text("Aidente")
                     .scaledFont(.headline)
                 Text("Battery charge limiter for macOS")
