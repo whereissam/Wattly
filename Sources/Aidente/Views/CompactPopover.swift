@@ -35,6 +35,7 @@ struct CompactPopover: View {
             // Mode selector
             if viewModel.experimentalEnabled {
                 modeSelector
+                quickActions
             }
 
             Divider()
@@ -270,6 +271,64 @@ struct CompactPopover: View {
                 CompactTimelineView(events: viewModel.recentTimelineEvents)
             }
         }
+    }
+
+    // MARK: - Quick Actions
+
+    @ViewBuilder
+    private var quickActions: some View {
+        let hasAny = viewModel.canChargeByMorning || viewModel.canPauseTonight || viewModel.canChargeToFullNow
+        if hasAny {
+            HStack(spacing: 6) {
+                if viewModel.canChargeToFullNow {
+                    quickActionButton(
+                        icon: "bolt.fill",
+                        label: "Full now",
+                        color: .blue
+                    ) {
+                        viewModel.chargeToFullNow()
+                    }
+                }
+                if viewModel.canChargeByMorning {
+                    quickActionButton(
+                        icon: "sunrise.fill",
+                        label: "By morning",
+                        color: .orange
+                    ) {
+                        viewModel.chargeByTomorrowMorning()
+                    }
+                }
+                if viewModel.canPauseTonight {
+                    quickActionButton(
+                        icon: "moon.fill",
+                        label: "Pause tonight",
+                        color: .indigo
+                    ) {
+                        viewModel.pauseChargingTonight()
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
+        }
+    }
+
+    private func quickActionButton(icon: String, label: String, color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 3) {
+                Image(systemName: icon)
+                    .scaledFont(size: 9)
+                Text(label)
+                    .scaledFont(size: 9, weight: .medium)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity)
+            .background(color.opacity(0.1))
+            .foregroundStyle(color)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Mode Selector

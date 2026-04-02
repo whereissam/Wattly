@@ -500,6 +500,67 @@ struct GetModeIntent: AppIntent {
     }
 }
 
+// MARK: - Quick Action: Charge by Morning
+
+@available(macOS 14.0, *)
+struct ChargeByMorningIntent: AppIntent {
+    static let title: LocalizedStringResource = "Charge by Morning"
+    static let description = IntentDescription("Charge to 100% by tomorrow morning (8 AM), then revert to your normal limit.")
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let vm = AppViewModel.shared else {
+            return .result(dialog: "Aidente is not running.")
+        }
+        guard vm.chargeControlEnabled else {
+            return .result(dialog: "Charge control is not enabled.")
+        }
+        vm.chargeByTomorrowMorning()
+        return .result(dialog: "Scheduled: charge to 100% by 8:00 AM. Will revert to \(vm.chargeLimitPercent)% after.")
+    }
+}
+
+// MARK: - Quick Action: Pause Tonight
+
+@available(macOS 14.0, *)
+struct PauseTonightIntent: AppIntent {
+    static let title: LocalizedStringResource = "Pause Charging Tonight"
+    static let description = IntentDescription("Pause charging until 6 AM tomorrow morning.")
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let vm = AppViewModel.shared else {
+            return .result(dialog: "Aidente is not running.")
+        }
+        guard vm.chargeControlEnabled else {
+            return .result(dialog: "Charge control is not enabled.")
+        }
+        vm.pauseChargingTonight()
+        return .result(dialog: "Charging paused until 6:00 AM.")
+    }
+}
+
+// MARK: - Quick Action: Charge to Full Now
+
+@available(macOS 14.0, *)
+struct ChargeToFullNowIntent: AppIntent {
+    static let title: LocalizedStringResource = "Charge to Full Now"
+    static let description = IntentDescription("Charge to 100% now. Reverts to your normal limit when you unplug.")
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let vm = AppViewModel.shared else {
+            return .result(dialog: "Aidente is not running.")
+        }
+        guard vm.chargeControlEnabled else {
+            return .result(dialog: "Charge control is not enabled.")
+        }
+        vm.chargeToFullNow()
+        let percent = vm.batteryStatus?.currentPercent ?? 0
+        return .result(dialog: "Charging to 100% from \(percent)%. Will revert to \(vm.chargeLimitPercent)% on unplug.")
+    }
+}
+
 // MARK: - App Shortcuts Provider
 
 @available(macOS 14.0, *)
@@ -621,6 +682,39 @@ struct AidenteShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Set Charge Schedule",
             systemImageName: "calendar.badge.clock"
+        )
+
+        // Quick Actions
+        AppShortcut(
+            intent: ChargeByMorningIntent(),
+            phrases: [
+                "Charge \(.applicationName) by morning",
+                "Full battery by morning with \(.applicationName)",
+                "Charge my Mac for tomorrow with \(.applicationName)"
+            ],
+            shortTitle: "Charge by Morning",
+            systemImageName: "sunrise.fill"
+        )
+
+        AppShortcut(
+            intent: PauseTonightIntent(),
+            phrases: [
+                "Don't charge tonight with \(.applicationName)",
+                "Pause \(.applicationName) tonight",
+                "Stop charging tonight with \(.applicationName)"
+            ],
+            shortTitle: "Pause Tonight",
+            systemImageName: "moon.fill"
+        )
+
+        AppShortcut(
+            intent: ChargeToFullNowIntent(),
+            phrases: [
+                "Charge \(.applicationName) to full now",
+                "Full battery now with \(.applicationName)"
+            ],
+            shortTitle: "Charge to Full Now",
+            systemImageName: "bolt.fill"
         )
 
     }

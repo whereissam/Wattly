@@ -22,6 +22,7 @@ struct GeneralSettingsView: View {
                 debugCard
                 #endif
 
+                batteryEducationCard
                 aboutCard
             }
             .padding(20)
@@ -301,6 +302,64 @@ struct GeneralSettingsView: View {
     #endif
 
     // MARK: - About
+
+    // MARK: - Battery Education
+
+    private var batteryEducationCard: some View {
+        MetricCard(title: "Learn More", icon: Image(systemName: "book.fill"), iconColor: .blue) {
+            VStack(alignment: .leading, spacing: 12) {
+                educationItem(
+                    title: "Why 80% is recommended",
+                    detail: "Lithium-ion batteries degrade faster when kept at high charge levels. Limiting to 80% significantly reduces chemical stress on the cells, extending your battery's lifespan by years."
+                )
+
+                Divider()
+
+                educationItem(
+                    title: "What sailing mode does",
+                    detail: "Instead of hard-stopping at a limit, sailing mode lets the battery float in a small range (e.g. 75\u{2013}80%). This reduces micro-charging cycles and SMC write frequency, further reducing wear."
+                )
+
+                Divider()
+
+                educationItem(
+                    title: "Why heat matters",
+                    detail: "High temperatures accelerate battery degradation. Charging generates heat, so pausing when the battery is hot prevents compounding damage. Even a few degrees make a difference over time."
+                )
+
+                Divider()
+
+                educationItem(
+                    title: "How Aidente controls charging",
+                    detail: "Aidente communicates with your Mac's System Management Controller (SMC) through a lightweight background helper. This is the same hardware interface macOS uses \u{2014} deterministic and immediate, unlike macOS's pattern-based approach."
+                )
+
+                Divider()
+
+                Link(destination: URL(string: "https://support.apple.com/en-us/108055")!) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "safari")
+                            .scaledFont(.caption)
+                        Text("Apple's battery health guide")
+                            .scaledFont(.caption)
+                    }
+                    .foregroundStyle(.blue)
+                }
+            }
+        }
+    }
+
+    private func educationItem(title: String, detail: String) -> some View {
+        DisclosureGroup {
+            Text(detail)
+                .scaledFont(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.top, 2)
+        } label: {
+            Text(title)
+                .scaledFont(.subheadline, weight: .medium)
+        }
+    }
 
     private var aboutCard: some View {
         MetricCard(title: "About", icon: Image(systemName: "info.circle"), iconColor: .secondary) {

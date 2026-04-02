@@ -410,8 +410,77 @@ struct SetupWizardView: View {
                 .padding(.top, 4)
             }
 
+            // macOS vs Aidente comparison
+            comparisonSection
+
             Spacer()
         }
+    }
+
+    // MARK: - macOS vs Aidente Comparison
+
+    private var comparisonSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("How is this different from macOS?")
+                .scaledFont(.caption, weight: .semibold)
+                .foregroundStyle(.secondary)
+
+            HStack(alignment: .top, spacing: 16) {
+                comparisonColumn(
+                    title: "macOS Optimized Charging",
+                    icon: "apple.logo",
+                    color: .secondary,
+                    items: [
+                        "Learns from your usage patterns",
+                        "Unpredictable timing",
+                        "No control over target %",
+                        "May charge to 100% unexpectedly"
+                    ]
+                )
+
+                comparisonColumn(
+                    title: "Aidente",
+                    icon: "checkmark.shield.fill",
+                    color: .green,
+                    items: [
+                        "Deterministic \u{2014} does exactly what you set",
+                        "Immediate effect",
+                        "You choose the limit",
+                        "Full visibility into what's happening"
+                    ]
+                )
+            }
+        }
+        .padding(12)
+        .background(.quaternary.opacity(0.5))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .frame(maxWidth: 440)
+        .padding(.top, 8)
+    }
+
+    private func comparisonColumn(title: String, icon: String, color: Color, items: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .scaledFont(.caption)
+                    .foregroundStyle(color)
+                Text(title)
+                    .scaledFont(.caption, weight: .semibold)
+                    .foregroundStyle(color)
+            }
+
+            ForEach(items, id: \.self) { item in
+                HStack(alignment: .top, spacing: 4) {
+                    Text("\u{2022}")
+                        .scaledFont(size: 10)
+                        .foregroundStyle(.tertiary)
+                    Text(item)
+                        .scaledFont(size: 10)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func settingsCard(mode: SettingsMode, icon: String, iconColor: Color, title: String, items: [String]) -> some View {
@@ -546,6 +615,7 @@ struct SetupWizardView: View {
         viewModel.onboardingVersion = currentOnboardingVersion
         viewModel.onboardingStep = 0
         viewModel.showSetupWizard = false
+        DripTips.shared.enable()
     }
 
     // MARK: - Helpers

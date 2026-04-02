@@ -248,6 +248,9 @@ final class AppViewModel: ObservableObject {
         }
 
         startScheduleController()
+
+        // Evaluate first-week drip tips
+        DripTips.shared.evaluate(chargeLimitPercent: chargeLimitPercent)
     }
 
     /// Called when the user toggles experimental mode on/off.
@@ -642,6 +645,86 @@ final class AppViewModel: ObservableObject {
     /// Re-run override detection (for "Check Again" button).
     func runOverrideDetection() {
         detectedOverrideCauses = OverrideDetector.shared.detect()
+    }
+
+    // MARK: - Quick Actions (Use-Case Shortcuts)
+
+    /// Whether "Charge to full by tomorrow morning" is relevant.
+    var canChargeByMorning: Bool {
+        chargeControlEnabled
+            && (batteryStatus?.currentPercent ?? 100) < 100
+            && chargeOverride == nil
+            && !scheduleEntries.contains(where: { $0.name == "Charge by morning" && $0.enabled })
+    }
+
+    /// Whether "Pause charging tonight" is relevant.
+    var canPauseTonight: Bool {
+        chargeControlEnabled
+            && batteryStatus?.isACConnected == true
+            && chargeOverride == nil
+    }
+
+    /// Whether "Charge to full now" is relevant.
+    var canChargeToFullNow: Bool {
+        chargeControlEnabled
+            && chargeLimitPercent < 100
+            && (batteryStatus?.currentPercent ?? 100) < 100
+            && batteryStatus?.isACConnected == true
+            && chargeOverride == nil
+    }
+
+    /// One-tap: charge to 100% by tomorrow 8 AM using ready-by schedule.
+    func chargeByTomorrowMorning() {
+        let entry = ScheduleEntry(
+            name: "Charge by morning",
+            mode: .readyBy,
+            days: Set(Weekday.allCases),
+            endTime: DateComponents(hour: 8, minute: 0),
+            targetPercent: 100,
+            outsidePercent: chargeLimitPercent,
+            isOneTime: true
+        )
+        saveScheduleEntry(entry)
+        TimelineStore.shared.record(kind: .scheduleActivated,
+            title: "Quick action: Charge by morning",
+            subtitle: "Ready by 8:00 AM tomorrow")
+        recentTimelineEvents = TimelineStore.shared.recentEvents(count: 10)
+    }
+
+    /// One-tap: pause charging until the next 6 AM.
+    func pauseChargingTonight() {
+        let calendar = Calendar.current
+        let now = Date()
+
+        // Find the next 6 AM that is at least 1 hour away
+        var target = calendar.startOfDay(for: now)
+        target = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: target)!
+        // If target is in the past or less than 1h away, use tomorrow's 6 AM
+        if target.timeIntervalSince(now) < 3600 {
+            target = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
+            target = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: target)!
+        }
+
+        let currentLimit = chargeLimitPercent
+        let currentPercent = batteryStatus?.currentPercent ?? currentLimit
+        let override = ChargeOverride(
+            expiresAt: target,
+            previousLimit: currentLimit
+        )
+        override.save()
+        chargeOverride = override
+        // Set limit to current battery percent to effectively pause charging
+        controller?.limitPercent = max(currentPercent, hardFloor)
+
+        TimelineStore.shared.record(kind: .topUpStarted,
+            title: "Quick action: Pause tonight",
+            subtitle: "Charging paused until 6:00 AM")
+        recentTimelineEvents = TimelineStore.shared.recentEvents(count: 10)
+    }
+
+    /// One-tap: charge to 100% now, revert on unplug.
+    func chargeToFullNow() {
+        startTopUp()
     }
 
     // MARK: - Charge Override

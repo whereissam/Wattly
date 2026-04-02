@@ -1113,7 +1113,7 @@
 
 > Replace "build your own schedule" with one-tap common use cases. 80% of users need 3 actions, not a schedule builder.
 
-* [ ] **Quick actions in popover**
+* [x] **Quick actions in popover**
   * Always visible below the mode selector:
     * **"Charge to full by tomorrow morning"**
       * One tap: creates a ready-by schedule for next day 8 AM (or user's configured wake time)
@@ -1126,7 +1126,7 @@
       * One tap: top-up to 100% with auto-revert on unplug (existing top-up flow)
   * Context-aware visibility: only show relevant actions (e.g., don't show "charge to full" when already at 100%)
 
-* [ ] **App Intents for natural language**
+* [x] **App Intents for natural language**
   * "Charge my Mac for my flight tomorrow"
   * "Don't charge tonight"
   * "Full battery by 8 AM"
@@ -1138,7 +1138,7 @@
 
 > Build trust by explaining what Aidente does differently from macOS Optimized Charging. This is a trust builder, not a feature.
 
-* [ ] **"How is this different?" section in onboarding (Step 4 addition)**
+* [x] **"How is this different?" section in onboarding (Step 4 addition)**
   * Side-by-side comparison:
     ```
     macOS Optimized Charging:
@@ -1155,7 +1155,7 @@
     ```
   * Brief, non-aggressive, factual
 
-* [ ] **"Learn More" link in preferences**
+* [x] **"Learn More" link in preferences**
   * Expandable section in General preferences explaining:
     * Why 80% is the recommended limit (lithium-ion chemistry)
     * What sailing mode does and why it reduces wear
@@ -1163,7 +1163,7 @@
     * How SMC control works (simplified, non-technical)
   * Links to Apple's own battery health documentation
 
-* [ ] **First-week tips (drip notifications)**
+* [x] **First-week tips (drip notifications)**
   * Day 1: "Aidente is protecting your battery at 80%"
   * Day 3: "Your battery spent 0 hours above 90% this week — great!"
   * Day 7: "Battery stress this week: Low. Check your Activity timeline for details."
