@@ -74,12 +74,17 @@ let package = Package(
             dependencies: ["AidenteKit"],
             path: "Sources/AidenteHelper",
             linkerSettings: [
-                // Embed Info.plist into __TEXT,__info_plist section for SMAuthorizedClients
+                // SMJobBless requires both the helper Info.plist and the launchd
+                // job plist to be embedded in the binary.
                 .unsafeFlags([
                     "-Xlinker", "-sectcreate",
                     "-Xlinker", "__TEXT",
                     "-Xlinker", "__info_plist",
                     "-Xlinker", "Resources/AidenteHelper-Info.plist",
+                    "-Xlinker", "-sectcreate",
+                    "-Xlinker", "__TEXT",
+                    "-Xlinker", "__launchd_plist",
+                    "-Xlinker", "Resources/tw.aidente.helper.plist",
                 ]),
             ]
         ),

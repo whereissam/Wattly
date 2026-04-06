@@ -61,12 +61,14 @@ swift build -c "$BUILD_CONFIG"
 echo "==> Creating app bundle..."
 rm -rf "$APP_BUNDLE"
 mkdir -p "$APP_BUNDLE/Contents/MacOS"
+mkdir -p "$APP_BUNDLE/Contents/Library/LaunchServices"
 mkdir -p "$APP_BUNDLE/Contents/Library/LaunchDaemons"
 mkdir -p "$APP_BUNDLE/Contents/Resources"
 
 # Copy binaries
 cp "$BUILD_DIR/Aidente" "$APP_BUNDLE/Contents/MacOS/Aidente"
-cp "$BUILD_DIR/AidenteHelper" "$APP_BUNDLE/Contents/MacOS/AidenteHelper"
+# SMJobBless requires helper in Contents/Library/LaunchServices/ named by bundle ID
+cp "$BUILD_DIR/AidenteHelper" "$APP_BUNDLE/Contents/Library/LaunchServices/$HELPER_BUNDLE_ID"
 
 # Copy SPM resource bundles (e.g. LucideIcons)
 for bundle in "$BUILD_DIR"/*.bundle; do
@@ -188,10 +190,10 @@ if [[ -n "$SIGN_IDENTITY" ]]; then
         --entitlements "$WIDGET_ENTITLEMENTS" \
         "$WIDGET_APPEX"
 
-    # Sign the helper (innermost binary)
+    # Sign the helper (innermost binary, in LaunchServices)
     codesign --force --options runtime --sign "$SIGN_IDENTITY" \
         --identifier "$HELPER_BUNDLE_ID" \
-        "$APP_BUNDLE/Contents/MacOS/AidenteHelper"
+        "$APP_BUNDLE/Contents/Library/LaunchServices/$HELPER_BUNDLE_ID"
 
     # Sign the app bundle (outermost) with App Group entitlement
     codesign --force --options runtime --sign "$SIGN_IDENTITY" \

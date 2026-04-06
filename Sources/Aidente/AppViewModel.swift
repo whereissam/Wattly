@@ -2,6 +2,7 @@ import SwiftUI
 import os
 import AidenteKit
 import BatteryKit
+import Security
 import ServiceManagement
 import WidgetKit
 
@@ -910,7 +911,7 @@ final class AppViewModel: ObservableObject {
         isCalibrating = true
     }
 
-    // MARK: - Helper Management
+    // MARK: - Helper Management (SMJobBless)
 
     func installHelper() {
         showHelperInstallSheet = true
@@ -918,28 +919,50 @@ final class AppViewModel: ObservableObject {
 
     func confirmInstallHelper() {
         helperInstallError = nil
-        do {
-            let service = SMAppService.daemon(plistName: "\(BundleIDs.helper).plist")
-            try service.register()
-            helperInstalled = true
 
-            // Auto-start charge control if experimental mode was already enabled.
-            // The daemon may not be running immediately after registration, so
-            // verify reachability before starting charge control.
+        var authRef: AuthorizationRef?
+        var authItem = kSMRightBlessPrivilegedHelper.withCString { cStr in
+            AuthorizationItem(name: cStr, valueLength: 0, value: nil, flags: 0)
+        }
+
+        var authRights = withUnsafeMutablePointer(to: &authItem) { ptr in
+            AuthorizationRights(count: 1, items: ptr)
+        }
+
+        let authFlags: AuthorizationFlags = [.interactionAllowed, .preAuthorize, .extendRights]
+        let status = AuthorizationCreate(&authRights, nil, authFlags, &authRef)
+
+        guard status == errAuthorizationSuccess, let auth = authRef else {
+            helperInstalled = false
+            if status == errAuthorizationCanceled {
+                helperInstallError = "Authorization was canceled. Click Install Helper to try again."
+            } else {
+                helperInstallError = "Authorization failed (OSStatus \(status))."
+            }
+            return
+        }
+
+        defer { AuthorizationFree(auth, [.destroyRights]) }
+
+        var cfError: Unmanaged<CFError>?
+        let success = SMJobBless(
+            kSMDomainSystemLaunchd,
+            BundleIDs.helper as CFString,
+            auth,
+            &cfError
+        )
+
+        if success {
+            helperInstalled = true
             if experimentalEnabled && !chargeControlEnabled {
                 startChargeControlWhenReady()
             }
-        } catch {
+        } else {
             helperInstalled = false
-            let nsError = error as NSError
-            if nsError.domain == "OSStatus" && nsError.code == -67056 {
-                helperInstallError = "Codesigning failure. The app must be signed to install the helper.\n\nRun: ./scripts/build.sh --sign \"Apple Development: ...\"\nor build via Xcode with a signing team selected."
-            } else if nsError.domain == "SMAppServiceErrorDomain" && nsError.code == 1,
-                      error.localizedDescription.lowercased().contains("operation not permitted") {
-                helperInstallError = "macOS blocked the helper daemon.\n\nGo to System Settings \u{2192} General \u{2192} Login Items & Extensions, find Aidente, and enable it. Then click Install Helper again."
-                openLoginItemsSettings()
+            if let err = cfError?.takeRetainedValue() {
+                helperInstallError = CFErrorCopyDescription(err) as String? ?? "Unknown error"
             } else {
-                helperInstallError = error.localizedDescription
+                helperInstallError = "Failed to install helper (unknown error)."
             }
         }
     }
@@ -965,17 +988,15 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    private func openLoginItemsSettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension") {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
     func uninstallHelper() {
         Task {
             try? await helperClient.prepareForUninstall()
-            let service = SMAppService.daemon(plistName: "\(BundleIDs.helper).plist")
-            try? await service.unregister()
+            // Remove the launchd job
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+            process.arguments = ["remove", BundleIDs.helper]
+            try? process.run()
+            process.waitUntilExit()
             await MainActor.run {
                 helperInstalled = false
                 helperClient.disconnect()
@@ -987,14 +1008,16 @@ final class AppViewModel: ObservableObject {
     func reinstallHelper() {
         Task {
             try? await helperClient.prepareForUninstall()
-            let service = SMAppService.daemon(plistName: "\(BundleIDs.helper).plist")
-            try? await service.unregister()
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+            process.arguments = ["remove", BundleIDs.helper]
+            try? process.run()
+            process.waitUntilExit()
             await MainActor.run {
                 helperInstalled = false
                 helperClient.disconnect()
                 isConnected = false
             }
-            // Allow launchd time to fully tear down the daemon before re-registering.
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             await MainActor.run {
                 confirmInstallHelper()
@@ -1003,21 +1026,23 @@ final class AppViewModel: ObservableObject {
     }
 
     func checkHelperStatus() {
-        let service = SMAppService.daemon(plistName: "\(BundleIDs.helper).plist")
-        helperInstalled = (service.status == .enabled)
+        // Check if helper is reachable via XPC
+        helperClient.connect()
+        isConnected = helperClient.isConnected
 
-        if helperInstalled {
-            helperClient.connect()
-            isConnected = helperClient.isConnected
-
-            Task {
-                if let version = try? await helperClient.getVersion() {
-                    await MainActor.run {
-                        helperVersion = "v\(version.version) (\(version.build))"
-                        helperVersionMismatch = version.version < kAidenteHelperProtocolVersion
-                    }
+        // Try to get version to confirm it's actually running
+        Task {
+            if let version = try? await helperClient.getVersion() {
+                await MainActor.run {
+                    helperInstalled = true
+                    helperVersion = "v\(version.version) (\(version.build))"
+                    helperVersionMismatch = version.version < kAidenteHelperProtocolVersion
                 }
                 await refreshSessionInfo()
+            } else {
+                await MainActor.run {
+                    helperInstalled = false
+                }
             }
         }
     }

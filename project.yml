@@ -78,6 +78,12 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: tw.aidente.helper
         INFOPLIST_FILE: Resources/AidenteHelper-Info.plist
         CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+        OTHER_LDFLAGS:
+          - $(inherited)
+          - -sectcreate
+          - __TEXT
+          - __launchd_plist
+          - $(SRCROOT)/Resources/tw.aidente.helper.plist
         HEADER_SEARCH_PATHS:
           - $(SRCROOT)/Sources/CSMCKit/include
     dependencies:
@@ -143,14 +149,16 @@ targets:
         embed: false
       - sdk: IOKit.framework
     postBuildScripts:
-      - name: "Copy Helper & LaunchDaemon plist"
+      - name: "Copy Helper & LaunchDaemon plist (SMJobBless layout)"
         script: |
-          # Copy helper binary into Contents/MacOS/
-          cp "${BUILT_PRODUCTS_DIR}/AidenteHelper" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/MacOS/AidenteHelper"
+          # SMJobBless requires helper in Contents/Library/LaunchServices/ named by bundle ID
+          HELPER_ID="tw.aidente.helper"
+          mkdir -p "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchServices"
+          cp "${BUILT_PRODUCTS_DIR}/AidenteHelper" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchServices/${HELPER_ID}"
           # Copy launchd plist into Contents/Library/LaunchDaemons/
           mkdir -p "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchDaemons"
-          cp "${SRCROOT}/Resources/tw.aidente.helper.plist" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchDaemons/tw.aidente.helper.plist"
+          cp "${SRCROOT}/Resources/tw.aidente.helper.plist" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchDaemons/${HELPER_ID}.plist"
           # Re-sign the helper inside the app bundle
           if [ -n "${CODE_SIGN_IDENTITY}" ]; then
-            codesign --force --options runtime --sign "${CODE_SIGN_IDENTITY}" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/MacOS/AidenteHelper"
+            codesign --force --options runtime --sign "${CODE_SIGN_IDENTITY}" --identifier "${HELPER_ID}" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchServices/${HELPER_ID}"
           fi
