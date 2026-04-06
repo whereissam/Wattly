@@ -73,7 +73,7 @@ public final class StressScoreEngine: @unchecked Sendable {
     private var _dailyScores: [DailyStressScore] = []
     private let lock = NSLock()
     private let calendar = Calendar.current
-    private let saveQueue = DispatchQueue(label: "com.aidente.stress-score.save")
+    private let saveQueue = DispatchQueue(label: "\(BundleIDs.app).stress-score.save")
 
     private static let fileURL: URL = {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!

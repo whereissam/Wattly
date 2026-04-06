@@ -1,4 +1,5 @@
 import Foundation
+import AidenteKit
 
 /// Tracks whether the helper daemon shut down cleanly.
 /// On startup, checks for a "running" marker file. If present, the last
@@ -8,7 +9,7 @@ final class ShutdownTracker: @unchecked Sendable {
     static let shared = ShutdownTracker()
 
     private let stateFile: URL
-    private let queue = DispatchQueue(label: "com.aidente.helper.shutdown")
+    private let queue = DispatchQueue(label: "\(BundleIDs.helper).shutdown")
 
     /// Whether the previous shutdown was clean (nil if first run).
     private(set) var lastShutdownClean: Bool?

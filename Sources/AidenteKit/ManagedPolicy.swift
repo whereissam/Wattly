@@ -1,6 +1,6 @@
 import Foundation
 
-/// Reads MDM-managed preferences from the `com.aidente.managed` domain.
+/// Reads MDM-managed preferences from the managed preferences domain.
 /// IT administrators can deploy these via macOS configuration profiles.
 ///
 /// Keys:
@@ -24,9 +24,9 @@ public struct ManagedPolicy: Sendable {
             || disableCalibration || disableDischarge
     }
 
-    /// Load managed preferences from the `com.aidente.managed` domain.
+    /// Load managed preferences from the managed domain.
     public static func load() -> ManagedPolicy {
-        let defaults = UserDefaults(suiteName: "com.aidente.managed")
+        let defaults = UserDefaults(suiteName: BundleIDs.managed)
         return ManagedPolicy(
             maxChargeLimit: defaults?.object(forKey: "maxChargeLimit") as? Int,
             minChargeLimit: defaults?.object(forKey: "minChargeLimit") as? Int,

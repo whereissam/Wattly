@@ -5,7 +5,7 @@ import BatteryKit
 import ServiceManagement
 import WidgetKit
 
-private let logger = Logger(subsystem: "com.aidente.app", category: "AppViewModel")
+private let logger = Logger(subsystem: BundleIDs.app, category: "AppViewModel")
 
 /// Main view model driving the entire UI.
 /// Observes battery state, charge control state, and helper connection.
@@ -919,7 +919,7 @@ final class AppViewModel: ObservableObject {
     func confirmInstallHelper() {
         helperInstallError = nil
         do {
-            let service = SMAppService.daemon(plistName: "com.aidente.helper.plist")
+            let service = SMAppService.daemon(plistName: "\(BundleIDs.helper).plist")
             try service.register()
             helperInstalled = true
 
@@ -933,7 +933,11 @@ final class AppViewModel: ObservableObject {
             helperInstalled = false
             let nsError = error as NSError
             if nsError.domain == "OSStatus" && nsError.code == -67056 {
-                helperInstallError = "The app is not code-signed. SMAppService requires a signed app bundle.\n\nFix: run ./scripts/build.sh --sign \"Apple Development: you@example.com\" or build via Xcode with a signing team selected."
+                helperInstallError = "Codesigning failure. The app must be signed to install the helper.\n\nRun: ./scripts/build.sh --sign \"Apple Development: ...\"\nor build via Xcode with a signing team selected."
+            } else if nsError.domain == "SMAppServiceErrorDomain" && nsError.code == 1,
+                      error.localizedDescription.lowercased().contains("operation not permitted") {
+                helperInstallError = "macOS blocked the helper daemon.\n\nGo to System Settings \u{2192} General \u{2192} Login Items & Extensions, find Aidente, and enable it. Then click Install Helper again."
+                openLoginItemsSettings()
             } else {
                 helperInstallError = error.localizedDescription
             }
@@ -961,10 +965,16 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    private func openLoginItemsSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     func uninstallHelper() {
         Task {
             try? await helperClient.prepareForUninstall()
-            let service = SMAppService.daemon(plistName: "com.aidente.helper.plist")
+            let service = SMAppService.daemon(plistName: "\(BundleIDs.helper).plist")
             try? await service.unregister()
             await MainActor.run {
                 helperInstalled = false
@@ -977,7 +987,7 @@ final class AppViewModel: ObservableObject {
     func reinstallHelper() {
         Task {
             try? await helperClient.prepareForUninstall()
-            let service = SMAppService.daemon(plistName: "com.aidente.helper.plist")
+            let service = SMAppService.daemon(plistName: "\(BundleIDs.helper).plist")
             try? await service.unregister()
             await MainActor.run {
                 helperInstalled = false
@@ -993,7 +1003,7 @@ final class AppViewModel: ObservableObject {
     }
 
     func checkHelperStatus() {
-        let service = SMAppService.daemon(plistName: "com.aidente.helper.plist")
+        let service = SMAppService.daemon(plistName: "\(BundleIDs.helper).plist")
         helperInstalled = (service.status == .enabled)
 
         if helperInstalled {

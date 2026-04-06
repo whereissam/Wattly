@@ -70,7 +70,7 @@ final class HelperDelegate: NSObject, NSXPCListenerDelegate {
         // TODO: Implement full code signature verification before release:
         //   1. SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: pid])
         //   2. SecCodeCheckValidity(code, .enforceRevocationChecks, requirement)
-        //   3. Requirement: "identifier \"com.aidente.app\" and anchor apple generic"
+        //   3. Requirement: "identifier \"tw.aidente.app\" and anchor apple generic"
 
         AuditLog.shared.log(action: "peer_check", key: "pid=\(pid)", result: "accepted")
         return true

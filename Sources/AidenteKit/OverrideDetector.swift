@@ -131,11 +131,14 @@ public final class OverrideDetector: @unchecked Sendable {
     // MARK: - Optimized Charging
 
     private func isOptimizedChargingEnabled() -> Bool {
-        // macOS stores Optimized Charging state in com.apple.smartcharging preferences
-        // The key "OptimizedBatteryChargingEnabled" defaults to true
-        let defaults = UserDefaults(suiteName: "com.apple.smartcharging")
-        // If the key doesn't exist, assume it's enabled (macOS default)
-        guard let val = defaults?.object(forKey: "OptimizedBatteryChargingEnabled") else {
+        // Read from com.apple.smartcharging domain using CFPreferences
+        // to avoid the TCC "access data from other apps" prompt.
+        let value = CFPreferencesCopyAppValue(
+            "OptimizedBatteryChargingEnabled" as CFString,
+            "com.apple.smartcharging" as CFString
+        )
+        guard let val = value else {
+            // Key absent → assume enabled (macOS default)
             return true
         }
         return (val as? Bool) ?? true

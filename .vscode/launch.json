@@ -1,0 +1,84 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:aidente}",
+            "name": "Debug Aidente",
+            "target": "Aidente",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug Aidente"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:aidente}",
+            "name": "Release Aidente",
+            "target": "Aidente",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release Aidente"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:aidente}",
+            "name": "Debug aidente-cli",
+            "target": "aidente-cli",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug aidente-cli"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:aidente}",
+            "name": "Release aidente-cli",
+            "target": "aidente-cli",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release aidente-cli"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:aidente}",
+            "name": "Debug AidenteHelper",
+            "target": "AidenteHelper",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug AidenteHelper"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:aidente}",
+            "name": "Release AidenteHelper",
+            "target": "AidenteHelper",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release AidenteHelper"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:aidente}",
+            "name": "Debug AidenteWidget",
+            "target": "AidenteWidget",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug AidenteWidget"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:aidente}",
+            "name": "Release AidenteWidget",
+            "target": "AidenteWidget",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release AidenteWidget"
+        }
+    ]
+}

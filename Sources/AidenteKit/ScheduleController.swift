@@ -21,7 +21,7 @@ public final class ScheduleController: @unchecked Sendable {
     private var _activeEntryId: UUID?
     private var timer: DispatchSourceTimer?
     private let lock = NSLock()
-    private let queue = DispatchQueue(label: "com.aidente.schedule")
+    private let queue = DispatchQueue(label: "\(BundleIDs.app).schedule")
 
     public init() {}
 

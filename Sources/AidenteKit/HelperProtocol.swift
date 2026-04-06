@@ -3,7 +3,7 @@ import Foundation
 // MARK: - XPC Protocol (shared between app and helper)
 
 /// The Mach service name used for XPC communication.
-public let kAidenteHelperMachServiceName = "com.aidente.helper"
+public let kAidenteHelperMachServiceName = BundleIDs.helper
 
 /// Current helper protocol version. App and helper must agree on this.
 public let kAidenteHelperProtocolVersion: Int = 6
@@ -58,7 +58,7 @@ public let kAidenteHelperProtocolVersion: Int = 6
 
 // MARK: - XPC Error Domain
 
-public let kAidenteHelperErrorDomain = "com.aidente.helper.error"
+public let kAidenteHelperErrorDomain = BundleIDs.helper + ".error"
 
 public enum HelperErrorCode: Int {
     case unsupportedHardware = 1

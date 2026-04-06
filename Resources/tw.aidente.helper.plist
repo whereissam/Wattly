@@ -3,14 +3,14 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.aidente.helper</string>
+    <string>tw.aidente.helper</string>
 
     <key>BundleProgram</key>
     <string>Contents/MacOS/AidenteHelper</string>
 
     <key>MachServices</key>
     <dict>
-        <key>com.aidente.helper</key>
+        <key>tw.aidente.helper</key>
         <true/>
     </dict>
 

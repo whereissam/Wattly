@@ -147,7 +147,7 @@ final class NotificationManager: @unchecked Sendable {
 
     private func post(id: String, content: UNMutableNotificationContent) {
         let request = UNNotificationRequest(
-            identifier: "com.aidente.\(id)",
+            identifier: "\(BundleIDs.app).\(id)",
             content: content,
             trigger: nil // Deliver immediately
         )

@@ -1,7 +1,8 @@
 import SwiftUI
 import os
+import AidenteKit
 
-private let logger = Logger(subsystem: "com.aidente.app", category: "MenuBarIcon")
+private let logger = Logger(subsystem: BundleIDs.app, category: "MenuBarIcon")
 
 // MARK: - Icon Style
 

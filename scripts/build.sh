@@ -15,8 +15,8 @@ BUILD_CONFIG="debug"
 SIGN_IDENTITY=""
 NOTARIZE=false
 APP_NAME="Aidente"
-BUNDLE_ID="com.aidente.app"
-HELPER_BUNDLE_ID="com.aidente.helper"
+BUNDLE_ID="tw.aidente.app"
+HELPER_BUNDLE_ID="tw.aidente.helper"
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -69,10 +69,8 @@ cp "$BUILD_DIR/Aidente" "$APP_BUNDLE/Contents/MacOS/Aidente"
 cp "$BUILD_DIR/AidenteHelper" "$APP_BUNDLE/Contents/MacOS/AidenteHelper"
 
 # Copy SPM resource bundles (e.g. LucideIcons)
-# SPM's generated Bundle.module looks at Bundle.main.bundleURL (the .app root),
-# so resource bundles must live directly inside the .app directory.
 for bundle in "$BUILD_DIR"/*.bundle; do
-    [ -d "$bundle" ] && cp -R "$bundle" "$APP_BUNDLE/"
+    [ -d "$bundle" ] && cp -R "$bundle" "$APP_BUNDLE/Contents/Resources/"
 done
 
 # Copy app icon
@@ -82,8 +80,8 @@ if [[ -f "$ICON_PATH" ]]; then
 fi
 
 # Copy launchd plist
-cp "$PROJECT_DIR/Resources/com.aidente.helper.plist" \
-   "$APP_BUNDLE/Contents/Library/LaunchDaemons/com.aidente.helper.plist"
+cp "$PROJECT_DIR/Resources/tw.aidente.helper.plist" \
+   "$APP_BUNDLE/Contents/Library/LaunchDaemons/tw.aidente.helper.plist"
 
 # Create Info.plist (includes SMPrivilegedExecutables for code signing)
 cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
@@ -94,7 +92,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
     <key>CFBundleExecutable</key>
     <string>Aidente</string>
     <key>CFBundleIdentifier</key>
-    <string>com.aidente.app</string>
+    <string>tw.aidente.app</string>
     <key>CFBundleName</key>
     <string>Aidente</string>
     <key>CFBundleDisplayName</key>
@@ -117,8 +115,8 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
     <true/>
     <key>SMPrivilegedExecutables</key>
     <dict>
-        <key>com.aidente.helper</key>
-        <string>identifier "com.aidente.helper" and anchor apple generic</string>
+        <key>tw.aidente.helper</key>
+        <string>identifier "tw.aidente.helper" and anchor apple generic</string>
     </dict>
 </dict>
 </plist>
@@ -154,7 +152,7 @@ cat > "$WIDGET_APPEX/Contents/Info.plist" << 'WPLIST'
     <key>CFBundleExecutable</key>
     <string>AidenteWidget</string>
     <key>CFBundleIdentifier</key>
-    <string>com.aidente.app.widget</string>
+    <string>tw.aidente.app.widget</string>
     <key>CFBundleName</key>
     <string>AidenteWidget</string>
     <key>CFBundleDisplayName</key>
@@ -192,10 +190,12 @@ if [[ -n "$SIGN_IDENTITY" ]]; then
 
     # Sign the helper (innermost binary)
     codesign --force --options runtime --sign "$SIGN_IDENTITY" \
+        --identifier "$HELPER_BUNDLE_ID" \
         "$APP_BUNDLE/Contents/MacOS/AidenteHelper"
 
     # Sign the app bundle (outermost) with App Group entitlement
     codesign --force --options runtime --sign "$SIGN_IDENTITY" \
+        --identifier "$BUNDLE_ID" \
         --entitlements "$APP_ENTITLEMENTS" \
         "$APP_BUNDLE"
 

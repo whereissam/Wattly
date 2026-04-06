@@ -1,4 +1,5 @@
 import Foundation
+import AidenteKit
 
 /// Append-only audit log for all privileged SMC operations.
 /// Ring buffer: keeps last 1000 entries in ~/Library/Logs/Aidente/audit.log
@@ -7,7 +8,7 @@ final class AuditLog: @unchecked Sendable {
 
     private let logDir: URL
     private let logFile: URL
-    private let queue = DispatchQueue(label: "com.aidente.helper.audit")
+    private let queue = DispatchQueue(label: "\(BundleIDs.helper).audit")
     private let maxEntries = 1000
 
     private init() {

@@ -11,7 +11,7 @@ final class Watchdog: @unchecked Sendable {
 
     private var timer: DispatchSourceTimer?
     private var lastHeartbeat: Date = Date()
-    private let queue = DispatchQueue(label: "com.aidente.helper.watchdog")
+    private let queue = DispatchQueue(label: "\(BundleIDs.helper).watchdog")
     private var hasActiveClient = false
 
     private init() {}

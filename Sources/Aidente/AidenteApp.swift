@@ -2,7 +2,7 @@ import SwiftUI
 import os
 import AidenteKit
 
-private let logger = Logger(subsystem: "com.aidente.app", category: "AppScene")
+private let logger = Logger(subsystem: BundleIDs.app, category: "AppScene")
 
 /// App delegate: owns the view model, creates the NSStatusItem menu bar icon,
 /// and hosts the compact popover via NSPopover.

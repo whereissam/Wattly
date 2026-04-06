@@ -61,10 +61,13 @@ struct SetupWizardView: View {
 
             Divider()
 
-            stepContent
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, 32)
-                .padding(.vertical, 20)
+            ScrollView {
+                stepContent
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 20)
+            }
+            .frame(maxHeight: .infinity)
 
             Divider()
 
@@ -72,7 +75,7 @@ struct SetupWizardView: View {
                 .padding(.horizontal, 24)
                 .padding(.vertical, 16)
         }
-        .frame(width: 520, height: 500)
+        .frame(width: 560, height: 620)
         .interactiveDismissDisabled(true)
         .animation(.easeInOut(duration: 0.2), value: currentStep)
     }

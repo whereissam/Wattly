@@ -1,6 +1,6 @@
 name: Aidente
 options:
-  bundleIdPrefix: com.aidente
+  bundleIdPrefix: tw.aidente
   deploymentTarget:
     macOS: "14.0"
   xcodeVersion: "15.0"
@@ -66,6 +66,27 @@ targets:
       - target: BatteryKit
       - target: SMCKit
 
+  # ── Privileged helper daemon (runs as root via SMAppService) ─────
+  AidenteHelper:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Sources/AidenteHelper
+        type: group
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: tw.aidente.helper
+        INFOPLIST_FILE: Resources/AidenteHelper-Info.plist
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/Sources/CSMCKit/include
+    dependencies:
+      - target: AidenteKit
+      - target: BatteryKit
+      - target: SMCKit
+      - target: CSMCKit
+      - sdk: IOKit.framework
+
   # ── Widget extension (WidgetKit) ────────────────────────────────
   AidenteWidget:
     type: app-extension
@@ -75,7 +96,7 @@ targets:
         type: group
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.aidente.app.widget
+        PRODUCT_BUNDLE_IDENTIFIER: tw.aidente.app.widget
         INFOPLIST_FILE: SupportFiles/AidenteWidget-Info.plist
         GENERATE_INFOPLIST_FILE: false
         LD_RUNPATH_SEARCH_PATHS:
@@ -106,7 +127,7 @@ targets:
         buildPhase: resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.aidente.app
+        PRODUCT_BUNDLE_IDENTIFIER: tw.aidente.app
         INFOPLIST_FILE: SupportFiles/Info.plist
         GENERATE_INFOPLIST_FILE: false
         CODE_SIGN_ENTITLEMENTS: Resources/Aidente.entitlements
@@ -118,4 +139,18 @@ targets:
       - target: AidenteWidget
         embed: true
         codeSign: true
+      - target: AidenteHelper
+        embed: false
       - sdk: IOKit.framework
+    postBuildScripts:
+      - name: "Copy Helper & LaunchDaemon plist"
+        script: |
+          # Copy helper binary into Contents/MacOS/
+          cp "${BUILT_PRODUCTS_DIR}/AidenteHelper" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/MacOS/AidenteHelper"
+          # Copy launchd plist into Contents/Library/LaunchDaemons/
+          mkdir -p "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchDaemons"
+          cp "${SRCROOT}/Resources/tw.aidente.helper.plist" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchDaemons/tw.aidente.helper.plist"
+          # Re-sign the helper inside the app bundle
+          if [ -n "${CODE_SIGN_IDENTITY}" ]; then
+            codesign --force --options runtime --sign "${CODE_SIGN_IDENTITY}" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/MacOS/AidenteHelper"
+          fi

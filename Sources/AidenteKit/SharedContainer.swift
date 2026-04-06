@@ -7,7 +7,7 @@ import Foundation
 public enum SharedContainer {
 
     /// App Group identifier shared between the app and widget extension.
-    public static let appGroupIdentifier = "group.com.aidente.app"
+    public static let appGroupIdentifier = BundleIDs.appGroup
 
     /// Cached shared directory URL (resolved once).
     public static let sharedDirectory: URL = {
