@@ -1,64 +1,42 @@
 import SwiftUI
 
-/// Safety settings: hard floor, heat protection, on-quit behavior.
+/// Safety settings — AlDente-style vertical list layout.
 struct SafetyView: View {
     @ObservedObject var viewModel: AppViewModel
 
     var body: some View {
         ScrollView {
-            MasonryLayout(columns: 2, spacing: 16) {
-                dischargeProtectionCard
-                heatProtectionCard
-                onQuitCard
+            VStack(alignment: .leading, spacing: 20) {
+                heatProtectionSection
+                Divider()
+                dischargeProtectionSection
+                Divider()
+                onQuitSection
             }
-            .padding(20)
+            .padding(24)
         }
         .navigationTitle("Safety")
     }
 
-    // MARK: - Discharge Protection
-
-    private var dischargeProtectionCard: some View {
-        MetricCard(title: "Discharge Protection", icon: Image(lucide: Lucide.shieldCheck), iconColor: .blue) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Hard Floor")
-                    Spacer()
-                    StyledPicker(
-                        selection: Binding(
-                            get: { viewModel.hardFloor },
-                            set: { viewModel.updateHardFloor($0) }
-                        ),
-                        options: [10, 15, 20, 25, 30],
-                        label: { "\($0)%" }
-                    )
-                }
-
-                Text("Battery will never be drained below this level.")
-                    .scaledFont(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
     // MARK: - Heat Protection
 
-    private var heatProtectionCard: some View {
-        MetricCard(title: "Heat Protection", icon: Image(systemName: "thermometer.sun.fill"), iconColor: .red) {
-            VStack(alignment: .leading, spacing: 8) {
-                Toggle("Enable Heat Protection", isOn: Binding(
-                    get: { viewModel.heatProtectionEnabled },
-                    set: { viewModel.updateHeatProtection($0) }
-                ))
-                .toggleStyle(.pill)
+    private var heatProtectionSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionToggleRow(Image(systemName: "flame"), "Heat Protection",
+                             tooltip: "Automatically pause charging when battery temperature is too high.",
+                             isOn: Binding(
+                                get: { viewModel.heatProtectionEnabled },
+                                set: { viewModel.updateHeatProtection($0) }
+                             ))
 
-                Text("Automatically pause charging when battery temperature is too high.")
-                    .scaledFont(.caption)
-                    .foregroundStyle(.secondary)
-
-                if viewModel.heatProtectionEnabled {
+            if viewModel.heatProtectionEnabled {
+                GroupedCard {
                     HStack {
+                        Image(systemName: "thermometer.medium")
+                            .scaledFont(.caption, weight: .semibold)
+                            .foregroundStyle(.secondary)
                         Text("Temperature Threshold")
+                            .scaledFont(.caption, weight: .medium)
                         Spacer()
                         StyledPicker(
                             selection: Binding(
@@ -70,18 +48,45 @@ struct SafetyView: View {
                         )
                     }
                 }
+
+                if viewModel.controlState?.isHeatProtectionActive == true {
+                    StatusPill(text: "Charging paused — temperature too high.", color: .red)
+                }
+            } else {
+                StatusPill(text: "Heat protection deactivated.", color: .secondary)
             }
+        }
+    }
+
+    // MARK: - Discharge Protection
+
+    private var dischargeProtectionSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionRow(Image(systemName: "shield"), "Discharge Protection",
+                       tooltip: "Battery will never be drained below this level.") {
+                StyledPicker(
+                    selection: Binding(
+                        get: { viewModel.hardFloor },
+                        set: { viewModel.updateHardFloor($0) }
+                    ),
+                    options: [10, 15, 20, 25, 30],
+                    label: { "\($0)%" }
+                )
+            }
+
+            Text("Hard floor prevents battery from draining below the set level.")
+                .scaledFont(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 
     // MARK: - On Quit
 
-    private var onQuitCard: some View {
-        MetricCard(title: "On Quit", icon: Image(systemName: "power"), iconColor: .secondary) {
-            VStack(alignment: .leading, spacing: 8) {
-                Toggle("Reset charging to default when app quits", isOn: $viewModel.autoResetOnQuit)
-                    .toggleStyle(.pill)
-            }
+    private var onQuitSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionToggleRow(Image(systemName: "powerplug"), "Reset on Quit",
+                             tooltip: "Reset charging to default when app quits.",
+                             isOn: $viewModel.autoResetOnQuit)
         }
     }
 }

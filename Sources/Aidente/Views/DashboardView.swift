@@ -6,31 +6,54 @@ import BatteryKit
 /// Card-based dashboard showing all battery metrics at a glance.
 struct DashboardView: View {
     @ObservedObject var viewModel: AppViewModel
+    @State private var isPresented = false
 
     var body: some View {
-        ScrollView {
-            MasonryLayout(columns: 3, spacing: 16) {
-                batterySpecsCard
-                healthCard
-                powerAdapterCard
+        GeometryReader { proxy in
+            let columns = dashboardColumnCount(for: proxy.size.width)
 
-                batteryLevelCard
-                timeRemainingCard
-                cyclesCard
+            ZStack {
+                dashboardBackground
+                    .ignoresSafeArea()
 
-                if let status = viewModel.batteryStatus {
-                    powerFlowCard(status)
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 18) {
+                        dashboardHero
+                            .modifier(DashboardRevealModifier(index: 0, isPresented: isPresented))
+
+                        MasonryLayout(columns: columns, spacing: 18) {
+                            dashboardCard(index: 1) { batterySpecsCard }
+                            dashboardCard(index: 2) { healthCard }
+                            dashboardCard(index: 3) { powerAdapterCard }
+
+                            dashboardCard(index: 4) { batteryLevelCard }
+                            dashboardCard(index: 5) { timeRemainingCard }
+                            dashboardCard(index: 6) { cyclesCard }
+
+                            if let status = viewModel.batteryStatus {
+                                dashboardCard(index: 7) { powerFlowCard(status) }
+                            }
+                            dashboardCard(index: 8) { temperatureCard }
+                            dashboardCard(index: 9) { powerConsumptionCard }
+
+                            dashboardCard(index: 10) { lastCalibrationCard }
+                            dashboardCard(index: 11) { maximumCapacityCard }
+                            dashboardCard(index: 12) { chargeStatusCard }
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 16)
+                    .padding(.bottom, 26)
                 }
-                temperatureCard
-                powerConsumptionCard
-
-                lastCalibrationCard
-                maximumCapacityCard
-                chargeStatusCard
             }
-            .padding(20)
+            .navigationTitle("Dashboard")
+            .onAppear {
+                guard !isPresented else { return }
+                withAnimation(.smooth(duration: 0.75)) {
+                    isPresented = true
+                }
+            }
         }
-        .navigationTitle("Dashboard")
     }
 
     // MARK: - Row 1
@@ -53,17 +76,13 @@ struct DashboardView: View {
     private var healthCard: some View {
         MetricCard(title: "Battery Health", icon: Image(lucide: Lucide.heartPulse), iconColor: healthColor) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(viewModel.batteryStatus.map {
-                    String(format: "%.1f%%", $0.healthPercent)
-                } ?? "--")
-                    .scaledFont(size: 32, weight: .medium, design: .rounded)
-                    .monospacedDigit()
+                primaryValue(
+                    viewModel.batteryStatus.map { String(format: "%.1f%%", $0.healthPercent) } ?? "--"
+                )
 
                 if let status = viewModel.batteryStatus {
-                    ProgressView(value: min(status.healthPercent, 100), total: 100)
-                        .tint(healthColor)
-                        .scaleEffect(y: 1.5)
-                        .padding(.vertical, 2)
+                    dashboardProgress(value: min(status.healthPercent, 100), total: 100, tint: healthColor)
+                        .padding(.vertical, 4)
 
                     Text("\(status.maxCapacity) / \(status.designCapacity) mAh")
                         .scaledFont(.caption)
@@ -113,9 +132,7 @@ struct DashboardView: View {
                             .scaledFont(.callout, weight: .medium)
                     }
                     if let watts = viewModel.batteryStatus?.adapterWatts {
-                        Text(String(format: "%.0fW", watts))
-                            .scaledFont(size: 32, weight: .medium, design: .rounded)
-                            .monospacedDigit()
+                        primaryValue(String(format: "%.0fW", watts))
                     }
                     if let v = viewModel.batteryStatus?.adapterVoltage,
                        let a = viewModel.batteryStatus?.adapterAmperage {
@@ -137,9 +154,7 @@ struct DashboardView: View {
     private var batteryLevelCard: some View {
         MetricCard(title: "Battery Level", icon: Image(systemName: "battery.100percent"), iconColor: .green) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
-                    .scaledFont(size: 32, weight: .medium, design: .rounded)
-                    .monospacedDigit()
+                primaryValue("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
 
                 HStack(spacing: 4) {
                     Image(systemName: viewModel.batteryStatus?.isACConnected == true
@@ -164,22 +179,17 @@ struct DashboardView: View {
         MetricCard(title: "Time Remaining", icon: Image(lucide: Lucide.clock), iconColor: .indigo) {
             VStack(alignment: .leading, spacing: 4) {
                 if let ttf = viewModel.batteryStatus?.timeToFull, ttf > 0 {
-                    Text(formatMinutes(ttf))
-                        .scaledFont(size: 32, weight: .medium, design: .rounded)
-                        .monospacedDigit()
+                    primaryValue(formatMinutes(ttf))
                     Text("until full")
                         .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 } else if let tte = viewModel.batteryStatus?.timeToEmpty, tte > 0 {
-                    Text(formatMinutes(tte))
-                        .scaledFont(size: 32, weight: .medium, design: .rounded)
-                        .monospacedDigit()
+                    primaryValue(formatMinutes(tte))
                     Text("until empty")
                         .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 } else {
-                    Text("--")
-                        .scaledFont(size: 32, weight: .medium, design: .rounded)
+                    primaryValue("--")
                     Text(viewModel.batteryStatus?.isACConnected == true ? "Fully charged" : "Calculating...")
                         .scaledFont(.caption)
                         .foregroundStyle(.secondary)
@@ -191,9 +201,7 @@ struct DashboardView: View {
     private var cyclesCard: some View {
         MetricCard(title: "Battery Cycles", icon: Image(lucide: Lucide.rotateCcw), iconColor: .blue) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(viewModel.batteryStatus?.cycleCount ?? 0)")
-                    .scaledFont(size: 32, weight: .medium, design: .rounded)
-                    .monospacedDigit()
+                primaryValue("\(viewModel.batteryStatus?.cycleCount ?? 0)")
 
                 Text("of ~1000 recommended")
                     .scaledFont(.caption)
@@ -241,16 +249,13 @@ struct DashboardView: View {
         MetricCard(title: "Battery Temperature", icon: Image(systemName: "thermometer.medium"), iconColor: tempColor) {
             VStack(alignment: .leading, spacing: 4) {
                 if let temp = viewModel.batteryStatus?.temperature, temp > 0 {
-                    Text(String(format: "%.1f\u{00B0}C", temp))
-                        .scaledFont(size: 32, weight: .medium, design: .rounded)
-                        .monospacedDigit()
+                    primaryValue(String(format: "%.1f\u{00B0}C", temp))
 
                     Text(temperatureLabel(temp))
                         .scaledFont(.caption)
                         .foregroundStyle(tempColor)
                 } else {
-                    Text("--")
-                        .scaledFont(size: 32, weight: .medium, design: .rounded)
+                    primaryValue("--")
                 }
             }
         }
@@ -261,9 +266,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let status = viewModel.batteryStatus {
                     let flow = PowerFlowData.from(status)
-                    Text(String(format: "%.1f W", flow.systemWatts))
-                        .scaledFont(size: 32, weight: .medium, design: .rounded)
-                        .monospacedDigit()
+                    primaryValue(String(format: "%.1f W", flow.systemWatts))
 
                     Text("System draw")
                         .scaledFont(.caption)
@@ -273,8 +276,7 @@ struct DashboardView: View {
                         .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 } else {
-                    Text("-- W")
-                        .scaledFont(size: 32, weight: .medium, design: .rounded)
+                    primaryValue("-- W")
                 }
             }
         }
@@ -320,9 +322,7 @@ struct DashboardView: View {
         MetricCard(title: "Maximum Capacity", icon: Image(systemName: "battery.100percent.bolt"), iconColor: .mint) {
             VStack(alignment: .leading, spacing: 4) {
                 if let status = viewModel.batteryStatus {
-                    Text("\(status.maxCapacity) mAh")
-                        .scaledFont(size: 32, weight: .medium, design: .rounded)
-                        .monospacedDigit()
+                    primaryValue("\(status.maxCapacity) mAh")
 
                     Text("Design: \(status.designCapacity) mAh")
                         .scaledFont(.caption)
@@ -399,6 +399,248 @@ struct DashboardView: View {
 
     // MARK: - Helpers
 
+    @ViewBuilder
+    private func dashboardCard<Content: View>(index: Int, @ViewBuilder content: () -> Content) -> some View {
+        content()
+            .modifier(DashboardRevealModifier(index: index, isPresented: isPresented))
+    }
+
+    private var dashboardHero: some View {
+        return VStack(alignment: .leading, spacing: 18) {
+            heroTopRow
+            VStack(alignment: .leading, spacing: 10) {
+                dashboardProgress(value: Double(viewModel.batteryStatus?.currentPercent ?? 0), total: 100, tint: batteryTint)
+                heroPillsRow
+            }
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(nsColor: .windowBackgroundColor).opacity(0.92),
+                            batteryTint.opacity(0.1),
+                            Color(nsColor: .controlBackgroundColor).opacity(0.82)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .fill(.ultraThinMaterial.opacity(0.65))
+                }
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            .white.opacity(0.32),
+                            batteryTint.opacity(0.16),
+                            .white.opacity(0.08)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+        )
+        .shadow(color: batteryTint.opacity(0.18), radius: 30, x: 0, y: 18)
+    }
+
+    private var heroTopRow: some View {
+        HStack(alignment: .top, spacing: 20) {
+            heroHeadline
+            Spacer(minLength: 0)
+            heroStatsColumn
+        }
+    }
+
+    private var heroHeadline: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Text("Battery overview")
+                    .scaledFont(.caption, weight: .semibold)
+                    .foregroundStyle(.secondary)
+                    .textCase(.uppercase)
+
+                DashboardStatusPill(
+                    title: viewModel.batteryStatus?.isACConnected == true ? "AC connected" : "On battery",
+                    tint: viewModel.batteryStatus?.isACConnected == true ? .green : .orange
+                )
+            }
+
+            Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
+                .scaledFont(size: 54, weight: .semibold, design: .rounded, monospacedDigit: true)
+                .contentTransition(.numericText())
+
+            Text(heroSummary)
+                .scaledFont(size: 18, weight: .medium, design: .rounded)
+                .foregroundStyle(.primary.opacity(0.75))
+        }
+    }
+
+    private var heroStatsColumn: some View {
+        VStack(alignment: .trailing, spacing: 10) {
+            statusLine(
+                title: "Health",
+                value: String(format: "%.1f%%", viewModel.batteryStatus?.healthPercent ?? 0),
+                tint: healthColor
+            )
+            statusLine(
+                title: "Cycles",
+                value: "\(viewModel.batteryStatus?.cycleCount ?? 0)",
+                tint: .blue
+            )
+            statusLine(
+                title: "Temperature",
+                value: heroTemperatureValue,
+                tint: tempColor
+            )
+        }
+    }
+
+    private var heroPillsRow: some View {
+        HStack(spacing: 10) {
+            DashboardStatusPill(title: chargeStatusLabel, tint: statusColor)
+
+            if viewModel.chargeControlEnabled {
+                DashboardStatusPill(title: "Limit \(viewModel.chargeLimitPercent)%", tint: .blue)
+            }
+
+            if let adapterWatts = viewModel.batteryStatus?.adapterWatts,
+               viewModel.batteryStatus?.isACConnected == true {
+                DashboardStatusPill(title: String(format: "%.0fW adapter", adapterWatts), tint: .green)
+            }
+        }
+    }
+
+    private var dashboardBackground: some View {
+        ZStack {
+            Color(nsColor: .windowBackgroundColor)
+
+            LinearGradient(
+                colors: [
+                    batteryTint.opacity(0.1),
+                    .clear,
+                    healthColor.opacity(0.08)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            Circle()
+                .fill(batteryTint.opacity(0.1))
+                .frame(width: 420, height: 420)
+                .blur(radius: 100)
+                .offset(x: -280, y: -160)
+
+            Circle()
+                .fill(healthColor.opacity(0.08))
+                .frame(width: 360, height: 360)
+                .blur(radius: 90)
+                .offset(x: 340, y: -120)
+        }
+    }
+
+    private func primaryValue(_ value: String) -> some View {
+        Text(value)
+            .scaledFont(size: 32, weight: .medium, design: .rounded, monospacedDigit: true)
+            .contentTransition(.numericText())
+    }
+
+    private func dashboardProgress(value: Double, total: Double, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            GeometryReader { proxy in
+                let safeTotal = max(total, 1)
+                let ratio = max(0, min(value / safeTotal, 1))
+
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(.white.opacity(0.07))
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [tint.opacity(0.95), tint.opacity(0.4)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: max(10, proxy.size.width * ratio))
+                }
+            }
+            .frame(height: 10)
+            .animation(.smooth(duration: 0.6), value: value)
+
+            Text(String(format: "%.0f / %.0f", value, total))
+                .scaledFont(.caption2, weight: .medium, monospacedDigit: true)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func statusLine(title: String, value: String, tint: Color) -> some View {
+        HStack(spacing: 10) {
+            Circle()
+                .fill(tint)
+                .frame(width: 8, height: 8)
+                .shadow(color: tint.opacity(0.35), radius: 6)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .scaledFont(.caption2, weight: .medium)
+                    .foregroundStyle(.secondary)
+                Text(value)
+                    .scaledFont(.callout, weight: .semibold, monospacedDigit: true)
+                    .contentTransition(.numericText())
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(.white.opacity(0.06))
+        )
+    }
+
+    private var heroSummary: String {
+        if viewModel.controlState?.isHeatProtectionActive == true {
+            return "Charging is paused while battery temperature stays elevated."
+        }
+        if viewModel.controlState?.isInhibiting == true {
+            return "Charge limit is holding steady to reduce unnecessary wear."
+        }
+        if viewModel.batteryStatus?.isCharging == true {
+            return "Power is flowing in now, with headroom available for top-off."
+        }
+        if viewModel.batteryStatus?.isACConnected == true {
+            return "Adapter power is covering system load without active charging."
+        }
+        return "The Mac is currently running from battery reserve."
+    }
+
+    private var batteryTint: Color {
+        if viewModel.batteryStatus?.isACConnected == true {
+            return .green
+        }
+        return .blue
+    }
+
+    private var heroTemperatureValue: String {
+        guard let temp = viewModel.batteryStatus?.temperature, temp > 0 else { return "--" }
+        return String(format: "%.1f\u{00B0}C", temp)
+    }
+
+    private func dashboardColumnCount(for width: CGFloat) -> Int {
+        switch width {
+        case ..<860: return 1
+        case ..<1220: return 2
+        default: return 3
+        }
+    }
+
     private func specRow(_ label: String, _ value: String) -> some View {
         HStack {
             Text(label)
@@ -469,6 +711,47 @@ struct DashboardView: View {
         let m = minutes % 60
         if h > 0 { return "\(h)h \(m)m" }
         return "\(m) min"
+    }
+}
+
+private struct DashboardStatusPill: View {
+    let title: String
+    let tint: Color
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(tint)
+                .frame(width: 7, height: 7)
+                .shadow(color: tint.opacity(0.35), radius: 6)
+
+            Text(title)
+                .scaledFont(.caption, weight: .medium)
+        }
+        .foregroundStyle(.primary.opacity(0.76))
+        .padding(.horizontal, 11)
+        .padding(.vertical, 7)
+        .background(
+            Capsule()
+                .fill(.white.opacity(0.08))
+        )
+    }
+}
+
+private struct DashboardRevealModifier: ViewModifier {
+    let index: Int
+    let isPresented: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isPresented ? 1 : 0)
+            .offset(y: isPresented ? 0 : 22)
+            .scaleEffect(isPresented ? 1 : 0.985)
+            .animation(
+                .spring(response: 0.58, dampingFraction: 0.86)
+                    .delay(Double(index) * 0.035),
+                value: isPresented
+            )
     }
 }
 

@@ -1,46 +1,45 @@
 import SwiftUI
 
-/// Notification settings: enable notifications, smart alerts.
+/// Notification settings — AlDente-style vertical list layout.
 struct NotificationsSettingsView: View {
     @ObservedObject var viewModel: AppViewModel
 
     var body: some View {
         ScrollView {
-            MasonryLayout(columns: 2, spacing: 16) {
-                notificationsCard
-                smartAlertsCard
+            VStack(alignment: .leading, spacing: 20) {
+                notificationsSection
+                Divider()
+                smartAlertsSection
             }
-            .padding(20)
+            .padding(24)
         }
         .navigationTitle("Notifications")
     }
 
     // MARK: - Notifications
 
-    private var notificationsCard: some View {
-        MetricCard(title: "Notifications", icon: Image(lucide: Lucide.bell), iconColor: .orange) {
-            VStack(alignment: .leading, spacing: 8) {
-                Toggle("Enable notifications", isOn: $viewModel.notificationsEnabled)
-                    .toggleStyle(.pill)
+    private var notificationsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionToggleRow(Image(lucide: Lucide.bell), "Notifications",
+                             tooltip: "Get notified when charge limits are reached, heat protection activates, and calibration progresses.",
+                             isOn: $viewModel.notificationsEnabled)
 
-                Text("Get notified when charge limits are reached, heat protection activates, and calibration progresses.")
-                    .scaledFont(.caption)
-                    .foregroundStyle(.secondary)
+            if viewModel.notificationsEnabled {
+                StatusPill(text: "Notifications enabled.", color: .secondary)
             }
         }
     }
 
     // MARK: - Smart Alerts
 
-    private var smartAlertsCard: some View {
-        MetricCard(title: "Smart Alerts", icon: Image(systemName: "brain.head.profile.fill"), iconColor: .purple) {
-            VStack(alignment: .leading, spacing: 8) {
-                Toggle("Smart battery alerts", isOn: $viewModel.smartAlertsEnabled)
-                    .toggleStyle(.pill)
+    private var smartAlertsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionToggleRow(Image(systemName: "brain.head.profile"), "Smart Alerts",
+                             tooltip: "Occasional alerts for high cycle count, low health, or elevated temperature.",
+                             isOn: $viewModel.smartAlertsEnabled)
 
-                Text("Occasional alerts for high cycle count, low health, or elevated temperature.")
-                    .scaledFont(.caption)
-                    .foregroundStyle(.secondary)
+            if viewModel.smartAlertsEnabled {
+                StatusPill(text: "Smart battery alerts active.", color: .secondary)
             }
         }
     }

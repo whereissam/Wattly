@@ -93,7 +93,7 @@ open Aidente.xcodeproj
 
 > **Helper daemon and Xcode:** Xcode builds do not include the privileged helper daemon (`AidenteHelper`). The helper is only bundled by `build.sh`. To use the helper (required for charge control), build with `build.sh --sign` instead. See the [Install (release)](#install-release) section.
 
-> **Widgets:** Desktop widgets require the app to be code-signed. Building via Xcode with automatic signing is the easiest way to get widgets working. After launching the app, right-click the desktop > **Edit Widgets** > search "Aidente".
+> **Widgets:** Desktop widgets require the app to be code-signed and launched as a real `.app` bundle. Building via Xcode with automatic signing is the easiest way to get widgets working. After launching the app once, right-click the desktop > **Edit Widgets** > search "Aidente".
 
 #### Xcode vs. build script
 
@@ -304,9 +304,13 @@ Aidente provides macOS desktop widgets (requires macOS 14 Sonoma+) for at-a-glan
 
 ### Adding Widgets
 
-1. Right-click the desktop and select **Edit Widgets** (or open Notification Center and click **Edit Widgets**)
-2. Search for **"Aidente"** or **"Battery"**
-3. Drag a widget onto the desktop
+1. Build a signed `Aidente.app` bundle.
+2. Move `Aidente.app` into `/Applications`.
+3. Launch `/Applications/Aidente.app` at least once so macOS can register the embedded widget extension.
+4. Right-click the desktop and select **Edit Widgets** (or open Notification Center and click **Edit Widgets**).
+5. Search for **"Aidente"** or **"Battery"**.
+6. Drag a widget onto the desktop.
+7. For **Battery Metric**, click **Edit Widget** to choose which metric to show.
 
 ### Available Widgets
 
@@ -335,15 +339,18 @@ Aidente provides macOS desktop widgets (requires macOS 14 Sonoma+) for at-a-glan
 
 ### Requirements for Widget Discovery
 
-Widgets require the app to be **code-signed** for macOS to register the extension. Unsigned debug builds will not appear in the widget gallery.
+Widgets require the app to be **code-signed** for macOS to register the extension. Unsigned debug builds, raw binaries, or unlaunched app bundles will not appear in the widget gallery.
 
 ```bash
 # Option 1: Build with a signing identity
 ./scripts/build.sh --release --sign "Apple Development: your@email.com"
 
-# Option 2: Ad-hoc sign an existing build
-codesign -s - --force --deep .build/bundle/Aidente.app/Contents/PlugIns/AidenteWidget.appex
-codesign -s - --force --deep .build/bundle/Aidente.app
+# Move the signed app to /Applications and launch it once
+cp -R .build/bundle/Aidente.app /Applications/
+open /Applications/Aidente.app
+
+# Option 2: Build and run from Xcode with automatic signing
+# Then launch the built app once from DerivedData before opening Edit Widgets
 ```
 
 To get a signing identity (free Apple ID is sufficient):
@@ -351,7 +358,7 @@ To get a signing identity (free Apple ID is sufficient):
 2. Xcode automatically creates a development signing certificate
 3. Run `security find-identity -v -p codesigning` to see the identity name
 
-After signing, launch the app at least once: `open .build/bundle/Aidente.app`
+After signing, launch the app bundle at least once. For the least friction with widget discovery, use `/Applications/Aidente.app`.
 
 ### Widget Data
 

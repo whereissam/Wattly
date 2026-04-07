@@ -1,7 +1,7 @@
 import SwiftUI
 import AidenteKit
 
-/// Schedule management: list schedules, add/edit, quick "ready by" actions.
+/// Schedule management — AlDente-style vertical list layout.
 struct ScheduleView: View {
     @ObservedObject var viewModel: AppViewModel
     @State private var showAddSheet = false
@@ -9,14 +9,16 @@ struct ScheduleView: View {
 
     var body: some View {
         ScrollView {
-            MasonryLayout(columns: 2, spacing: 16) {
-                schedulesCard
-                quickActionsCard
+            VStack(alignment: .leading, spacing: 20) {
+                schedulesSection
+                Divider()
+                quickAddSection
                 if let active = viewModel.activeSchedule {
-                    activeScheduleCard(active)
+                    Divider()
+                    activeScheduleSection(active)
                 }
             }
-            .padding(20)
+            .padding(24)
         }
         .navigationTitle("Schedule")
         .sheet(isPresented: $showAddSheet) {
@@ -29,44 +31,50 @@ struct ScheduleView: View {
 
     // MARK: - Schedules
 
-    private var schedulesCard: some View {
-        MetricCard(title: "Charge Schedules", icon: Image(lucide: Lucide.calendarClock), iconColor: .blue) {
-            VStack(alignment: .leading, spacing: 8) {
-                if viewModel.scheduleEntries.isEmpty {
-                    Text("No schedules configured. Add one to automate charging.")
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(viewModel.scheduleEntries) { entry in
-                        scheduleRow(entry)
-                        if entry.id != viewModel.scheduleEntries.last?.id {
-                            Divider()
-                        }
-                    }
-                }
-
+    private var schedulesSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionRow(Image(lucide: Lucide.calendarClock), "Charge Schedules") {
                 Button {
                     showAddSheet = true
                 } label: {
-                    HStack(spacing: 6) {
-                        Image(lucide: Lucide.circlePlus, pointSize: 12)
-                        Text("Add Schedule")
+                    HStack(spacing: 4) {
+                        Image(systemName: "plus")
+                            .scaledFont(.caption2)
+                        Text("Add")
                     }
                 }
                 .buttonStyle(.capsuleSmall)
             }
+
+            if viewModel.scheduleEntries.isEmpty {
+                StatusPill(text: "No schedules configured. Add one to automate charging.", color: .secondary)
+            } else {
+                GroupedCard {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(viewModel.scheduleEntries.enumerated()), id: \.element.id) { index, entry in
+                            scheduleRow(entry)
+                            if index < viewModel.scheduleEntries.count - 1 {
+                                Divider()
+                                    .padding(.vertical, 8)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
-    // MARK: - Quick Actions
+    // MARK: - Quick Add
 
-    private var quickActionsCard: some View {
-        MetricCard(title: "Quick Add", icon: Image(systemName: "bolt.circle.fill"), iconColor: .green) {
-            VStack(alignment: .leading, spacing: 8) {
+    private var quickAddSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(Image(systemName: "bolt.circle"), "Quick Add")
+
+            GroupedCard {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Ready by 8:00 AM at 100%")
-                            .scaledFont(.subheadline)
+                            .scaledFont(.subheadline, weight: .medium)
                         Text("Charge to 100% by 8 AM daily, starting as late as possible.")
                             .scaledFont(.caption)
                             .foregroundStyle(.secondary)
@@ -91,20 +99,16 @@ struct ScheduleView: View {
 
     // MARK: - Active Schedule
 
-    private func activeScheduleCard(_ active: ScheduleEntry) -> some View {
-        MetricCard(title: "Currently Active", icon: Image(systemName: "play.circle.fill"), iconColor: .blue) {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(.blue)
-                    .frame(width: 8, height: 8)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(active.name)
-                        .scaledFont(.subheadline, weight: .medium)
-                    Text(scheduleDescription(active))
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
-                }
+    private func activeScheduleSection(_ active: ScheduleEntry) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionRow(Image(systemName: "play.circle"), "Currently Active") {
+                EmptyView()
             }
+
+            StatusPill(
+                text: "\(active.name) — \(scheduleDescription(active))",
+                color: .blue
+            )
         }
     }
 
@@ -150,14 +154,16 @@ struct ScheduleView: View {
             Button {
                 editingEntry = entry
             } label: {
-                Image(lucide: Lucide.pencil, pointSize: 12)
+                Image(systemName: "pencil")
+                    .scaledFont(.caption)
             }
             .buttonStyle(.plain)
 
             Button {
                 viewModel.removeScheduleEntry(entry.id)
             } label: {
-                Image(lucide: Lucide.trash2, pointSize: 12)
+                Image(systemName: "trash")
+                    .scaledFont(.caption)
                     .foregroundStyle(.red)
             }
             .buttonStyle(.plain)
@@ -169,7 +175,7 @@ struct ScheduleView: View {
         case .window:
             let start = ScheduleEntry.formatTime(entry.startTime)
             let end = ScheduleEntry.formatTime(entry.endTime)
-            return "\(start)\u{2013}\(end): \(entry.targetPercent)%, otherwise \(entry.outsidePercent)%"
+            return "\(start)–\(end): \(entry.targetPercent)%, otherwise \(entry.outsidePercent)%"
         case .readyBy:
             let time = ScheduleEntry.formatTime(entry.endTime)
             return "Ready by \(time) at \(entry.targetPercent)%, otherwise \(entry.outsidePercent)%"
@@ -299,7 +305,7 @@ private struct ScheduleEditSheet: View {
         if mode == .readyBy {
             defaultName = "Ready by \(ScheduleEntry.formatTime(endComps))"
         } else {
-            defaultName = "\(ScheduleEntry.formatTime(startComps))\u{2013}\(ScheduleEntry.formatTime(endComps))"
+            defaultName = "\(ScheduleEntry.formatTime(startComps))–\(ScheduleEntry.formatTime(endComps))"
         }
 
         let newEntry = ScheduleEntry(

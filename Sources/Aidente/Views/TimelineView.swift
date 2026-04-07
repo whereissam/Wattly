@@ -113,6 +113,12 @@ struct CompactTimelineView: View {
             EmptyView()
         } else {
             VStack(alignment: .leading, spacing: 4) {
+                Text("Recent activity")
+                    .scaledFont(.caption2, weight: .semibold)
+                    .foregroundStyle(.tertiary)
+                    .textCase(.uppercase)
+                    .padding(.bottom, 2)
+
                 ForEach(Array(events.prefix(5))) { event in
                     HStack(spacing: 5) {
                         Image(systemName: event.iconName)
@@ -132,6 +138,11 @@ struct CompactTimelineView: View {
                     }
                 }
             }
+            .padding(10)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(.white.opacity(0.04))
+            )
         }
     }
 

@@ -1,31 +1,34 @@
 import SwiftUI
 
-/// Menu bar display settings: icon style, spacing, percent, watts, hardware %, power flow, update interval.
+/// Menu bar display settings — AlDente-style vertical list layout.
 struct MenuBarSettingsView: View {
     @ObservedObject var viewModel: AppViewModel
 
     var body: some View {
         ScrollView {
-            MasonryLayout(columns: 2, spacing: 16) {
-                iconStyleCard
-                layoutCard
-                displayCard
+            VStack(alignment: .leading, spacing: 20) {
+                iconStyleSection
+                Divider()
+                displaySection
+                Divider()
+                layoutSection
             }
-            .padding(20)
+            .padding(24)
         }
         .navigationTitle("Menu Bar")
     }
 
     // MARK: - Icon Style
 
-    private var iconStyleCard: some View {
-        MetricCard(title: "Icon Style", icon: Image(systemName: "paintbrush.fill"), iconColor: .purple) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 2), spacing: 12) {
+    private var iconStyleSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(Image(systemName: "paintpalette"), "Icon Style")
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
                 ForEach(MenuBarIconStyle.allCases) { style in
                     iconStyleCell(style)
                 }
             }
-            .padding(.vertical, 4)
         }
     }
 
@@ -33,10 +36,10 @@ struct MenuBarSettingsView: View {
         let isSelected = viewModel.resolvedIconStyle == style
         return VStack(spacing: 6) {
             Image(systemName: style.previewIcon)
-                .font(.system(size: 22))
-                .frame(height: 28)
+                .font(.system(size: 20))
+                .frame(height: 24)
             Text(style.rawValue)
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 9, weight: .medium))
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity)
@@ -55,22 +58,72 @@ struct MenuBarSettingsView: View {
         }
     }
 
+    // MARK: - Display
+
+    private var displaySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(Image(systemName: "eye"), "Display")
+
+            GroupedCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionToggleRow(Image(systemName: "number"), "Show Battery Percentage",
+                                     isOn: $viewModel.showPercentInMenuBar)
+
+                    Divider()
+
+                    SectionToggleRow(Image(systemName: "bolt"), "Show Power (Watts)",
+                                     isOn: $viewModel.showWattsInMenuBar)
+
+                    Divider()
+
+                    SectionToggleRow(Image(systemName: "cpu"), "Hardware Battery Percentage",
+                                     tooltip: "Shows raw battery percentage from hardware alongside macOS-smoothed value.",
+                                     isOn: $viewModel.showHardwarePercent)
+
+                    Divider()
+
+                    SectionToggleRow(Image(systemName: "chart.bar"), "Power Flow Diagram",
+                                     tooltip: "Animated diagram of power flowing between AC, system, and battery in the popover.",
+                                     isOn: $viewModel.showPowerFlow)
+
+                    Divider()
+
+                    SectionRow(Image(systemName: "clock"), "Update Interval") {
+                        StyledPicker(
+                            selection: $viewModel.menuBarUpdateInterval,
+                            options: [1.0, 5.0, 15.0, 30.0],
+                            label: { "\(Int($0))s" }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: - Layout
 
-    private var layoutCard: some View {
-        MetricCard(title: "Menu Bar Layout", icon: Image(systemName: "ruler.fill"), iconColor: .indigo) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Item Spacing")
+    private var layoutSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(Image(systemName: "ruler"), "Layout")
 
-                StyledSlider(value: $viewModel.menuBarItemSpacing, range: 0...20, step: 1, tint: .indigo, suffix: "pt")
+            GroupedCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Item Spacing")
+                            .scaledFont(.caption, weight: .medium)
+                        Spacer()
+                    }
 
-                // Live preview
-                HStack {
-                    Spacer()
-                    menuBarPreview
-                    Spacer()
+                    StyledSlider(value: $viewModel.menuBarItemSpacing, range: 0...20, step: 1, tint: .indigo, suffix: "pt")
+
+                    // Live preview
+                    HStack {
+                        Spacer()
+                        menuBarPreview
+                        Spacer()
+                    }
+                    .padding(.top, 4)
                 }
-                .padding(.top, 4)
             }
         }
     }
@@ -96,40 +149,5 @@ struct MenuBarSettingsView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(.quaternary, in: Capsule())
-    }
-
-    // MARK: - Display
-
-    private var displayCard: some View {
-        MetricCard(title: "Menu Bar Display", icon: Image(systemName: "eye.fill"), iconColor: .blue) {
-            VStack(alignment: .leading, spacing: 8) {
-                Toggle("Show battery percentage", isOn: $viewModel.showPercentInMenuBar)
-                    .toggleStyle(.pill)
-                Toggle("Show power (watts)", isOn: $viewModel.showWattsInMenuBar)
-                    .toggleStyle(.pill)
-
-                Toggle("Show hardware battery percentage", isOn: $viewModel.showHardwarePercent)
-                    .toggleStyle(.pill)
-                Text("Shows the raw battery percentage from hardware alongside the macOS-smoothed value.")
-                    .scaledFont(.caption)
-                    .foregroundStyle(.secondary)
-
-                Toggle("Show power flow diagram", isOn: $viewModel.showPowerFlow)
-                    .toggleStyle(.pill)
-                Text("Animated diagram of power flowing between AC, system, and battery in the popover.")
-                    .scaledFont(.caption)
-                    .foregroundStyle(.secondary)
-
-                HStack {
-                    Text("Update Interval")
-                    Spacer()
-                    StyledPicker(
-                        selection: $viewModel.menuBarUpdateInterval,
-                        options: [1.0, 5.0, 15.0, 30.0],
-                        label: { "\(Int($0))s" }
-                    )
-                }
-            }
-        }
     }
 }
