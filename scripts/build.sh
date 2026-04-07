@@ -1,17 +1,18 @@
 #!/bin/bash
 set -euo pipefail
 
-# Aidente build script — builds, bundles, and optionally signs/notarizes.
+# Aidente build script — builds via xcodebuild, bundles, and optionally signs/notarizes.
 # Usage:
 #   ./scripts/build.sh                    # Debug build, no signing
 #   ./scripts/build.sh --release          # Release build
-#   ./scripts/build.sh --release --sign "Developer ID Application: ..."
+#   ./scripts/build.sh --release --sign "Apple Development: ..."
 #   ./scripts/build.sh --release --sign "..." --notarize
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 
 BUILD_CONFIG="debug"
+XCODE_CONFIG="Debug"
 SIGN_IDENTITY=""
 NOTARIZE=false
 APP_NAME="Aidente"
@@ -23,6 +24,7 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --release)
             BUILD_CONFIG="release"
+            XCODE_CONFIG="Release"
             shift
             ;;
         --sign)
@@ -49,156 +51,107 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-BUILD_DIR="$PROJECT_DIR/.build/$BUILD_CONFIG"
 OUTPUT_DIR="$PROJECT_DIR/.build/bundle"
 APP_BUNDLE="$OUTPUT_DIR/$APP_NAME.app"
 DMG_PATH="$OUTPUT_DIR/$APP_NAME.dmg"
 
-echo "==> Building ($BUILD_CONFIG)..."
+# Ensure Xcode project is up to date
+echo "==> Generating Xcode project..."
 cd "$PROJECT_DIR"
-swift build -c "$BUILD_CONFIG"
+if command -v xcodegen &>/dev/null; then
+    xcodegen generate
+else
+    echo "    xcodegen not found — using existing .xcodeproj"
+fi
 
-echo "==> Creating app bundle..."
+# Build with xcodebuild (this properly builds the widget as an app extension)
+echo "==> Building with xcodebuild ($XCODE_CONFIG)..."
+DERIVED_DATA="$PROJECT_DIR/.build/DerivedData"
+
+SIGN_ARGS=()
+if [[ -n "$SIGN_IDENTITY" ]]; then
+    SIGN_ARGS=(
+        CODE_SIGN_IDENTITY="Apple Development"
+        CODE_SIGNING_REQUIRED=YES
+        CODE_SIGN_STYLE=Automatic
+        DEVELOPMENT_TEAM=7G8HX9M7MF
+    )
+else
+    SIGN_ARGS=(CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO)
+fi
+
+xcodebuild build \
+    -project "$PROJECT_DIR/Aidente.xcodeproj" \
+    -scheme Aidente \
+    -configuration "$XCODE_CONFIG" \
+    -derivedDataPath "$DERIVED_DATA" \
+    "${SIGN_ARGS[@]}" \
+    DSTROOT="$OUTPUT_DIR" \
+    2>&1 | tail -20
+
+# Find the built app
+BUILT_APP="$DERIVED_DATA/Build/Products/$XCODE_CONFIG/Aidente.app"
+if [[ ! -d "$BUILT_APP" ]]; then
+    echo "Error: Built app not found at $BUILT_APP"
+    exit 1
+fi
+
+echo "==> Copying app bundle..."
 rm -rf "$APP_BUNDLE"
-mkdir -p "$APP_BUNDLE/Contents/MacOS"
-mkdir -p "$APP_BUNDLE/Contents/Library/LaunchServices"
-mkdir -p "$APP_BUNDLE/Contents/Library/LaunchDaemons"
-mkdir -p "$APP_BUNDLE/Contents/Resources"
+mkdir -p "$OUTPUT_DIR"
+cp -R "$BUILT_APP" "$APP_BUNDLE"
 
-# Copy binaries
-cp "$BUILD_DIR/Aidente" "$APP_BUNDLE/Contents/MacOS/Aidente"
-# SMJobBless requires helper in Contents/Library/LaunchServices/ named by bundle ID
-cp "$BUILD_DIR/AidenteHelper" "$APP_BUNDLE/Contents/Library/LaunchServices/$HELPER_BUNDLE_ID"
-
-# Copy SPM resource bundles (e.g. LucideIcons)
-for bundle in "$BUILD_DIR"/*.bundle; do
-    [ -d "$bundle" ] && cp -R "$bundle" "$APP_BUNDLE/Contents/Resources/"
-done
-
-# Copy app icon
-ICON_PATH="$PROJECT_DIR/Sources/Aidente/Resources/AppIcon.icns"
-if [[ -f "$ICON_PATH" ]]; then
-    cp "$ICON_PATH" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+# Ensure helper is in the right location for SMJobBless
+echo "    Setting up SMJobBless layout..."
+HELPER_SRC="$DERIVED_DATA/Build/Products/$XCODE_CONFIG/AidenteHelper"
+if [[ -f "$HELPER_SRC" ]]; then
+    mkdir -p "$APP_BUNDLE/Contents/Library/LaunchServices"
+    mkdir -p "$APP_BUNDLE/Contents/Library/LaunchDaemons"
+    cp "$HELPER_SRC" "$APP_BUNDLE/Contents/Library/LaunchServices/$HELPER_BUNDLE_ID"
+    cp "$PROJECT_DIR/Resources/tw.aidente.helper.plist" \
+       "$APP_BUNDLE/Contents/Library/LaunchDaemons/tw.aidente.helper.plist"
 fi
-
-# Copy launchd plist
-cp "$PROJECT_DIR/Resources/tw.aidente.helper.plist" \
-   "$APP_BUNDLE/Contents/Library/LaunchDaemons/tw.aidente.helper.plist"
-
-# Create Info.plist (includes SMPrivilegedExecutables for code signing)
-cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>CFBundleExecutable</key>
-    <string>Aidente</string>
-    <key>CFBundleIdentifier</key>
-    <string>tw.aidente.app</string>
-    <key>CFBundleName</key>
-    <string>Aidente</string>
-    <key>CFBundleDisplayName</key>
-    <string>Aidente</string>
-    <key>CFBundleVersion</key>
-    <string>1</string>
-    <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
-    <key>CFBundlePackageType</key>
-    <string>APPL</string>
-    <key>LSMinimumSystemVersion</key>
-    <string>14.0</string>
-    <key>LSApplicationCategoryType</key>
-    <string>public.app-category.utilities</string>
-    <key>LSUIElement</key>
-    <false/>
-    <key>CFBundleIconFile</key>
-    <string>AppIcon</string>
-    <key>NSHighResolutionCapable</key>
-    <true/>
-    <key>SMPrivilegedExecutables</key>
-    <dict>
-        <key>tw.aidente.helper</key>
-        <string>identifier "tw.aidente.helper" and anchor apple generic</string>
-    </dict>
-</dict>
-</plist>
-PLIST
-
-# Embed Info.plist into helper binary (__info_plist section)
-# This is required for SMAuthorizedClients verification by SMAppService.
-HELPER_PLIST="$PROJECT_DIR/Resources/AidenteHelper-Info.plist"
-if [[ -f "$HELPER_PLIST" ]]; then
-    echo "    Embedding Info.plist into helper binary..."
-    # Convert plist to binary format for embedding
-    PLIST_TMP="$OUTPUT_DIR/helper-info.plist"
-    plutil -convert binary1 -o "$PLIST_TMP" "$HELPER_PLIST"
-    # Use linker to add __info_plist section via a relink, or use lipo/segedit
-    # For SwiftPM builds, we use the sectcreate approach at link time via
-    # linker flags. Since we can't re-link here, copy the plist alongside
-    # the binary for the signing tool to pick up.
-    cp "$HELPER_PLIST" "$APP_BUNDLE/Contents/Resources/AidenteHelper-Info.plist"
-    rm -f "$PLIST_TMP"
-fi
-
-# Create widget extension bundle (.appex)
-echo "    Creating widget extension..."
-WIDGET_APPEX="$APP_BUNDLE/Contents/PlugIns/AidenteWidget.appex"
-mkdir -p "$WIDGET_APPEX/Contents/MacOS"
-cp "$BUILD_DIR/AidenteWidget" "$WIDGET_APPEX/Contents/MacOS/AidenteWidget"
-
-cat > "$WIDGET_APPEX/Contents/Info.plist" << 'WPLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>CFBundleExecutable</key>
-    <string>AidenteWidget</string>
-    <key>CFBundleIdentifier</key>
-    <string>tw.aidente.app.widget</string>
-    <key>CFBundleName</key>
-    <string>AidenteWidget</string>
-    <key>CFBundleDisplayName</key>
-    <string>Aidente Widgets</string>
-    <key>CFBundleVersion</key>
-    <string>1</string>
-    <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
-    <key>CFBundlePackageType</key>
-    <string>APPEX</string>
-    <key>LSMinimumSystemVersion</key>
-    <string>14.0</string>
-    <key>NSExtension</key>
-    <dict>
-        <key>NSExtensionPointIdentifier</key>
-        <string>com.apple.widgetkit-extension</string>
-    </dict>
-</dict>
-</plist>
-WPLIST
 
 echo "    App bundle: $APP_BUNDLE"
 
-# Entitlements
+# Verify widget extension is embedded (extensionkit uses Contents/Extensions/)
+if [[ -d "$APP_BUNDLE/Contents/Extensions/AidenteWidget.appex" ]]; then
+    WIDGET_APPEX="$APP_BUNDLE/Contents/Extensions/AidenteWidget.appex"
+    echo "    Widget extension: embedded OK (Extensions/)"
+elif [[ -d "$APP_BUNDLE/Contents/PlugIns/AidenteWidget.appex" ]]; then
+    WIDGET_APPEX="$APP_BUNDLE/Contents/PlugIns/AidenteWidget.appex"
+    echo "    Widget extension: embedded OK (PlugIns/)"
+else
+    WIDGET_APPEX=""
+    echo "    WARNING: Widget extension not found in app bundle!"
+fi
+
+# Additional code signing (re-sign after helper copy)
 WIDGET_ENTITLEMENTS="$PROJECT_DIR/Resources/AidenteWidget.entitlements"
 APP_ENTITLEMENTS="$PROJECT_DIR/Resources/Aidente.entitlements"
 
-# Code signing
 if [[ -n "$SIGN_IDENTITY" ]]; then
-    echo "==> Signing..."
-    # Sign the widget extension first (innermost) with App Group entitlement
-    codesign --force --options runtime --sign "$SIGN_IDENTITY" \
-        --entitlements "$WIDGET_ENTITLEMENTS" \
-        "$WIDGET_APPEX"
+    echo "==> Re-signing after helper placement..."
 
-    # Sign the helper (innermost binary, in LaunchServices)
-    codesign --force --options runtime --sign "$SIGN_IDENTITY" \
-        --identifier "$HELPER_BUNDLE_ID" \
-        "$APP_BUNDLE/Contents/Library/LaunchServices/$HELPER_BUNDLE_ID"
+    # Sign the widget extension
+    if [[ -n "$WIDGET_APPEX" && -d "$WIDGET_APPEX" ]]; then
+        codesign --force --options runtime --sign "$SIGN_IDENTITY" \
+            --entitlements "$WIDGET_ENTITLEMENTS" \
+            "$WIDGET_APPEX"
+    fi
 
-    # Sign the app bundle (outermost) with App Group entitlement
+    # Sign the helper
+    if [[ -f "$APP_BUNDLE/Contents/Library/LaunchServices/$HELPER_BUNDLE_ID" ]]; then
+        codesign --force --options runtime --sign "$SIGN_IDENTITY" \
+            --identifier "$HELPER_BUNDLE_ID" \
+            "$APP_BUNDLE/Contents/Library/LaunchServices/$HELPER_BUNDLE_ID"
+    fi
+
+    # Sign the app bundle
     codesign --force --options runtime --sign "$SIGN_IDENTITY" \
         --identifier "$BUNDLE_ID" \
         --entitlements "$APP_ENTITLEMENTS" \
+        --deep \
         "$APP_BUNDLE"
 
     echo "    Verifying signature..."

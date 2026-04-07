@@ -597,15 +597,6 @@ struct AidenteShortcuts: AppShortcutsProvider {
             systemImageName: "bolt.fill"
         )
 
-        AppShortcut(
-            intent: SetDischargeIntent(),
-            phrases: [
-                "Start discharge in \(.applicationName)"
-            ],
-            shortTitle: "Set Discharge",
-            systemImageName: "arrow.down.to.line"
-        )
-
         // Protection
         AppShortcut(
             intent: SetSailingModeIntent(),
@@ -617,15 +608,6 @@ struct AidenteShortcuts: AppShortcutsProvider {
             systemImageName: "wind"
         )
 
-        AppShortcut(
-            intent: SetHeatProtectionIntent(),
-            phrases: [
-                "Set heat protection in \(.applicationName)"
-            ],
-            shortTitle: "Heat Protection",
-            systemImageName: "thermometer.sun.fill"
-        )
-
         // Information
         AppShortcut(
             intent: GetBatteryStateIntent(),
@@ -634,15 +616,6 @@ struct AidenteShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Battery Status",
             systemImageName: "battery.100percent"
-        )
-
-        AppShortcut(
-            intent: GetPowerFlowIntent(),
-            phrases: [
-                "Get power flow from \(.applicationName)"
-            ],
-            shortTitle: "Power Flow",
-            systemImageName: "arrow.left.arrow.right"
         )
 
         AppShortcut(
@@ -663,25 +636,6 @@ struct AidenteShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Set Battery Mode",
             systemImageName: "switch.2"
-        )
-
-        AppShortcut(
-            intent: GetModeIntent(),
-            phrases: [
-                "What mode is \(.applicationName) in"
-            ],
-            shortTitle: "Get Battery Mode",
-            systemImageName: "questionmark.circle"
-        )
-
-        // Automation
-        AppShortcut(
-            intent: SetScheduleIntent(),
-            phrases: [
-                "Charge \(.applicationName) by \(\.$readyBy)"
-            ],
-            shortTitle: "Set Charge Schedule",
-            systemImageName: "calendar.badge.clock"
         )
 
         // Quick Actions

@@ -14,6 +14,12 @@ settings:
     SWIFT_INCLUDE_PATHS:
       - $(SRCROOT)/Sources/CIOKit
       - $(SRCROOT)/SupportFiles/Modules/CSMCKit
+    LIBRARY_SEARCH_PATHS:
+      - $(inherited)
+      - $(SRCROOT)/rust/smc/target/release
+    OTHER_LDFLAGS:
+      - $(inherited)
+      - -lsmc_rust
 
 targets:
   # ── C wrapper for AppleSMC IOKit calls ──────────────────────────
@@ -95,7 +101,7 @@ targets:
 
   # ── Widget extension (WidgetKit) ────────────────────────────────
   AidenteWidget:
-    type: app-extension
+    type: extensionkit-extension
     platform: macOS
     sources:
       - path: Sources/AidenteWidget
@@ -103,6 +109,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: tw.aidente.app.widget
+        PRODUCT_BUNDLE_PACKAGE_TYPE: XPC!
         INFOPLIST_FILE: SupportFiles/AidenteWidget-Info.plist
         GENERATE_INFOPLIST_FILE: false
         LD_RUNPATH_SEARCH_PATHS:
