@@ -17,24 +17,30 @@ struct WidgetSparkline: View {
                         x: .value("Date", sample.date),
                         y: .value("Value", value(sample))
                     )
-                    .foregroundStyle(color.opacity(0.2))
+                    .foregroundStyle(
+                        .linearGradient(
+                            colors: [color.opacity(0.2), color.opacity(0.02)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
                 }
                 LineMark(
                     x: .value("Date", sample.date),
                     y: .value("Value", value(sample))
                 )
                 .foregroundStyle(color)
-                .lineStyle(StrokeStyle(lineWidth: 1.5))
+                .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round))
             }
             .chartXAxis(.hidden)
             .chartYAxis(.hidden)
         } else {
-            RoundedRectangle(cornerRadius: 4)
-                .fill(color.opacity(0.1))
+            RoundedRectangle(cornerRadius: 6)
+                .fill(color.opacity(0.06))
                 .overlay {
                     Text("--")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.quaternary)
                 }
         }
     }
