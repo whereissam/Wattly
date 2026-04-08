@@ -767,33 +767,18 @@ struct CompactPopover: View {
     }
 
     private func healthColor(_ percent: Double) -> Color {
-        switch percent {
-        case ..<70: return .red
-        case ..<85: return .yellow
-        default: return .green
-        }
+        BatteryColors.health(percent)
     }
 
     private func temperatureColor(_ temp: Double) -> Color {
-        switch temp {
-        case ..<35: return .green
-        case ..<40: return .yellow
-        default: return .red
-        }
+        BatteryColors.temperature(temp)
     }
 
     private func stressColor(_ level: StressLevel) -> Color {
-        switch level {
-        case .low: return .green
-        case .medium: return .yellow
-        case .high: return .red
-        }
+        BatteryColors.stress(level)
     }
 
     private func formatMinutes(_ minutes: Int) -> String {
-        let h = minutes / 60
-        let m = minutes % 60
-        if h > 0 { return "\(h)h \(m)m" }
-        return "\(m) min"
+        BatteryFormat.minutes(minutes)
     }
 }

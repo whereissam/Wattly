@@ -15,39 +15,25 @@ struct BatteryLevelWidgetView: View {
                 smallLayout(status)
             }
         } else {
-            noDataView
+            WidgetNoDataView()
         }
     }
 
     private func smallLayout(_ status: BatteryStatus) -> some View {
         VStack(spacing: 0) {
-            ZStack {
-                Circle()
-                    .stroke(gaugeColor(status).opacity(0.12), lineWidth: 5)
-                Circle()
-                    .trim(from: 0, to: Double(status.currentPercent) / 100.0)
-                    .stroke(gaugeColor(status), style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-
-                VStack(spacing: 0) {
-                    Image(systemName: chargingIcon(status))
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(gaugeColor(status).opacity(0.7))
-                    Text("\(status.currentPercent)")
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                    Text("%")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(.secondary)
-                }
-            }
+            WidgetRingGauge(
+                percent: status.currentPercent,
+                color: gaugeColor(status),
+                lineWidth: 5,
+                icon: WidgetColors.chargingIcon(status)
+            )
             .frame(width: 68, height: 68)
 
             Spacer().frame(height: 6)
 
             HStack(spacing: 4) {
                 Circle()
-                    .fill(status.isCharging ? .green : status.isACConnected ? .yellow : .secondary.opacity(0.5))
+                    .fill(WidgetColors.statusDot(status))
                     .frame(width: 4, height: 4)
                 Text(status.powerSourceDescription)
                     .font(.system(size: 9, weight: .medium))
@@ -65,40 +51,20 @@ struct BatteryLevelWidgetView: View {
 
     private func mediumLayout(_ status: BatteryStatus) -> some View {
         HStack(spacing: 16) {
-            // Ring gauge
-            ZStack {
-                Circle()
-                    .stroke(gaugeColor(status).opacity(0.12), lineWidth: 6)
-                Circle()
-                    .trim(from: 0, to: Double(status.currentPercent) / 100.0)
-                    .stroke(gaugeColor(status), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-
-                VStack(spacing: 0) {
-                    Image(systemName: chargingIcon(status))
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(gaugeColor(status).opacity(0.7))
-                    Text("\(status.currentPercent)")
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                    Text("%")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.secondary)
-                }
-            }
+            WidgetRingGauge(
+                percent: status.currentPercent,
+                color: gaugeColor(status),
+                lineWidth: 6,
+                icon: WidgetColors.chargingIcon(status)
+            )
             .frame(width: 80, height: 80)
 
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 4) {
-                    Text("BATTERY LEVEL")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .tracking(0.5)
-                }
+                WidgetSectionHeader(icon: "battery.100percent", title: "Battery Level")
 
                 HStack(spacing: 4) {
                     Circle()
-                        .fill(status.isCharging ? .green : status.isACConnected ? .yellow : .secondary.opacity(0.5))
+                        .fill(WidgetColors.statusDot(status))
                         .frame(width: 5, height: 5)
                     Text(status.powerSourceDescription)
                         .font(.system(size: 12, weight: .medium))
@@ -116,51 +82,16 @@ struct BatteryLevelWidgetView: View {
                 }
 
                 if let ttf = status.timeToFull, ttf > 0 {
-                    timeTag(text: "\(formatMinutes(ttf)) until full", color: .green)
+                    WidgetDeltaTag(text: "\(WidgetFormat.minutes(ttf)) until full", color: .green)
                 } else if let tte = status.timeToEmpty, tte > 0 {
-                    timeTag(text: "\(formatMinutes(tte)) remaining", color: .orange)
+                    WidgetDeltaTag(text: "\(WidgetFormat.minutes(tte)) remaining", color: .orange)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    private func timeTag(text: String, color: Color) -> some View {
-        Text(text)
-            .font(.system(size: 9, weight: .semibold))
-            .foregroundStyle(color)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 4))
-    }
-
-    private var noDataView: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "battery.0percent")
-                .font(.system(size: 28))
-                .foregroundStyle(.quaternary)
-            Text("No Data")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.tertiary)
-        }
-    }
-
-    private func chargingIcon(_ status: BatteryStatus) -> String {
-        if status.isCharging { return "bolt.fill" }
-        if status.isACConnected { return "powerplug.fill" }
-        return "battery.100percent"
-    }
-
     private func gaugeColor(_ status: BatteryStatus) -> Color {
-        if status.currentPercent <= 20 { return .red }
-        if status.currentPercent <= 40 { return .orange }
-        return .green
-    }
-
-    private func formatMinutes(_ minutes: Int) -> String {
-        let h = minutes / 60
-        let m = minutes % 60
-        if h > 0 { return "\(h)h \(m)m" }
-        return "\(m) min"
+        WidgetColors.batteryLevel(status.currentPercent)
     }
 }

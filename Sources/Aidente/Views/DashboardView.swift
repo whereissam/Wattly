@@ -406,49 +406,14 @@ struct DashboardView: View {
     }
 
     private var dashboardHero: some View {
-        return VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 18) {
             heroTopRow
             VStack(alignment: .leading, spacing: 10) {
                 dashboardProgress(value: Double(viewModel.batteryStatus?.currentPercent ?? 0), total: 100, tint: batteryTint)
                 heroPillsRow
             }
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(nsColor: .windowBackgroundColor).opacity(0.92),
-                            batteryTint.opacity(0.1),
-                            Color(nsColor: .controlBackgroundColor).opacity(0.82)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .fill(.ultraThinMaterial.opacity(0.65))
-                }
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            .white.opacity(0.32),
-                            batteryTint.opacity(0.16),
-                            .white.opacity(0.08)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-        )
-        .shadow(color: batteryTint.opacity(0.18), radius: 30, x: 0, y: 18)
+        .glassCard(.prominent, tint: batteryTint)
     }
 
     private var heroTopRow: some View {
@@ -519,31 +484,7 @@ struct DashboardView: View {
     }
 
     private var dashboardBackground: some View {
-        ZStack {
-            Color(nsColor: .windowBackgroundColor)
-
-            LinearGradient(
-                colors: [
-                    batteryTint.opacity(0.1),
-                    .clear,
-                    healthColor.opacity(0.08)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            Circle()
-                .fill(batteryTint.opacity(0.1))
-                .frame(width: 420, height: 420)
-                .blur(radius: 100)
-                .offset(x: -280, y: -160)
-
-            Circle()
-                .fill(healthColor.opacity(0.08))
-                .frame(width: 360, height: 360)
-                .blur(radius: 90)
-                .offset(x: 340, y: -120)
-        }
+        PageBackground(primary: batteryTint, secondary: healthColor)
     }
 
     private func primaryValue(_ value: String) -> some View {
@@ -654,28 +595,16 @@ struct DashboardView: View {
 
     private var healthColor: Color {
         guard let hp = viewModel.batteryStatus?.healthPercent else { return .secondary }
-        switch hp {
-        case ..<70: return .red
-        case ..<85: return .yellow
-        default: return .green
-        }
+        return BatteryColors.health(hp)
     }
 
     private var tempColor: Color {
         guard let temp = viewModel.batteryStatus?.temperature else { return .secondary }
-        switch temp {
-        case ..<35: return .green
-        case ..<40: return .yellow
-        default: return .red
-        }
+        return BatteryColors.temperature(temp)
     }
 
     private func temperatureLabel(_ temp: Double) -> String {
-        switch temp {
-        case ..<35: return "Normal"
-        case ..<40: return "Warm"
-        default: return "Hot"
-        }
+        BatteryColors.temperatureLabel(temp)
     }
 
     private var statusColor: Color {
@@ -707,10 +636,7 @@ struct DashboardView: View {
     }
 
     private func formatMinutes(_ minutes: Int) -> String {
-        let h = minutes / 60
-        let m = minutes % 60
-        if h > 0 { return "\(h)h \(m)m" }
-        return "\(m) min"
+        BatteryFormat.minutes(minutes)
     }
 }
 

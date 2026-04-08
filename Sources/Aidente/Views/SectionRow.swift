@@ -97,9 +97,7 @@ struct GroupedCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             content()
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.ultraThinMaterial.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+        .glassCard(.subtle)
     }
 }
 

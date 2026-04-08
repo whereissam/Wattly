@@ -339,88 +339,18 @@ struct ChargeControlView: View {
     }
 
     private var chargeControlBackground: some View {
-        ZStack {
-            Color(nsColor: .windowBackgroundColor)
-
-            LinearGradient(
-                colors: [
-                    Color.green.opacity(0.08),
-                    .clear,
-                    Color.orange.opacity(0.05)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            Circle()
-                .fill(Color.green.opacity(0.08))
-                .frame(width: 420, height: 420)
-                .blur(radius: 100)
-                .offset(x: -260, y: -180)
-        }
+        PageBackground(primary: .green, secondary: .orange)
     }
 
     private func controlCard<Content: View>(tint: Color, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             content()
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    tint.opacity(0.08),
-                                    .white.opacity(0.02),
-                                    .clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                }
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            .white.opacity(0.18),
-                            tint.opacity(0.14),
-                            .white.opacity(0.06)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-        )
-        .shadow(color: tint.opacity(0.1), radius: 18, x: 0, y: 8)
+        .glassCard(.standard, tint: tint)
     }
 
     private func controlCardHeader(icon: Image, title: String, subtitle: String) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(.white.opacity(0.07))
-                icon
-                    .scaledFont(.subheadline, weight: .semibold)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(width: 34, height: 34)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .scaledFont(.headline, weight: .medium)
-                Text(subtitle)
-                    .scaledFont(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
+        CardHeader(icon: icon, title: title, subtitle: subtitle)
     }
 
     private func toggleHeader(icon: Image, title: String, subtitle: String, isOn: Binding<Bool>, disabled: Bool = false, tint: Color) -> some View {

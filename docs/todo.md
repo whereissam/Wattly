@@ -1184,3 +1184,35 @@
 | **P2** | 27. Battery Stress Score | Insight, not raw data | Medium |
 | **P2** | 28. Use-Case Shortcuts | 80% use case in 1 tap | Low |
 | **P2** | 29. Education Layer | Trust building for new users | Low |
+
+---
+
+## Future Feature Ideas
+
+> Ideas for future development. Not prioritized yet.
+
+### Battery Intelligence
+* [ ] **Smart charge predictions** — learn user's daily patterns (when they unplug, typical usage) and pre-adjust charge limits
+* [ ] **Battery aging forecast** — project health % over next 6/12 months based on current usage patterns
+* [ ] **Weekly/monthly battery health report** — summary notification with health delta, cycles added, stress events
+* [ ] **Charge session analytics** — track each charge session (duration, speed, temp range) for insights
+
+### Automation & Integration
+* [ ] **Shortcuts app actions** — expose more battery actions to Shortcuts (get health, get stress score, toggle sailing)
+* [ ] **Focus mode integration** — auto-switch charge profiles based on active Focus mode (e.g., "Sleep" Focus = lower limit)
+* [ ] **Calendar-aware charging** — detect early morning calendar events and auto-charge overnight
+* [ ] **Export battery data** — CSV/JSON export of historical battery data for power users
+
+### UI & Experience
+* [ ] **Interactive widget** — add widget buttons for quick actions (top-up, toggle sailing)
+* [ ] **Menu bar chart** — tiny sparkline in menu bar showing recent battery trend
+* [ ] **Charge completion notification** — "Your Mac is charged to 80% and holding" when limit is first reached
+* [ ] **Dark/light theme refinement** — ensure all views look great in both appearances
+* [ ] **Keyboard shortcuts** — global hotkeys for common actions (toggle charging, show popover)
+* [ ] **Localization** — support for Chinese, Japanese, and other languages
+
+### Advanced Features
+* [ ] **Multi-Mac dashboard** — view battery stats from multiple Macs via iCloud sync
+* [ ] **Battery benchmark mode** — standardized test to measure real-world battery life and compare over time
+* [ ] **Power consumption breakdown** — show which system components are drawing the most power
+* [ ] **Charge speed optimization** — suggest optimal charging wattage based on temperature and battery age

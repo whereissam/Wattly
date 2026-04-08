@@ -329,21 +329,10 @@ struct InsightsTab: View {
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
-                icon
-                    .scaledFont(.subheadline)
-                    .foregroundStyle(iconColor)
-                Text(title)
-                    .scaledFont(.headline, weight: .medium)
-                    .foregroundStyle(.secondary)
-            }
+            CardHeader(icon: icon, title: title, iconColor: iconColor, iconSize: 28)
             content()
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.15), lineWidth: 1))
-        .shadow(color: .black.opacity(0.06), radius: 8, x: 0, y: 2)
+        .glassCard(.standard, tint: iconColor)
     }
 
     // MARK: - Data

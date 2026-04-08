@@ -26,7 +26,7 @@ struct TemperatureWidgetView: View {
                     .font(.system(.title2, design: .rounded, weight: .semibold))
                     .monospacedDigit()
 
-                Text(temperatureLabel(temp))
+                Text(WidgetColors.temperatureLabel(temp))
                     .font(.caption)
                     .foregroundStyle(tempColor)
             } else {
@@ -44,16 +44,14 @@ struct TemperatureWidgetView: View {
                 .foregroundStyle(tempColor)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Battery Temperature")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                WidgetSectionHeader(icon: "thermometer.medium", title: "Temperature", iconColor: tempColor)
 
                 if let temp = entry.status?.temperature, temp > 0 {
                     Text(String(format: "%.1f\u{00B0}C", temp))
                         .font(.system(.title, design: .rounded, weight: .semibold))
                         .monospacedDigit()
 
-                    Text(temperatureLabel(temp))
+                    Text(WidgetColors.temperatureLabel(temp))
                         .font(.callout)
                         .foregroundStyle(tempColor)
                 } else {
@@ -69,18 +67,6 @@ struct TemperatureWidgetView: View {
 
     private var tempColor: Color {
         guard let temp = entry.status?.temperature else { return .secondary }
-        switch temp {
-        case ..<35: return .green
-        case ..<40: return .yellow
-        default: return .red
-        }
-    }
-
-    private func temperatureLabel(_ temp: Double) -> String {
-        switch temp {
-        case ..<35: return "Normal"
-        case ..<40: return "Warm"
-        default: return "Hot"
-        }
+        return WidgetColors.temperature(temp)
     }
 }

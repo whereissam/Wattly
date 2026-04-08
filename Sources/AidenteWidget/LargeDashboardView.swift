@@ -10,7 +10,6 @@ struct LargeDashboardView: View {
     var body: some View {
         if let status = entry.status {
             VStack(alignment: .leading, spacing: 0) {
-                // Header: battery level ring + status
                 headerSection(status)
 
                 Spacer().frame(height: 12)
@@ -25,25 +24,16 @@ struct LargeDashboardView: View {
 
                 Spacer().frame(height: 10)
 
-                // Bottom metric row
                 bottomMetrics(status)
             }
             .containerBackground(for: .widget) {
-                Color.clear
+                WidgetGradientBackground(tint: WidgetColors.batteryLevel(status.currentPercent))
             }
         } else {
-            VStack(spacing: 8) {
-                Image(systemName: "battery.0percent")
-                    .font(.system(size: 32))
-                    .foregroundStyle(.quaternary)
-                Text("No Battery Data")
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(.tertiary)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .containerBackground(for: .widget) {
-                Color.clear
-            }
+            WidgetNoDataView()
+                .containerBackground(for: .widget) {
+                    WidgetGradientBackground()
+                }
         }
     }
 
@@ -51,26 +41,21 @@ struct LargeDashboardView: View {
 
     private func headerSection(_ status: BatteryStatus) -> some View {
         HStack(spacing: 12) {
-            // Mini ring gauge
-            ZStack {
-                Circle()
-                    .stroke(gaugeColor(status).opacity(0.12), lineWidth: 4)
-                Circle()
-                    .trim(from: 0, to: Double(status.currentPercent) / 100.0)
-                    .stroke(gaugeColor(status), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text("\(status.currentPercent)")
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-            }
+            WidgetRingGauge(
+                percent: status.currentPercent,
+                color: WidgetColors.batteryLevel(status.currentPercent),
+                lineWidth: 4,
+                showUnit: false,
+                fontSize: 14
+            )
             .frame(width: 38, height: 38)
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Circle()
-                        .fill(status.isCharging ? .green : status.isACConnected ? .yellow : .secondary)
+                        .fill(WidgetColors.statusDot(status))
                         .frame(width: 5, height: 5)
-                    Text(status.isCharging ? "Charging" : status.isACConnected ? "On AC" : "On Battery")
+                    Text(WidgetColors.statusLabel(status))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.secondary)
                 }
@@ -126,39 +111,13 @@ struct LargeDashboardView: View {
                 }
             }
 
-            if samples.count >= 2 {
-                Chart(samples, id: \.date) { sample in
-                    AreaMark(
-                        x: .value("Date", sample.date),
-                        y: .value(title, value(sample))
-                    )
-                    .foregroundStyle(
-                        .linearGradient(
-                            colors: [color.opacity(0.2), color.opacity(0.02)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    LineMark(
-                        x: .value("Date", sample.date),
-                        y: .value(title, value(sample))
-                    )
-                    .foregroundStyle(color)
-                    .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round))
-                }
-                .chartXAxis(.hidden)
-                .chartYAxis(.hidden)
-                .frame(maxHeight: .infinity)
-            } else {
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(color.opacity(0.06))
-                    .frame(maxHeight: .infinity)
-                    .overlay {
-                        Text("--")
-                            .font(.system(size: 10))
-                            .foregroundStyle(.quaternary)
-                    }
-            }
+            WidgetSparkline(
+                samples: samples,
+                color: color,
+                value: value,
+                showArea: true
+            )
+            .frame(maxHeight: .infinity)
         }
         .padding(8)
         .frame(maxWidth: .infinity)
@@ -205,11 +164,5 @@ struct LargeDashboardView: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         }
-    }
-
-    private func gaugeColor(_ status: BatteryStatus) -> Color {
-        if status.currentPercent <= 20 { return .red }
-        if status.currentPercent <= 40 { return .orange }
-        return .green
     }
 }

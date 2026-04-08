@@ -35,6 +35,8 @@ struct MetricWidgetView: View {
                 BatterySpecsWidgetView(entry: entry, family: family)
             }
         }
-        .containerBackground(.fill.tertiary, for: .widget)
+        .containerBackground(for: .widget) {
+            WidgetGradientBackground()
+        }
     }
 }

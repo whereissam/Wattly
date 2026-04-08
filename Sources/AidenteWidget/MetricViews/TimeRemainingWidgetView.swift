@@ -53,9 +53,7 @@ struct TimeRemainingWidgetView: View {
                 .foregroundStyle(.indigo)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Time Remaining")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                WidgetSectionHeader(icon: "clock.fill", title: "Time Remaining", iconColor: .indigo)
 
                 if let ttf = entry.status?.timeToFull, ttf > 0 {
                     Text(formatMinutes(ttf))
@@ -90,9 +88,6 @@ struct TimeRemainingWidgetView: View {
     }
 
     private func formatMinutes(_ minutes: Int) -> String {
-        let h = minutes / 60
-        let m = minutes % 60
-        if h > 0 { return "\(h)h \(m)m" }
-        return "\(m) min"
+        WidgetFormat.minutes(minutes)
     }
 }

@@ -36,48 +36,7 @@ struct MetricCard<Content: View>: View {
             content()
                 .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    iconColor.opacity(isHovering ? 0.1 : 0.06),
-                                    .white.opacity(0.02),
-                                    .clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                }
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            .white.opacity(0.22),
-                            iconColor.opacity(0.16),
-                            .white.opacity(0.08)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-        )
-        .shadow(color: .black.opacity(isHovering ? 0.12 : 0.06), radius: isHovering ? 20 : 12, x: 0, y: isHovering ? 14 : 6)
-        .shadow(color: iconColor.opacity(isHovering ? 0.14 : 0.06), radius: isHovering ? 26 : 18, x: 0, y: 0)
-        .scaleEffect(isHovering ? 1.01 : 1)
-        .offset(y: isHovering ? -2 : 0)
-        .animation(.snappy(duration: 0.28, extraBounce: 0), value: isHovering)
-        .onHover { hovering in
-            isHovering = hovering
-        }
+        .glassCard(.standard, tint: iconColor)
+        .onHover { isHovering = $0 }
     }
 }

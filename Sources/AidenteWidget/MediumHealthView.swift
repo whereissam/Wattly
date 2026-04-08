@@ -1,5 +1,4 @@
 import SwiftUI
-import Charts
 import WidgetKit
 import AidenteKit
 
@@ -10,22 +9,14 @@ struct MediumHealthView: View {
         HStack(spacing: 16) {
             // Left: health info
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 4) {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 10))
-                        .foregroundStyle(.pink.opacity(0.7))
-                    Text("BATTERY HEALTH")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .tracking(0.5)
-                }
+                WidgetSectionHeader(icon: "heart.fill", title: "Battery Health", iconColor: .pink)
 
                 Spacer().frame(height: 6)
 
                 if let status = entry.status {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text(String(format: "%.1f", status.healthPercent))
-                            .font(.system(size: 32, weight: .bold))
+                            .font(.system(size: 32, weight: .bold, design: .rounded))
                             .monospacedDigit()
                         Text("%")
                             .font(.system(size: 16, weight: .medium))
@@ -54,7 +45,7 @@ struct MediumHealthView: View {
 
                 } else {
                     Text("--%")
-                        .font(.system(size: 32, weight: .bold))
+                        .font(.system(size: 32, weight: .bold, design: .rounded))
                         .foregroundStyle(.quaternary)
                 }
 
@@ -63,13 +54,13 @@ struct MediumHealthView: View {
                 // Delta badges
                 HStack(spacing: 6) {
                     if let delta = entry.healthDelta30 {
-                        deltaTag(
+                        WidgetDeltaTag(
                             text: String(format: "%+.2f%%", delta),
                             color: delta < 0 ? .red : delta > 0 ? .green : .secondary
                         )
                     }
                     if let cycles = entry.cyclesDelta30 {
-                        deltaTag(
+                        WidgetDeltaTag(
                             text: String(format: "%+d cyc", cycles),
                             color: .blue
                         )
@@ -91,62 +82,21 @@ struct MediumHealthView: View {
             .frame(maxWidth: .infinity)
         }
         .containerBackground(for: .widget) {
-            Color.clear
+            WidgetGradientBackground(tint: healthColor)
         }
     }
 
-    private func deltaTag(text: String, color: Color) -> some View {
-        Text(text)
-            .font(.system(size: 9, weight: .semibold))
-            .monospacedDigit()
-            .foregroundStyle(color)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))
-    }
-
-    @ViewBuilder
     private var healthSparkline: some View {
-        let samples = entry.samples
-        if samples.count >= 2 {
-            Chart(samples, id: \.date) { sample in
-                AreaMark(
-                    x: .value("Date", sample.date),
-                    y: .value("Health", sample.healthPercent)
-                )
-                .foregroundStyle(
-                    .linearGradient(
-                        colors: [healthColor.opacity(0.25), healthColor.opacity(0.02)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                LineMark(
-                    x: .value("Date", sample.date),
-                    y: .value("Health", sample.healthPercent)
-                )
-                .foregroundStyle(healthColor)
-                .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
-            }
-            .chartXAxis(.hidden)
-            .chartYAxis(.hidden)
-        } else {
-            RoundedRectangle(cornerRadius: 6)
-                .fill(.quaternary.opacity(0.3))
-                .overlay {
-                    Text("Not enough data")
-                        .font(.system(size: 9, design: .rounded))
-                        .foregroundStyle(.tertiary)
-                }
-        }
+        WidgetSparkline(
+            samples: entry.samples,
+            color: healthColor,
+            value: { $0.healthPercent },
+            showArea: true
+        )
     }
 
     private var healthColor: Color {
         guard let hp = entry.status?.healthPercent else { return .secondary }
-        switch hp {
-        case ..<70: return .red
-        case ..<85: return .yellow
-        default: return .green
-        }
+        return WidgetColors.health(hp)
     }
 }
