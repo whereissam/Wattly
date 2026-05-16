@@ -10,6 +10,16 @@ final class SmartAlerts: @unchecked Sendable {
     private let lock = NSLock()
     private let defaults = UserDefaults.standard
 
+    /// Tracks when "AC connected but not charging while below limit" first started,
+    /// so we can fire the alert only after the condition is sustained.
+    private var stallStartedAt: Date?
+
+    /// Whether the launch-time overcharge check has run yet this session.
+    private var launchOverchargeChecked: Bool = false
+
+    /// Minimum time the charging-stall condition must persist before alerting.
+    private let stallAlertThreshold: TimeInterval = 90
+
     private init() {}
 
     /// Evaluate battery status and fire applicable alerts.
@@ -67,6 +77,80 @@ final class SmartAlerts: @unchecked Sendable {
                 )
             }
         }
+    }
+
+    /// Detect a sustained "AC connected, below limit, but not charging" condition —
+    /// usually caused by an under-powered USB-C hub or external monitor.
+    ///
+    /// Call from the power-source monitor handler on every event.
+    func evaluateChargingStall(
+        status: BatteryStatus,
+        controlState: ChargeControlState?,
+        chargeLimitPercent: Int,
+        chargeOverrideActive: Bool
+    ) {
+        lock.lock()
+        defer { lock.unlock() }
+
+        // We expect to be charging if: AC is connected, below the limit, and nothing
+        // in the app or system is telling charging to stop.
+        let shouldBeCharging =
+            status.isACConnected &&
+            !status.isCharging &&
+            status.currentPercent < (chargeLimitPercent - 2) &&
+            controlState?.isInhibiting != true &&
+            controlState?.isHeatProtectionActive != true &&
+            controlState?.isDischarging != true &&
+            !chargeOverrideActive
+
+        guard shouldBeCharging else {
+            stallStartedAt = nil
+            return
+        }
+
+        if let started = stallStartedAt {
+            if Date().timeIntervalSince(started) >= stallAlertThreshold {
+                fireIfReady(key: "smartAlert.externalAdapter") {
+                    NotificationManager.shared.postExternalAdapterChargingError(
+                        adapterWatts: status.adapterWatts
+                    )
+                }
+                stallStartedAt = nil
+            }
+        } else {
+            stallStartedAt = Date()
+        }
+    }
+
+    /// Check once at app launch whether the battery is above the configured limit —
+    /// indicates Aidente or the helper was not running while charging continued.
+    ///
+    /// Call once after the view model has loaded its persisted override/schedule state.
+    func checkLaunchOvercharge(
+        status: BatteryStatus,
+        chargeLimitPercent: Int,
+        chargeOverrideActive: Bool,
+        scheduleTargetsFull: Bool
+    ) {
+        lock.lock()
+        defer { lock.unlock() }
+
+        guard !launchOverchargeChecked else { return }
+        launchOverchargeChecked = true
+
+        // Don't alert if a top-up/override or schedule legitimately pushed past the limit.
+        guard !chargeOverrideActive, !scheduleTargetsFull else { return }
+
+        // Require a meaningful margin to avoid noise from a 1–2% reporting drift.
+        guard status.currentPercent > chargeLimitPercent + 5 else { return }
+
+        // Skip when the limit isn't meaningfully below full anyway.
+        guard chargeLimitPercent < 95 else { return }
+
+        NotificationManager.shared.postOverchargedOnLaunch(
+            percent: status.currentPercent,
+            limit: chargeLimitPercent
+        )
     }
 
     // MARK: - Private

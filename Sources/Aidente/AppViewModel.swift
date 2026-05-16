@@ -252,6 +252,17 @@ final class AppViewModel: ObservableObject {
 
         // Evaluate first-week drip tips
         DripTips.shared.evaluate(chargeLimitPercent: chargeLimitPercent)
+
+        // Launch-time overcharge check (once per session, after override/schedule loaded).
+        if smartAlertsEnabled, let status = batteryStatus {
+            let scheduleTargetsFull = scheduleEntries.contains { $0.enabled && $0.targetPercent >= 100 }
+            SmartAlerts.shared.checkLaunchOvercharge(
+                status: status,
+                chargeLimitPercent: chargeLimitPercent,
+                chargeOverrideActive: chargeOverride != nil,
+                scheduleTargetsFull: scheduleTargetsFull
+            )
+        }
     }
 
     /// Called when the user toggles experimental mode on/off.
@@ -292,6 +303,12 @@ final class AppViewModel: ObservableObject {
                 }
                 if self.smartAlertsEnabled {
                     SmartAlerts.shared.evaluate(status: status)
+                    SmartAlerts.shared.evaluateChargingStall(
+                        status: status,
+                        controlState: self.controlState,
+                        chargeLimitPercent: self.chargeLimitPercent,
+                        chargeOverrideActive: self.chargeOverride != nil
+                    )
                 }
             }
         }

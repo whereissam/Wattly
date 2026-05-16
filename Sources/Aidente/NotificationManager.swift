@@ -132,6 +132,36 @@ final class NotificationManager: @unchecked Sendable {
         post(id: "smart-alert-\(title.hashValue)", content: content)
     }
 
+    // MARK: - External Adapter / Charging Stall
+
+    /// Fired when AC is connected but charging hasn't started after a sustained period —
+    /// typical of an under-powered USB-C hub or external monitor that can't deliver charge.
+    func postExternalAdapterChargingError(adapterWatts: Double?) {
+        guard isEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Adapter Can't Charge"
+        if let watts = adapterWatts, watts > 0 {
+            content.body = String(format: "Connected to a %.0fW source but charging hasn't started. Some monitors and hubs can't deliver enough power. Try a different adapter.", watts)
+        } else {
+            content.body = "AC is connected but charging hasn't started. Some monitors and hubs can't deliver enough power. Try a different adapter."
+        }
+        content.sound = .default
+        post(id: "external-adapter-charging-error", content: content)
+    }
+
+    // MARK: - Overcharged on Launch
+
+    /// Fired once at launch if the battery was charged past the configured limit
+    /// while the app or helper was not running.
+    func postOverchargedOnLaunch(percent: Int, limit: Int) {
+        guard isEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Battery Overcharged"
+        content.body = "Battery is at \(percent)% — above your \(limit)% limit. Aidente wasn't running while charging continued past the limit."
+        content.sound = .default
+        post(id: "overcharged-on-launch", content: content)
+    }
+
     // MARK: - Version Mismatch
 
     func postVersionMismatch(appVersion: String, helperVersion: String) {
