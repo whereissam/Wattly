@@ -169,6 +169,7 @@ The main window uses a sidebar with these sections:
 **Battery:**
 - **Dashboard** — card-based overview of battery level, health, temperature, cycles, power, and charge status
 - **Charge Control** — charge limit slider, sailing mode, temporary override, and recommended mode
+- **Fans** — manual fan speed, temperature→RPM curves, and live fan/temperature readout (Apple Silicon with fans)
 - **Schedule** — time-based charge schedules
 - **Safety** — hard floor, heat protection settings
 
@@ -247,6 +248,60 @@ Navigate to **Charge Control** in the sidebar.
 - Sailing mode: on (spread: 5%)
 - Heat protection: on (threshold: 35C)
 - Notifications: on
+
+---
+
+## Fan Control
+
+Navigate to **Fans** in the sidebar. Fan control lets you take fan speed out of macOS's hands — useful for keeping a Mac quiet under light load or running fans harder before a sustained workload.
+
+> **Requires the helper daemon (protocol v7+).** Fan writes happen as root in the helper, so the helper must be installed and up to date. If you upgraded from an older build, reinstall the helper when prompted (Settings → Helper Daemon → reinstall).
+
+### Hardware support
+
+| Hardware | Fan control |
+|----------|-------------|
+| Apple Silicon with fans (MacBook Pro, Mac mini, Mac Studio, iMac) | Supported |
+| MacBook Air (Apple Silicon) | Fanless — the tab shows "No controllable fans" |
+| Intel Macs | Not supported (sensors only) |
+
+Capability detection runs at launch. On a Mac with no controllable fans the tab simply says so — that is expected, not an error.
+
+### Modes
+
+Pick a mode with the segmented control:
+
+- **Auto** — macOS / the SMC firmware controls the fans. This is the default and safe state.
+- **Manual** — hold every fan at a fixed RPM. Drag the slider (snaps to 50 RPM); the speed applies when you release. Speeds are clamped to each fan's reported min/max.
+- **Curve** — fans follow a temperature → RPM curve, re-evaluated every second against the hottest aggregated sensor.
+
+The overview card shows the aggregated temperature, each fan's actual and target RPM, and the active policy.
+
+### Curve editor
+
+In **Curve** mode you get an interactive editor:
+
+- **Drag a point** to change its temperature (X) and RPM (Y). Points cannot cross their neighbours, so the curve stays monotonic in temperature.
+- **Add point** / **Remove point** to change the curve's resolution (minimum two points).
+- The dashed orange line marks the current aggregated temperature so you can see where you are on the curve.
+- **Presets** → **Quiet** (stays near the floor until genuinely hot, then ramps) or **Full speed**.
+- Click **Apply curve** to send it to the helper. Your custom curve is remembered between launches.
+
+### Thermal safety guard
+
+A safety guard runs continuously in the helper whenever fans are under manual or curve control. **It cannot be disabled.**
+
+- If any sensor holds at/above the ceiling (base **100 °C**; Apple Silicon `Tp*` hot-spot sensors get a narrow allowance up to **110 °C**) for two consecutive checks, the guard forces fans back to system control and **latches** until temperatures fall ~5 °C below the ceiling.
+- **Losing temperature visibility counts as unsafe:** if no sensor is readable while fans are under manual control, the guard immediately reverts to system control.
+- When the guard trips, the Fans tab shows an orange banner with the reason, and it is recorded in the audit log (`fan_safety_guard`).
+
+### Restoring system control
+
+Aidente never leaves your fans stuck under manual control:
+
+- Quitting the app restores system fan control (via the helper watchdog).
+- If the helper crashes or is killed, it reconciles on next launch and restores system control if it finds leftover manual state.
+- Switching back to **Auto** restores system control immediately.
 
 ---
 
@@ -414,7 +469,7 @@ All data is stored locally. No network connections are ever made.
 | Charge override | `~/Library/Application Support/Aidente/charge-override.json` | Temporary override expiry + previous limit |
 | Schedules | `~/Library/Application Support/Aidente/schedules.json` | Saved charge schedules |
 | Audit log | `~/Library/Logs/Aidente/audit.log` | Ring buffer of last 1000 SMC operations |
-| User preferences | `~/Library/Preferences/` (UserDefaults) | All settings (charge limit, modes, toggles) |
+| User preferences | `~/Library/Preferences/` (UserDefaults) | All settings (charge limit, modes, toggles, fan mode/manual RPM/custom curve) |
 
 > **Note:** Battery history and widget state use a shared App Group container so the widget extension can access them. Without App Group entitlements (e.g., unsigned builds), these fall back to `~/Library/Application Support/Aidente/`.
 
