@@ -473,6 +473,33 @@ Aidente provides App Intents for Apple Shortcuts:
 
 ---
 
+## Command Line (`aidente-cli`)
+
+A companion CLI is built alongside the app (`swift build` produces `.build/debug/aidente-cli`). Most commands are **read-only and need no helper**; only fan/charge *changes* talk to the privileged daemon.
+
+```bash
+aidente-cli                      # battery status + hardware + SMC probe (default)
+aidente-cli status               # same as above
+aidente-cli power-flow           # AC / system / battery watts with an ASCII diagram
+aidente-cli power                # thermal pressure, CPU throttle, SMC power rails
+aidente-cli fans                 # fan status + temperatures (read-only)
+aidente-cli fans auto            # return fans to system control      (needs helper)
+aidente-cli fans manual 3000     # hold all fans at 3000 rpm           (needs helper)
+aidente-cli fans curve quiet     # apply the Quiet preset curve        (needs helper)
+aidente-cli fans curve full      # apply the Full-speed preset curve   (needs helper)
+aidente-cli discharge --start    # force discharge on                  (needs helper)
+aidente-cli discharge --stop     # force discharge off                 (needs helper)
+aidente-cli discharge --to 60    # discharge down to 60%               (needs helper)
+aidente-cli schedule list        # list charge schedules
+aidente-cli schedule enable <name>
+aidente-cli schedule disable <name>
+aidente-cli help
+```
+
+Commands marked *(needs helper)* require the installed privileged daemon (the v7+ helper for fan commands); on a Mac with no controllable fans the `fans` commands report that and exit cleanly. The `power` and `fans` (status) commands are the quickest way to sanity-check telemetry and capability detection on a given machine without building the full app bundle.
+
+---
+
 ## How Control Confidence Works
 
 After every SMC write, Aidente reads the key back after 500ms to verify the value was accepted. If macOS or another process overrides the write:
