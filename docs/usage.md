@@ -305,6 +305,18 @@ Aidente never leaves your fans stuck under manual control:
 
 ---
 
+## Power & Thermal
+
+Navigate to **Power & Thermal** in the sidebar for a live view of how hard the machine is working and whether it's being throttled. Everything here is **read-only and needs no helper** — it works as soon as you launch the app.
+
+It refreshes every two seconds and shows three cards:
+
+- **Thermal pressure** — macOS's own assessment of thermal headroom (Nominal → Fair → Serious → Critical), color-coded. This is the cleanest "am I being throttled?" signal.
+- **CPU speed** — the CPU speed limit as a percentage of full clock (from `pmset -g therm`), plus scheduler limit and available cores. 100% with no record means no throttling; below 100% means the CPU is being held back by heat or power limits. (On Apple Silicon `pmset` is the only public, non-root source for this.)
+- **Power rails** — system power, adapter (DC-in) power, and input power in watts, plus input voltage and current, read directly from the SMC. Adapter and input rails read ~0 on battery because they measure charger delivery, not consumption.
+
+---
+
 ## Safety
 
 Navigate to **Safety** in the sidebar.
@@ -312,6 +324,35 @@ Navigate to **Safety** in the sidebar.
 **Hard Floor** — minimum battery level (default 20%). Aidente will never drain below this.
 
 **Heat Protection** — automatically pauses charging when battery temperature exceeds the threshold (configurable, 30-45C). Resumes when temperature drops 2C below threshold. Also triggers on macOS thermal states `.serious` and `.critical`.
+
+---
+
+## Alerts
+
+Navigate to **Alerts** in the sidebar to set up rules that fire a macOS notification when the machine gets hot or starts throttling. Alerts run whenever the app is open and need **no helper** — every input is an unprivileged read.
+
+### How rules work
+
+Each rule watches one metric and fires when its condition holds long enough:
+
+- **Thermal pressure** — fires when macOS thermal pressure reaches at least Fair / Serious / Critical.
+- **CPU throttling** — fires when the CPU speed limit drops below a chosen percentage.
+- **Battery temperature** — fires when battery temperature rises above a chosen °C.
+
+Each rule has:
+
+- **Enable** toggle.
+- **Threshold** — the segment/slider specific to the metric.
+- **Cooldown** — after firing, the rule stays quiet for this many minutes so you don't get spammed.
+- **Notify when cleared** — optionally also send a notification when the condition resolves.
+
+A short debounce means a rule only fires once the condition is *sustained*, not on a momentary spike. Aidente ships three sensible default rules (thermal pressure serious, CPU throttled below 80%, battery above 40 °C); add, edit, or delete rules freely.
+
+### Recent alerts
+
+The **Recent alerts** list shows the latest fired/resolved events with timestamps. The header also shows the current live readings (thermal pressure, CPU speed, battery temperature) so you can see how close you are to a threshold.
+
+> Alerts post through the same notification channel as Smart Alerts, so make sure notifications are allowed for Aidente (Notifications settings).
 
 ---
 
