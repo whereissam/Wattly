@@ -22,6 +22,21 @@ Safely influence macOS charging behavior when possible, and otherwise inform use
 * **Temporary Override** — need to charge to 100% for a trip? Set a 2h/4h/8h override that automatically reverts. Persists across restarts.
 * **Recommended Battery Care** — one toggle applies safe defaults (80% limit, sailing, heat protection) for users who don't want to tune settings.
 
+### Fan Control (Apple Silicon)
+
+* **Manual & Curve Control** — hold fans at a fixed RPM or drive them from an editable temperature→RPM curve, with Quiet/Full presets.
+* **Interactive Curve Editor** — drag points to shape the curve; hysteresis and slew-rate limiting keep fan changes smooth.
+* **Always-On Thermal Safety Guard** — a root-side loop forces fans back to system control if any sensor exceeds the ceiling (100C base, 110C for Apple Silicon hot-spot sensors); losing temperature visibility counts as unsafe. Cannot be disabled.
+* **Never Leaves a Brick** — system fan control is restored on app quit, helper crash, and uninstall; crash residue is reconciled on startup.
+* **Capability-Aware** — fanless Macs (MacBook Air) are detected and the feature degrades gracefully.
+
+### Power & Thermal Telemetry
+
+* **Thermal Pressure** — live macOS thermal pressure level (nominal → critical).
+* **CPU Throttling** — actual CPU speed-limit percentage via `pmset` (the only public, non-root source on Apple Silicon), plus scheduler limit and available cores.
+* **Power Rails** — system, adapter (DC-in), and input power, voltage, and current read directly from the SMC.
+* **No Helper Required** — all telemetry is unprivileged; it works the moment the app launches.
+
 ### Control Confidence & Write Verification
 
 * **Post-Write Verification** — after every SMC write, reads back the key to confirm it was accepted. If macOS overrides the write, retries once.
@@ -48,6 +63,12 @@ Safely influence macOS charging behavior when possible, and otherwise inform use
 
 * **Contextual Notifications** — opt-in alerts for high cycle count (>900), low health (<80%), elevated temperature, and rapid degradation.
 * **Rate Limited** — each alert type fires at most once per 24 hours.
+
+### Alerts (Thermal & Performance)
+
+* **Configurable Rules** — watch thermal pressure, CPU throttling, or battery temperature; fire a macOS notification when a condition is sustained.
+* **Edge-Triggered Engine** — per-rule debounce, cooldown, and optional "resolved" notifications prevent spam.
+* **Live Readings + History** — the Alerts tab shows current values and a list of recently fired/resolved alerts. Runs whenever the app is open; no helper required.
 
 ### Desktop Widgets
 
@@ -127,11 +148,12 @@ See [docs/usage.md](docs/usage.md) for the full usage guide.
 * Verify every write by reading back the key — degrade confidence if overridden.
 * Auto-reset to default charging on: helper crash, app quit, system shutdown, uninstall.
 * Enforce preconditions before calibration and abort on unsafe conditions mid-cycle.
+* Restore system fan control on helper crash, app quit, shutdown, and uninstall; an undisableable thermal guard reverts manual fan control above the temperature ceiling, and treats loss of sensor visibility as unsafe.
 
 ## Security
 
 * **XPC Authentication:** Helper only accepts signed XPC requests from the host app.
-* **Minimal API:** Helper exposes a small set of operations: `getStatus`, `setChargeLimit`, `setInhibitCharging`, `resetToDefault`, `readSMCKey`, plus diagnostics.
+* **Minimal API:** Helper exposes a small set of operations: `getStatus`, `setChargeLimit`, `setInhibitCharging`, `resetToDefault`, `readSMCKey`, `getFanInfo`, `setFanPolicy`, plus diagnostics.
 * **Audit Log:** Local, user-viewable log of all privileged operations.
 * **Uninstaller:** Clean removal — unregister daemon, reset SMC keys, remove logs.
 * **Code Signing + Notarization:** Required even for OSS distribution.

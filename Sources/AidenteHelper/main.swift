@@ -54,6 +54,10 @@ Watchdog.shared.start()
 // Reset to safe state on startup (in case previous run crashed mid-write)
 Watchdog.shared.resetToSafeState()
 
+// Start the always-on fan control loop (no-op on fanless Macs). Reconciles any
+// crash residue and enforces the active fan policy under the thermal safety guard.
+FanLoopController.shared.start()
+
 // Set up XPC listener
 let delegate = HelperDelegate()
 let listener = NSXPCListener(machServiceName: kAidenteHelperMachServiceName)

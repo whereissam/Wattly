@@ -281,6 +281,42 @@ public final class HelperClient: @unchecked Sendable {
         }
     }
 
+    /// Read fan capabilities, status, temperatures and safety state from the helper.
+    public func getFanInfo() async throws -> FanInfoSnapshot {
+        let proxy = try getProxy()
+        return try await withCheckedThrowingContinuation { cont in
+            proxy.getFanInfo { data, error in
+                if let error {
+                    cont.resume(throwing: error)
+                } else if let data {
+                    do {
+                        let snapshot = try JSONDecoder().decode(FanInfoSnapshot.self, from: data)
+                        cont.resume(returning: snapshot)
+                    } catch {
+                        cont.resume(throwing: error)
+                    }
+                } else {
+                    cont.resume(throwing: helperError(.smcReadFailed, "No fan data returned"))
+                }
+            }
+        }
+    }
+
+    /// Set the fan control policy (auto / manual RPM / curve) via the helper.
+    public func setFanPolicy(_ policy: FanControlPolicy) async throws {
+        let proxy = try getProxy()
+        let data = try JSONEncoder().encode(policy)
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            proxy.setFanPolicy(policyJSON: data) { error in
+                if let error {
+                    cont.resume(throwing: error)
+                } else {
+                    cont.resume()
+                }
+            }
+        }
+    }
+
     // MARK: - Private
 
     private func getProxy() throws -> AidenteHelperProtocol {

@@ -28,3 +28,7 @@ DerivedData/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Local reference checkout of smctl (https://github.com/leaperone/smctl) — not part
+# of this repo. Kept locally for porting reference; never committed or pushed.
+smctl/

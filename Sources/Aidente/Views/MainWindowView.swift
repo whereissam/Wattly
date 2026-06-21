@@ -9,7 +9,10 @@ struct MainWindowView: View {
     enum SidebarItem: String, CaseIterable, Identifiable {
         case dashboard = "Dashboard"
         case chargeControl = "Charge Control"
+        case fans = "Fans"
+        case power = "Power & Thermal"
         case safety = "Safety"
+        case alerts = "Alerts"
         case insights = "Insights"
         case calibration = "Calibration"
         case schedule = "Schedule"
@@ -24,7 +27,10 @@ struct MainWindowView: View {
             switch self {
             case .dashboard: return Image(lucide: Lucide.layoutDashboard)
             case .chargeControl: return Image(lucide: Lucide.zap)
+            case .fans: return Image(lucide: Lucide.gauge)
+            case .power: return Image(lucide: Lucide.activity)
             case .safety: return Image(lucide: Lucide.shieldCheck)
+            case .alerts: return Image(lucide: Lucide.heartPulse)
             case .insights: return Image(lucide: Lucide.trendingUp)
             case .calibration: return Image(lucide: Lucide.rotateCcw)
             case .schedule: return Image(lucide: Lucide.calendarClock)
@@ -38,7 +44,7 @@ struct MainWindowView: View {
         var group: SidebarGroup {
             switch self {
             case .dashboard: return .top
-            case .chargeControl, .safety, .insights, .calibration: return .batteryCare
+            case .chargeControl, .fans, .power, .safety, .alerts, .insights, .calibration: return .batteryCare
             case .schedule: return .automations
             case .menuBar, .notifications: return .appearance
             case .general, .diagnostics: return .system
@@ -140,8 +146,14 @@ struct MainWindowView: View {
             DashboardView(viewModel: viewModel)
         case .chargeControl:
             ChargeControlView(viewModel: viewModel)
+        case .fans:
+            FanControlView(viewModel: viewModel)
+        case .power:
+            PowerTelemetryView()
         case .safety:
             SafetyView(viewModel: viewModel)
+        case .alerts:
+            AlertsView()
         case .insights:
             InsightsTab()
                 .navigationTitle("Insights")

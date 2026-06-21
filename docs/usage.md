@@ -169,6 +169,7 @@ The main window uses a sidebar with these sections:
 **Battery:**
 - **Dashboard** — card-based overview of battery level, health, temperature, cycles, power, and charge status
 - **Charge Control** — charge limit slider, sailing mode, temporary override, and recommended mode
+- **Fans** — manual fan speed, temperature→RPM curves, and live fan/temperature readout (Apple Silicon with fans)
 - **Schedule** — time-based charge schedules
 - **Safety** — hard floor, heat protection settings
 
@@ -250,6 +251,72 @@ Navigate to **Charge Control** in the sidebar.
 
 ---
 
+## Fan Control
+
+Navigate to **Fans** in the sidebar. Fan control lets you take fan speed out of macOS's hands — useful for keeping a Mac quiet under light load or running fans harder before a sustained workload.
+
+> **Requires the helper daemon (protocol v7+).** Fan writes happen as root in the helper, so the helper must be installed and up to date. If you upgraded from an older build, reinstall the helper when prompted (Settings → Helper Daemon → reinstall).
+
+### Hardware support
+
+| Hardware | Fan control |
+|----------|-------------|
+| Apple Silicon with fans (MacBook Pro, Mac mini, Mac Studio, iMac) | Supported |
+| MacBook Air (Apple Silicon) | Fanless — the tab shows "No controllable fans" |
+| Intel Macs | Not supported (sensors only) |
+
+Capability detection runs at launch. On a Mac with no controllable fans the tab simply says so — that is expected, not an error.
+
+### Modes
+
+Pick a mode with the segmented control:
+
+- **Auto** — macOS / the SMC firmware controls the fans. This is the default and safe state.
+- **Manual** — hold every fan at a fixed RPM. Drag the slider (snaps to 50 RPM); the speed applies when you release. Speeds are clamped to each fan's reported min/max.
+- **Curve** — fans follow a temperature → RPM curve, re-evaluated every second against the hottest aggregated sensor.
+
+The overview card shows the aggregated temperature, each fan's actual and target RPM, and the active policy.
+
+### Curve editor
+
+In **Curve** mode you get an interactive editor:
+
+- **Drag a point** to change its temperature (X) and RPM (Y). Points cannot cross their neighbours, so the curve stays monotonic in temperature.
+- **Add point** / **Remove point** to change the curve's resolution (minimum two points).
+- The dashed orange line marks the current aggregated temperature so you can see where you are on the curve.
+- **Presets** → **Quiet** (stays near the floor until genuinely hot, then ramps) or **Full speed**.
+- Click **Apply curve** to send it to the helper. Your custom curve is remembered between launches.
+
+### Thermal safety guard
+
+A safety guard runs continuously in the helper whenever fans are under manual or curve control. **It cannot be disabled.**
+
+- If any sensor holds at/above the ceiling (base **100 °C**; Apple Silicon `Tp*` hot-spot sensors get a narrow allowance up to **110 °C**) for two consecutive checks, the guard forces fans back to system control and **latches** until temperatures fall ~5 °C below the ceiling.
+- **Losing temperature visibility counts as unsafe:** if no sensor is readable while fans are under manual control, the guard immediately reverts to system control.
+- When the guard trips, the Fans tab shows an orange banner with the reason, and it is recorded in the audit log (`fan_safety_guard`).
+
+### Restoring system control
+
+Aidente never leaves your fans stuck under manual control:
+
+- Quitting the app restores system fan control (via the helper watchdog).
+- If the helper crashes or is killed, it reconciles on next launch and restores system control if it finds leftover manual state.
+- Switching back to **Auto** restores system control immediately.
+
+---
+
+## Power & Thermal
+
+Navigate to **Power & Thermal** in the sidebar for a live view of how hard the machine is working and whether it's being throttled. Everything here is **read-only and needs no helper** — it works as soon as you launch the app.
+
+It refreshes every two seconds and shows three cards:
+
+- **Thermal pressure** — macOS's own assessment of thermal headroom (Nominal → Fair → Serious → Critical), color-coded. This is the cleanest "am I being throttled?" signal.
+- **CPU speed** — the CPU speed limit as a percentage of full clock (from `pmset -g therm`), plus scheduler limit and available cores. 100% with no record means no throttling; below 100% means the CPU is being held back by heat or power limits. (On Apple Silicon `pmset` is the only public, non-root source for this.)
+- **Power rails** — system power, adapter (DC-in) power, and input power in watts, plus input voltage and current, read directly from the SMC. Adapter and input rails read ~0 on battery because they measure charger delivery, not consumption.
+
+---
+
 ## Safety
 
 Navigate to **Safety** in the sidebar.
@@ -257,6 +324,35 @@ Navigate to **Safety** in the sidebar.
 **Hard Floor** — minimum battery level (default 20%). Aidente will never drain below this.
 
 **Heat Protection** — automatically pauses charging when battery temperature exceeds the threshold (configurable, 30-45C). Resumes when temperature drops 2C below threshold. Also triggers on macOS thermal states `.serious` and `.critical`.
+
+---
+
+## Alerts
+
+Navigate to **Alerts** in the sidebar to set up rules that fire a macOS notification when the machine gets hot or starts throttling. Alerts run whenever the app is open and need **no helper** — every input is an unprivileged read.
+
+### How rules work
+
+Each rule watches one metric and fires when its condition holds long enough:
+
+- **Thermal pressure** — fires when macOS thermal pressure reaches at least Fair / Serious / Critical.
+- **CPU throttling** — fires when the CPU speed limit drops below a chosen percentage.
+- **Battery temperature** — fires when battery temperature rises above a chosen °C.
+
+Each rule has:
+
+- **Enable** toggle.
+- **Threshold** — the segment/slider specific to the metric.
+- **Cooldown** — after firing, the rule stays quiet for this many minutes so you don't get spammed.
+- **Notify when cleared** — optionally also send a notification when the condition resolves.
+
+A short debounce means a rule only fires once the condition is *sustained*, not on a momentary spike. Aidente ships three sensible default rules (thermal pressure serious, CPU throttled below 80%, battery above 40 °C); add, edit, or delete rules freely.
+
+### Recent alerts
+
+The **Recent alerts** list shows the latest fired/resolved events with timestamps. The header also shows the current live readings (thermal pressure, CPU speed, battery temperature) so you can see how close you are to a threshold.
+
+> Alerts post through the same notification channel as Smart Alerts, so make sure notifications are allowed for Aidente (Notifications settings).
 
 ---
 
@@ -377,6 +473,33 @@ Aidente provides App Intents for Apple Shortcuts:
 
 ---
 
+## Command Line (`aidente-cli`)
+
+A companion CLI is built alongside the app (`swift build` produces `.build/debug/aidente-cli`). Most commands are **read-only and need no helper**; only fan/charge *changes* talk to the privileged daemon.
+
+```bash
+aidente-cli                      # battery status + hardware + SMC probe (default)
+aidente-cli status               # same as above
+aidente-cli power-flow           # AC / system / battery watts with an ASCII diagram
+aidente-cli power                # thermal pressure, CPU throttle, SMC power rails
+aidente-cli fans                 # fan status + temperatures (read-only)
+aidente-cli fans auto            # return fans to system control      (needs helper)
+aidente-cli fans manual 3000     # hold all fans at 3000 rpm           (needs helper)
+aidente-cli fans curve quiet     # apply the Quiet preset curve        (needs helper)
+aidente-cli fans curve full      # apply the Full-speed preset curve   (needs helper)
+aidente-cli discharge --start    # force discharge on                  (needs helper)
+aidente-cli discharge --stop     # force discharge off                 (needs helper)
+aidente-cli discharge --to 60    # discharge down to 60%               (needs helper)
+aidente-cli schedule list        # list charge schedules
+aidente-cli schedule enable <name>
+aidente-cli schedule disable <name>
+aidente-cli help
+```
+
+Commands marked *(needs helper)* require the installed privileged daemon (the v7+ helper for fan commands); on a Mac with no controllable fans the `fans` commands report that and exit cleanly. The `power` and `fans` (status) commands are the quickest way to sanity-check telemetry and capability detection on a given machine without building the full app bundle.
+
+---
+
 ## How Control Confidence Works
 
 After every SMC write, Aidente reads the key back after 500ms to verify the value was accepted. If macOS or another process overrides the write:
@@ -414,7 +537,7 @@ All data is stored locally. No network connections are ever made.
 | Charge override | `~/Library/Application Support/Aidente/charge-override.json` | Temporary override expiry + previous limit |
 | Schedules | `~/Library/Application Support/Aidente/schedules.json` | Saved charge schedules |
 | Audit log | `~/Library/Logs/Aidente/audit.log` | Ring buffer of last 1000 SMC operations |
-| User preferences | `~/Library/Preferences/` (UserDefaults) | All settings (charge limit, modes, toggles) |
+| User preferences | `~/Library/Preferences/` (UserDefaults) | All settings (charge limit, modes, toggles, fan mode/manual RPM/custom curve) |
 
 > **Note:** Battery history and widget state use a shared App Group container so the widget extension can access them. Without App Group entitlements (e.g., unsigned builds), these fall back to `~/Library/Application Support/Aidente/`.
 
