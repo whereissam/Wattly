@@ -23,6 +23,10 @@ if args.count <= 1 || args[1] == "status" {
     switch args[1] {
     case "power-flow":
         runPowerFlow()
+    case "power":
+        runPower()
+    case "fans":
+        runFans(args: Array(args.dropFirst(2)))
     case "discharge":
         runDischarge(args: Array(args.dropFirst(2)))
     case "schedule":
@@ -48,6 +52,12 @@ func printUsage() {
     Commands:
       status        Show battery status and diagnostics (default)
       power-flow    Show current power flow (AC/system/battery watts)
+      power         Show power & thermal telemetry (pressure, CPU throttle, rails)
+      fans          Fan status and control (Apple Silicon)
+                      (no args)        Show fan status + temperatures
+                      auto             Return fans to system control
+                      manual <rpm>     Hold all fans at a fixed RPM
+                      curve quiet|full Apply a preset curve
       discharge     Control force discharge
                       --start          Start discharging
                       --stop           Stop discharging
@@ -176,6 +186,138 @@ func runPowerFlow() {
     }
     print("")
     exit(0)
+}
+
+// MARK: - Power & Thermal Telemetry
+
+func runPower() {
+    let smc: SMCClient
+    do {
+        smc = try SMCClient()
+    } catch {
+        print("Cannot open SMC: \(error.localizedDescription)")
+        exit(1)
+    }
+
+    let snapshot = PowerReader(backend: smc).snapshot()
+
+    printSection("Thermal")
+    printRow("Thermal pressure:", snapshot.thermalPressure.rawValue)
+
+    printSection("CPU")
+    if snapshot.cpu.recorded {
+        printRow("Speed limit:", "\(snapshot.cpu.speedLimitPercent ?? 100)%")
+        if let scheduler = snapshot.cpu.schedulerLimitPercent {
+            printRow("Scheduler limit:", "\(scheduler)%")
+        }
+        if let cpus = snapshot.cpu.availableCPUs {
+            printRow("Available cores:", "\(cpus)")
+        }
+        printRow("Throttled:", snapshot.cpu.isThrottled ? "Yes" : "No")
+    } else {
+        printRow("Speed limit:", "100% (no throttling recorded)")
+    }
+
+    printSection("Power Rails")
+    printRow("System (PSTR):", snapshot.systemPowerWatts.map { String(format: "%.1f W", $0) } ?? "(n/a)")
+    printRow("Adapter (PDTR):", snapshot.packagePowerWatts.map { String(format: "%.1f W", $0) } ?? "(n/a)")
+    printRow("Input:", snapshot.inputPowerWatts.map { String(format: "%.1f W", $0) } ?? "(n/a)")
+    printRow("Input voltage (VD0R):", snapshot.inputVoltage.map { String(format: "%.2f V", $0) } ?? "(n/a)")
+    printRow("Input current (ID0R):", snapshot.inputCurrent.map { String(format: "%.2f A", $0) } ?? "(n/a)")
+
+    print("")
+    print("Done. All reads are safe — no SMC writes were performed.")
+    print("")
+    exit(0)
+}
+
+// MARK: - Fans
+
+func runFans(args: [String]) {
+    let smc: SMCClient
+    do {
+        smc = try SMCClient()
+    } catch {
+        print("Cannot open SMC: \(error.localizedDescription)")
+        exit(1)
+    }
+
+    let capabilities = FanCapabilityDetector().detect(using: smc)
+
+    guard capabilities.hasControllableFans else {
+        print("This Mac has no controllable fans (for example, a fanless MacBook Air).")
+        exit(0)
+    }
+
+    // No args → status only (helper-free).
+    guard let command = args.first else {
+        let controller = FanController(backend: smc, capabilities: capabilities)
+        printSection("Fans")
+        for status in controller.status() {
+            let actual = status.actualRPM.map { "\(Int($0)) rpm" } ?? "—"
+            let target = status.targetRPM.map { "target \(Int($0))" } ?? "—"
+            let mode = status.mode.map { "\($0)" } ?? "?"
+            printRow("Fan \(status.index):", "\(actual) (\(target), mode \(mode))")
+        }
+
+        let samples = capabilities.temperatureKeys.compactMap { key -> (String, Double)? in
+            guard let value = try? smc.readValue(key).decoded?.doubleValue, value > 1, value < 125 else { return nil }
+            return (key, value)
+        }
+        if let hottest = samples.max(by: { $0.1 < $1.1 }) {
+            printSection("Temperatures")
+            printRow("Hottest sensor:", String(format: "%@ %.1f°C", hottest.0, hottest.1))
+            printRow("Sensors read:", "\(samples.count)")
+        }
+        print("")
+        print("Tip: 'aidente-cli fans manual <rpm>' / 'fans auto' / 'fans curve quiet|full' (requires helper).")
+        print("")
+        exit(0)
+    }
+
+    // Mutating commands go through the privileged helper.
+    let policy: FanControlPolicy
+    switch command {
+    case "auto":
+        policy = .auto
+    case "manual":
+        guard args.count > 1, let rpm = Double(args[1]), rpm >= 0 else {
+            print("Usage: aidente-cli fans manual <rpm>")
+            exit(1)
+        }
+        policy = .manual(rpm: rpm)
+    case "curve":
+        let maxRPM = FanController(backend: smc, capabilities: capabilities)
+            .status().compactMap(\.maximumRPM).max() ?? 6000
+        switch args.count > 1 ? args[1] : "" {
+        case "quiet": policy = .curve(FanCurve.quiet(maxRPM: maxRPM))
+        case "full": policy = .curve(FanCurve.full(maxRPM: maxRPM))
+        default:
+            print("Usage: aidente-cli fans curve quiet|full")
+            exit(1)
+        }
+    default:
+        print("Unknown fans command: \(command)")
+        print("Usage: aidente-cli fans [auto | manual <rpm> | curve quiet|full]")
+        exit(1)
+    }
+
+    let client = HelperClient()
+    client.connect()
+    guard client.isConnected else {
+        print("Error: Cannot connect to helper daemon. Is the v7 helper installed?")
+        exit(1)
+    }
+
+    Task {
+        do {
+            try await client.setFanPolicy(policy)
+            print("Fan policy set: \(policy.label)")
+        } catch {
+            print("Error: \(error.localizedDescription)")
+        }
+        exit(0)
+    }
 }
 
 // MARK: - Discharge
