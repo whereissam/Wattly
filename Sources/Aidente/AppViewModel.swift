@@ -234,6 +234,7 @@ final class AppViewModel: ObservableObject {
         refreshBattery()
         logger.info("AppViewModel.init — batteryStatus=\(self.batteryStatus != nil ? "loaded" : "nil", privacy: .public)")
         startMonitoring()
+        AlertsController.shared.start()
         if !hasCompletedOnboarding || onboardingVersion < currentOnboardingVersion {
             showSetupWizard = true
         } else {
