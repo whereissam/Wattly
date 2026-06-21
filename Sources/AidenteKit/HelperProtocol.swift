@@ -6,7 +6,8 @@ import Foundation
 public let kAidenteHelperMachServiceName = BundleIDs.helper
 
 /// Current helper protocol version. App and helper must agree on this.
-public let kAidenteHelperProtocolVersion: Int = 6
+/// v7: added fan control (getFanInfo / setFanPolicy).
+public let kAidenteHelperProtocolVersion: Int = 7
 
 /// XPC protocol exposed by the privileged helper daemon.
 /// Both the app (client) and helper (server) must see this definition.
@@ -54,6 +55,14 @@ public let kAidenteHelperProtocolVersion: Int = 6
 
     /// Get session info (active session ID, connection count) as JSON.
     func getSessionInfo(reply: @escaping (Data?, NSError?) -> Void)
+
+    /// Read fan capabilities, current fan status, temperatures, and safety/guard state
+    /// as a JSON-encoded `FanInfoSnapshot`.
+    func getFanInfo(reply: @escaping (Data?, NSError?) -> Void)
+
+    /// Set the fan control policy (JSON-encoded `FanControlPolicy`): auto, manual RPM,
+    /// or a temp→RPM curve. The helper's always-on loop enforces it under the thermal guard.
+    func setFanPolicy(policyJSON: Data, reply: @escaping (NSError?) -> Void)
 }
 
 // MARK: - XPC Error Domain

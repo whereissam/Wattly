@@ -9,6 +9,7 @@ struct MainWindowView: View {
     enum SidebarItem: String, CaseIterable, Identifiable {
         case dashboard = "Dashboard"
         case chargeControl = "Charge Control"
+        case fans = "Fans"
         case safety = "Safety"
         case insights = "Insights"
         case calibration = "Calibration"
@@ -24,6 +25,7 @@ struct MainWindowView: View {
             switch self {
             case .dashboard: return Image(lucide: Lucide.layoutDashboard)
             case .chargeControl: return Image(lucide: Lucide.zap)
+            case .fans: return Image(lucide: Lucide.gauge)
             case .safety: return Image(lucide: Lucide.shieldCheck)
             case .insights: return Image(lucide: Lucide.trendingUp)
             case .calibration: return Image(lucide: Lucide.rotateCcw)
@@ -38,7 +40,7 @@ struct MainWindowView: View {
         var group: SidebarGroup {
             switch self {
             case .dashboard: return .top
-            case .chargeControl, .safety, .insights, .calibration: return .batteryCare
+            case .chargeControl, .fans, .safety, .insights, .calibration: return .batteryCare
             case .schedule: return .automations
             case .menuBar, .notifications: return .appearance
             case .general, .diagnostics: return .system
@@ -140,6 +142,8 @@ struct MainWindowView: View {
             DashboardView(viewModel: viewModel)
         case .chargeControl:
             ChargeControlView(viewModel: viewModel)
+        case .fans:
+            FanControlView(viewModel: viewModel)
         case .safety:
             SafetyView(viewModel: viewModel)
         case .insights:

@@ -102,5 +102,26 @@ let package = Package(
             dependencies: ["AidenteKit"],
             path: "Sources/AidenteWidget"
         ),
+
+        // Unit tests for the typed SMC data decoder (pure, no hardware).
+        .testTarget(
+            name: "SMCKitTests",
+            dependencies: ["SMCKit"],
+            path: "Tests/SMCKitTests"
+        ),
+
+        // Unit tests for pure fan policy logic (curve engine, safety guard).
+        .testTarget(
+            name: "AidenteKitTests",
+            dependencies: ["AidenteKit"],
+            path: "Tests/AidenteKitTests"
+        ),
+
+        // Unit tests for the fan controller against a mock SMC backend.
+        .testTarget(
+            name: "BatteryKitTests",
+            dependencies: ["BatteryKit", "SMCKit"],
+            path: "Tests/BatteryKitTests"
+        ),
     ]
 )

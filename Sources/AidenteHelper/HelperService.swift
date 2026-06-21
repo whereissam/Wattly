@@ -382,6 +382,38 @@ final class HelperService: NSObject, AidenteHelperProtocol {
         }
     }
 
+    func getFanInfo(reply: @escaping (Data?, NSError?) -> Void) {
+        let snapshot = FanLoopController.shared.snapshot()
+        do {
+            let data = try JSONEncoder().encode(snapshot)
+            reply(data, nil)
+        } catch {
+            reply(nil, helperError(.smcReadFailed, "Failed to encode fan info: \(error.localizedDescription)"))
+        }
+    }
+
+    func setFanPolicy(policyJSON: Data, reply: @escaping (NSError?) -> Void) {
+        guard FanLoopController.shared.hasControllableFans else {
+            reply(helperError(.unsupportedHardware, "This Mac has no controllable fans."))
+            return
+        }
+        let policy: FanControlPolicy
+        do {
+            policy = try JSONDecoder().decode(FanControlPolicy.self, from: policyJSON)
+        } catch {
+            reply(helperError(.invalidArgument, "Invalid fan policy: \(error.localizedDescription)"))
+            return
+        }
+        do {
+            try FanLoopController.shared.setPolicy(policy)
+            AuditLog.shared.log(action: "setFanPolicy", key: policy.label, result: "ok")
+            reply(nil)
+        } catch {
+            AuditLog.shared.log(action: "setFanPolicy", result: "error: \(error)")
+            reply(helperError(.smcWriteFailed, "\(error)"))
+        }
+    }
+
     // MARK: - Rate Limiting
 
     private func checkRateLimit() -> NSError? {

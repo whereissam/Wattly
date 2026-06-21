@@ -107,6 +107,11 @@ public enum SMCError: Error, LocalizedError {
     case invalidKey(String)
     case readFailed(String, kern_return_t)
     case writeFailed(String, kern_return_t)
+    case malformedData(key: String, type: String, expected: Int, actual: Int)
+    case writeVerificationFailed(key: String, expected: [UInt8], actual: [UInt8])
+    case notFound
+    case badCommand
+    case keySizeMismatch
 
     public var errorDescription: String? {
         switch self {
@@ -118,6 +123,18 @@ public enum SMCError: Error, LocalizedError {
             return "Failed to read SMC key '\(key)' (0x\(String(code, radix: 16)))"
         case .writeFailed(let key, let code):
             return "Failed to write SMC key '\(key)' (0x\(String(code, radix: 16)))"
+        case .malformedData(let key, let type, let expected, let actual):
+            return "SMC key \(key) type \(type) expected \(expected) bytes, got \(actual)"
+        case .writeVerificationFailed(let key, let expected, let actual):
+            let expectedHex = expected.map { String(format: "%02x", $0) }.joined()
+            let actualHex = actual.map { String(format: "%02x", $0) }.joined()
+            return "SMC write verification failed for \(key): expected \(expectedHex), read back \(actualHex)"
+        case .notFound:
+            return "SMC key was not found"
+        case .badCommand:
+            return "SMC returned a bad command result"
+        case .keySizeMismatch:
+            return "SMC returned a key size mismatch"
         }
     }
 }

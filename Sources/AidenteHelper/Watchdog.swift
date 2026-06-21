@@ -110,6 +110,9 @@ final class Watchdog: @unchecked Sendable {
             }
         }
 
+        // Restore system fan control (never leave fans pinned under manual control).
+        FanLoopController.shared.emergencyRestoreToAuto()
+
         AuditLog.shared.log(action: "safety_reset", result: "complete")
     }
 }

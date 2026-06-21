@@ -217,6 +217,9 @@ final class AppViewModel: ObservableObject {
     private let detector = HardwareDetector()
     private let monitor = PowerSourceMonitor()
     private let helperClient = HelperClient()
+    /// Shared helper connection, exposed so the fan controls reuse it instead of
+    /// opening a second XPC connection + heartbeat.
+    var sharedHelperClient: HelperClient { helperClient }
     private var controller: ChargeLimitController?
     private var calibrationController: CalibrationController?
     private var topUpRevertTask: Task<Void, Never>?
