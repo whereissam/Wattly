@@ -8,8 +8,8 @@
   * `/Sources/CSMCKit/` — pure C SMC IOKit interface
   * `/Sources/SMCKit/` — Swift overlay for CSMCKit
   * `/Sources/BatteryKit/` — battery reading abstraction
-  * `/Sources/AidenteKit/` — core logic (hardware detection, control service, dry-run)
-  * `/Sources/aidente-cli/` — CLI prototype
+  * `/Sources/WattlyKit/` — core logic (hardware detection, control service, dry-run)
+  * `/Sources/wattly/` — CLI prototype
 
 * [x] **Build a CLI prototype that reads battery stats via IOKit**
   * Use `IOPSCopyPowerSourcesInfo()` → `IOPSCopyPowerSourcesList()` → `IOPSGetPowerSourceDescription()` to read:
@@ -68,15 +68,15 @@
 > Build a signed, minimal daemon that the main app communicates with via XPC. Most critical component — get it right before building UI.
 
 * [x] **Set up `SMAppService` daemon registration (macOS 13+)**
-  * Create launchd plist at `Contents/Library/LaunchDaemons/com.aidente.helper.plist`:
+  * Create launchd plist at `Contents/Library/LaunchDaemons/com.wattly.helper.plist`:
     ```xml
     <key>Label</key>
-    <string>com.aidente.helper</string>
+    <string>com.wattly.helper</string>
     <key>BundleProgram</key>
-    <string>Contents/MacOS/AidenteHelper</string>
+    <string>Contents/MacOS/WattlyHelper</string>
     <key>MachServices</key>
     <dict>
-        <key>com.aidente.helper</key>
+        <key>com.wattly.helper</key>
         <true/>
     </dict>
     <key>RunAtLoad</key>
@@ -86,14 +86,14 @@
     ```
   * Register in app startup:
     ```swift
-    let service = SMAppService.daemon(plistName: "com.aidente.helper.plist")
+    let service = SMAppService.daemon(plistName: "com.wattly.helper.plist")
     try service.register()
     ```
 
 * [x] **Implement XPC protocol**
   * Define shared protocol (used by both app and helper):
     ```swift
-    @objc protocol AidenteHelperProtocol {
+    @objc protocol WattlyHelperProtocol {
         func getStatus(reply: @escaping (Data?, Error?) -> Void)
         func setChargeLimit(percent: Int, reply: @escaping (Error?) -> Void)
         func setInhibitCharging(enabled: Bool, reply: @escaping (Error?) -> Void)
@@ -103,20 +103,20 @@
 
 * [x] **Implement XPC listener in helper**
   ```swift
-  let listener = NSXPCListener(machServiceName: "com.aidente.helper")
+  let listener = NSXPCListener(machServiceName: "com.wattly.helper")
   // In delegate: verify peer code signature before accepting connection
-  // Export AidenteHelperProtocol implementation
+  // Export WattlyHelperProtocol implementation
   ```
 
 * [x] **Implement XPC client in app**
   ```swift
-  let connection = NSXPCConnection(machServiceName: "com.aidente.helper", options: .privileged)
-  connection.remoteObjectInterface = NSXPCInterface(with: AidenteHelperProtocol.self)
+  let connection = NSXPCConnection(machServiceName: "com.wattly.helper", options: .privileged)
+  connection.remoteObjectInterface = NSXPCInterface(with: WattlyHelperProtocol.self)
   ```
 
 * [x] **Code signing setup**
-  * Helper Info.plist: `SMAuthorizedClients` → `identifier "com.aidente.app" and anchor apple generic` (Resources/AidenteHelper-Info.plist)
-  * App Info.plist: `SMPrivilegedExecutables` → `identifier "com.aidente.helper" and anchor apple generic` (build.sh generates)
+  * Helper Info.plist: `SMAuthorizedClients` → `identifier "com.wattly.app" and anchor apple generic` (Resources/WattlyHelper-Info.plist)
+  * App Info.plist: `SMPrivilegedExecutables` → `identifier "com.wattly.helper" and anchor apple generic` (build.sh generates)
   * Embed Info.plist into helper binary via `-sectcreate __TEXT __info_plist` linker flag in Package.swift
   * Sign helper separately from main app (build.sh `--sign` flag)
 
@@ -125,7 +125,7 @@
   * Signal handlers: SIGTERM/SIGINT/SIGHUP → reset + exit (main.swift)
   * Refuses writes for unsupported hardware (HelperService.swift)
   * Rate limit: 5s minimum between SMC writes (HelperService.swift)
-  * Audit log: ring buffer of last 1000 entries in `~/Library/Logs/Aidente/audit.log` (AuditLog.swift)
+  * Audit log: ring buffer of last 1000 entries in `~/Library/Logs/Wattly/audit.log` (AuditLog.swift)
   * Resets to safe state on startup (in case previous run crashed mid-write)
 
 * [x] **Harden hardware-side failsafe** *(strengthening)*
@@ -136,7 +136,7 @@
 
 * [x] **Helper lifecycle management**
   * `getVersion()` XPC call returns protocol version + hardware info
-  * App can compare `kAidenteHelperProtocolVersion` to detect mismatch
+  * App can compare `kWattlyHelperProtocolVersion` to detect mismatch
   * Uninstall: `SMAppService.daemon(...).unregister()` + `resetToDefault()`
 
 ---
@@ -160,7 +160,7 @@
   * Reduces energy impact of the app itself
 
 * [x] **Charge limit controller**
-  * `ChargeLimitController` in AidenteKit wires PowerSourceMonitor → HelperClient
+  * `ChargeLimitController` in WattlyKit wires PowerSourceMonitor → HelperClient
   * Hysteresis: stops at `limit`, resumes at `limit - buffer` (default buffer=2%)
   * Configurable `hardFloor` (default 20%) — never discharges below this
   * Periodic 30s re-check while charging (catches missed IOKit notifications)
@@ -174,7 +174,7 @@
   * Rate limited (5s minimum between writes)
 
 * [x] **Sleep/wake handler**
-  * `SleepWakeHandler` in AidenteKit listens for `willSleepNotification` / `didWakeNotification`
+  * `SleepWakeHandler` in WattlyKit listens for `willSleepNotification` / `didWakeNotification`
   * On sleep: controller pauses, stops periodic checks, no SMC writes
   * On wake: 2s delay for IOKit to settle, then re-evaluates charge limit
   * Handles Apple Silicon CH0C reset during sleep via re-evaluation
@@ -186,7 +186,7 @@
 
 * [x] **Battery state model**
   * `BatteryStatus` in BatteryKit — hardware readings (percent, capacity, cycles, temp, voltage, amperage, charging, AC)
-  * `ChargeControlState` in AidenteKit — controller state (limit, inhibiting, active)
+  * `ChargeControlState` in WattlyKit — controller state (limit, inhibiting, active)
   * Separation: BatteryStatus is pure hardware data, ChargeControlState is app-level control state
 
 ---
@@ -196,7 +196,7 @@
 > Build a minimal, native-feeling menu bar app.
 
 * [x] **Menu bar app wrapper**
-  * `@main` App with `MenuBarExtra` + `.menuBarExtraStyle(.window)` (AidenteApp.swift)
+  * `@main` App with `MenuBarExtra` + `.menuBarExtraStyle(.window)` (WattlyApp.swift)
   * Dynamic SF Symbol icon: battery level, charging bolt, limit-active circle (MenuBarIcon.swift)
   * AppViewModel drives all state via @Published + @AppStorage
 
@@ -241,7 +241,7 @@
 > Make the app trustworthy and debuggable.
 
 * [x] **Local audit log**
-  * Ring buffer: last 1000 entries, stored in `~/Library/Logs/Aidente/`
+  * Ring buffer: last 1000 entries, stored in `~/Library/Logs/Wattly/`
   * Log format: `[timestamp] [source] [action] [key] [old_value] [new_value] [result]`
   * Viewable from Diagnostics tab in preferences (via `getAuditLog` XPC call)
   * `AuditLog.readEntries(count:)` for thread-safe reads
@@ -282,7 +282,7 @@
 * [x] **Build script** (`scripts/build.sh`)
   * `swift build -c release`
   * Creates `.app` bundle with `Info.plist` (`LSUIElement = true`)
-  * Copies binaries (Aidente + AidenteHelper) and launchd plist
+  * Copies binaries (Wattly + WattlyHelper) and launchd plist
   * Optional `--sign IDENTITY` for codesign (helper signed first, then app bundle)
   * Creates `.dmg` with drag-to-Applications symlink via `hdiutil`
   * Optional `--notarize` for `xcrun notarytool` submission + stapling
@@ -391,10 +391,10 @@
 * [x] **App Intents (Shortcuts integration)**
   * Implement `AppIntents` framework for Apple Shortcuts support
   * Intents to implement:
-    * `SetChargeLimitIntent` — "Set Aidente charge limit to X%"
-    * `GetBatteryStateIntent` — "Get battery status from Aidente" (returns level, health, temp)
-    * `StartCalibrationIntent` — "Start Aidente battery calibration"
-    * `ToggleChargingIntent` — "Pause/resume charging via Aidente"
+    * `SetChargeLimitIntent` — "Set Wattly charge limit to X%"
+    * `GetBatteryStateIntent` — "Get battery status from Wattly" (returns level, health, temp)
+    * `StartCalibrationIntent` — "Start Wattly battery calibration"
+    * `ToggleChargingIntent` — "Pause/resume charging via Wattly"
   * Each intent includes proper parameter validation and error handling
   * Enables automation via Shortcuts, Siri, and Focus modes
 
@@ -516,7 +516,7 @@
 
 ## Design Principles (Feature Freeze Guide)
 
-> What Aidente is — and what it must never become.
+> What Wattly is — and what it must never become.
 
 **Core identity:** Local, deterministic, boring, trustworthy.
 
@@ -539,8 +539,8 @@
 > Allow the Mac to actively drain its battery to a target level even while plugged in, using the existing `CH0I` force-discharge SMC key.
 
 * [x] **Add `setForceDischarge(enabled:)` XPC method**
-  * Extend `AidenteHelperProtocol` with `func setForceDischarge(enabled: Bool, reply: @escaping (NSError?) -> Void)`
-  * Bump `kAidenteHelperProtocolVersion` to 4
+  * Extend `WattlyHelperProtocol` with `func setForceDischarge(enabled: Bool, reply: @escaping (NSError?) -> Void)`
+  * Bump `kWattlyHelperProtocolVersion` to 4
   * In `HelperService.swift`, write `CH0I` → `0x01` (enable) or `0x00` (disable)
   * Validation: Apple Silicon only (Intel lacks force-discharge support)
   * Rate-limited like other SMC writes (5s minimum)
@@ -633,7 +633,7 @@
   * New `@AppStorage("persistOnQuit")` toggle (default: false)
   * When enabled, do NOT reset `CH0C` on quit — charging stays inhibited
   * When disabled (default), existing `autoResetOnQuit` behavior applies
-  * Warning text: "Charging will remain paused even after quitting Aidente"
+  * Warning text: "Charging will remain paused even after quitting Wattly"
 
 * [x] **Disable sleep until charge limit reached**
   * New `@AppStorage("preventSleepUntilLimit")` toggle
@@ -651,7 +651,7 @@
 
 ## Step 16: MagSafe LED Control
 
-> Control the MagSafe charging indicator LED color to reflect Aidente's charging state.
+> Control the MagSafe charging indicator LED color to reflect Wattly's charging state.
 
 * [x] **Research MagSafe LED SMC keys**
   * Known candidates: `APTS`, `ALSC`, `ACLT` — need hardware testing
@@ -666,7 +666,7 @@
 * [x] **Automatic LED behavior**
   * Green: charge limit reached, charging inhibited
   * Orange: actively charging toward limit
-  * Default macOS behavior when Aidente control is disabled
+  * Default macOS behavior when Wattly control is disabled
   * Toggle in preferences: "Control MagSafe LED color"
 
 * [x] **Graceful fallback**
@@ -749,7 +749,7 @@
   * Active schedule shown in popover: "Charging to 100% (scheduled until 8:00 AM)"
 
 * [x] **App Intent: `SetScheduleIntent`**
-  * "Set Aidente to charge to 100% by 8 AM tomorrow"
+  * "Set Wattly to charge to 100% by 8 AM tomorrow"
   * Creates a one-time schedule entry that auto-deletes after execution
 
 ---
@@ -780,10 +780,10 @@
   * Users configure via Shortcuts automations tied to Focus activation
 
 * [x] **Automator action (legacy support)**
-  * CLI tool (`aidente-cli`) already exists — add missing subcommands:
-    * `aidente-cli discharge --to 60`
-    * `aidente-cli schedule --enable "weekday"`
-    * `aidente-cli power-flow`
+  * CLI tool (`wattly`) already exists — add missing subcommands:
+    * `wattly discharge --to 60`
+    * `wattly schedule --enable "weekday"`
+    * `wattly power-flow`
   * Enables scripting for users who prefer shell automation over Shortcuts
 
 ---
@@ -804,7 +804,7 @@
   * Option to "Take control" (override) or "Follow" (adopt other session's limit)
 
 * [x] **MDM / managed preferences support**
-  * Read from managed preferences domain (`com.aidente.managed`):
+  * Read from managed preferences domain (`com.wattly.managed`):
     * `maxChargeLimit` — IT-enforced ceiling
     * `minChargeLimit` — IT-enforced floor
     * `disableCalibration` — prevent calibration mode
@@ -832,7 +832,7 @@
   * Re-accessible from preferences: "Run Setup Wizard Again" button in General tab
 
 * [x] **Step 1 — Welcome**
-  * App icon + "Welcome to Aidente" title
+  * App icon + "Welcome to Wattly" title
   * Brief value proposition: "Extend your Mac's battery lifespan with smart charge control"
   * "Get Started" button to proceed
   * Hardware compatibility check shown inline:
@@ -840,10 +840,10 @@
     * If unsupported: explain read-only mode and what features are available
 
 * [x] **Step 2 — Install Privileged Helper**
-  * Explain why root access is needed: "Aidente needs a small background helper to control charging via the SMC hardware interface"
+  * Explain why root access is needed: "Wattly needs a small background helper to control charging via the SMC hardware interface"
   * What it does / doesn't do (bullet points):
     * "Runs as a lightweight background service"
-    * "Only communicates with the Aidente app"
+    * "Only communicates with the Wattly app"
     * "Can be fully uninstalled from preferences"
     * "No data leaves your Mac"
   * "Install Helper" button → calls `SMAppService.daemon(...).register()`
@@ -859,7 +859,7 @@
   * "Enable Notifications" button → `UNUserNotificationCenter.requestAuthorization(options: [.alert, .sound])`
   * Handle all outcomes:
     * Granted: checkmark + "Notifications enabled"
-    * Denied: explain how to enable later in System Settings → Notifications → Aidente
+    * Denied: explain how to enable later in System Settings → Notifications → Wattly
     * Already granted: auto-advance or show checkmark
   * Skip option: "Skip — notifications are optional"
 
@@ -876,8 +876,8 @@
     * Helper: Installed / Skipped
     * Notifications: Enabled / Skipped
     * Settings: Recommended / Manual
-  * "Open Aidente" button dismisses wizard and shows the menu bar popover
-  * Tip: "Click the battery icon in your menu bar to access Aidente anytime"
+  * "Open Wattly" button dismisses wizard and shows the menu bar popover
+  * Tip: "Click the battery icon in your menu bar to access Wattly anytime"
 
 * [x] **Track setup state**
   * `@AppStorage("hasCompletedOnboarding")` — gates the wizard (default: false)
@@ -952,7 +952,7 @@
 
 * [x] **Status badge in popover header**
   * Three states, always visible next to battery %:
-    * 🟢 **Fully Controlled** — "Aidente is managing your charging"
+    * 🟢 **Fully Controlled** — "Wattly is managing your charging"
     * 🟡 **Partially Controlled** — "macOS may be overriding charge control"
     * ⚪ **Read-only** — "Monitoring only — helper not installed"
   * Badge is tappable → expands to show `ReasonEngine` detail
@@ -1044,8 +1044,8 @@
   * Replaces "Recommended Mode" toggle from Step 10 (superset)
 
 * [x] **Mode-aware App Intents**
-  * `SetModeIntent` — "Set Aidente to Travel mode"
-  * `GetModeIntent` — "What mode is Aidente in?"
+  * `SetModeIntent` — "Set Wattly to Travel mode"
+  * `GetModeIntent` — "What mode is Wattly in?"
   * Focus mode suggestions updated to use modes instead of individual settings
 
 ---
@@ -1136,7 +1136,7 @@
 
 ## Step 29: Education Layer — macOS Comparison (P2)
 
-> Build trust by explaining what Aidente does differently from macOS Optimized Charging. This is a trust builder, not a feature.
+> Build trust by explaining what Wattly does differently from macOS Optimized Charging. This is a trust builder, not a feature.
 
 * [x] **"How is this different?" section in onboarding (Step 4 addition)**
   * Side-by-side comparison:
@@ -1147,7 +1147,7 @@
     • No user control over target %
     • May charge to 100% before you expect
 
-    Aidente:
+    Wattly:
     • Deterministic — does exactly what you set
     • Immediate effect
     • You choose the limit
@@ -1164,7 +1164,7 @@
   * Links to Apple's own battery health documentation
 
 * [x] **First-week tips (drip notifications)**
-  * Day 1: "Aidente is protecting your battery at 80%"
+  * Day 1: "Wattly is protecting your battery at 80%"
   * Day 3: "Your battery spent 0 hours above 90% this week — great!"
   * Day 7: "Battery stress this week: Low. Check your Activity timeline for details."
   * Opt-in during onboarding, auto-disabled after week 1
@@ -1174,7 +1174,7 @@
 
 # Thermal Layer — SMC Control Beyond Charging
 
-> Capabilities ported from [smctl](https://github.com/leaperone/smctl) (MIT, with attribution), adapted to Aidente's CSMCKit→SMCKit→BatteryKit→AidenteKit layering. Extends Aidente from charge-only to full SMC fan + thermal control. See `docs/superpowers/specs/2026-06-21-fan-control-design.md`.
+> Capabilities ported from [smctl](https://github.com/leaperone/smctl) (MIT, with attribution), adapted to Wattly's CSMCKit→SMCKit→BatteryKit→WattlyKit layering. Extends Wattly from charge-only to full SMC fan + thermal control. See `docs/superpowers/specs/2026-06-21-fan-control-design.md`.
 
 ---
 
@@ -1192,7 +1192,7 @@
   * `FanCapabilityDetector`: probes fans + temperature sensors; reports fanless Macs (`hasControllableFans`)
 
 * [x] **Helper fan loop (XPC v7)**
-  * `kAidenteHelperProtocolVersion` bumped to 7; added `getFanInfo` / `setFanPolicy`
+  * `kWattlyHelperProtocolVersion` bumped to 7; added `getFanInfo` / `setFanPolicy`
   * `FanLoopController`: 1 s loop → thermal safety guard → apply auto/manual/curve
   * Always-on `FanSafetyGuard` (100 °C base, 110 °C for `Tp*` hot-spots, debounce + latch, blind = unsafe; cannot be disabled)
   * Startup reconciliation + fan restore on shutdown/crash via `Watchdog.resetToSafeState` (never leave a brick)
@@ -1203,7 +1203,7 @@
 
 * [x] **Pure-logic unit tests** (curve engine interpolation/hysteresis/slew, safety guard trip/latch/blind, startup reconciler, fan controller via mock backend, decoder)
 
-* [ ] **Verify fan writes on hardware** *(pending — needs a MacBook Pro with the v7 helper installed; `aidente-cli fans manual <rpm>` is the quickest check)*
+* [ ] **Verify fan writes on hardware** *(pending — needs a MacBook Pro with the v7 helper installed; `wattly fans manual <rpm>` is the quickest check)*
 
 ---
 
@@ -1226,7 +1226,7 @@
 
 > Declarative rules that fire macOS notifications when the machine gets hot or starts throttling. App-side, no helper.
 
-* [x] **Alert engine (AidenteKit)**
+* [x] **Alert engine (WattlyKit)**
   * `AlertEngine`: edge-triggered state machine (debounce → fire → cooldown → resolve), ported from smctl
   * Metrics: thermal pressure, CPU throttle, battery temperature; `AlertRule`, `AlertEvent`, `AlertConditionInput`
   * `AlertRulesStore`: JSON persistence + sensible default rules
@@ -1241,7 +1241,7 @@
 
 ## Step 33: CLI & Documentation
 
-* [x] **`aidente-cli` commands**
+* [x] **`wattly` commands**
   * `power` — thermal pressure, CPU throttle, power rails (helper-free)
   * `fans` — status + temperatures (helper-free); `fans auto | manual <rpm> | curve quiet|full` via the v7 helper
 

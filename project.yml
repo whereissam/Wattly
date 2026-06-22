@@ -1,6 +1,6 @@
-name: Aidente
+name: Wattly
 options:
-  bundleIdPrefix: tw.aidente
+  bundleIdPrefix: tw.wattly
   deploymentTarget:
     macOS: "14.0"
   xcodeVersion: "15.0"
@@ -62,109 +62,109 @@ targets:
       - target: SMCKit
 
   # ── Core logic: hardware detection, control, XPC ────────────────
-  AidenteKit:
+  WattlyKit:
     type: library.static
     platform: macOS
     sources:
-      - path: Sources/AidenteKit
+      - path: Sources/WattlyKit
         type: group
     dependencies:
       - target: BatteryKit
       - target: SMCKit
 
   # ── Privileged helper daemon (runs as root via SMAppService) ─────
-  AidenteHelper:
+  WattlyHelper:
     type: tool
     platform: macOS
     sources:
-      - path: Sources/AidenteHelper
+      - path: Sources/WattlyHelper
         type: group
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: tw.aidente.helper
-        INFOPLIST_FILE: Resources/AidenteHelper-Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: tw.wattly.helper
+        INFOPLIST_FILE: Resources/WattlyHelper-Info.plist
         CREATE_INFOPLIST_SECTION_IN_BINARY: YES
         OTHER_LDFLAGS:
           - $(inherited)
           - -sectcreate
           - __TEXT
           - __launchd_plist
-          - $(SRCROOT)/Resources/tw.aidente.helper.plist
+          - $(SRCROOT)/Resources/tw.wattly.helper.plist
         HEADER_SEARCH_PATHS:
           - $(SRCROOT)/Sources/CSMCKit/include
     dependencies:
-      - target: AidenteKit
+      - target: WattlyKit
       - target: BatteryKit
       - target: SMCKit
       - target: CSMCKit
       - sdk: IOKit.framework
 
   # ── Widget extension (WidgetKit) ────────────────────────────────
-  AidenteWidget:
+  WattlyWidget:
     type: extensionkit-extension
     platform: macOS
     sources:
-      - path: Sources/AidenteWidget
+      - path: Sources/WattlyWidget
         type: group
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: tw.aidente.app.widget
+        PRODUCT_BUNDLE_IDENTIFIER: tw.wattly.app.widget
         PRODUCT_BUNDLE_PACKAGE_TYPE: XPC!
-        INFOPLIST_FILE: SupportFiles/AidenteWidget-Info.plist
+        INFOPLIST_FILE: SupportFiles/WattlyWidget-Info.plist
         GENERATE_INFOPLIST_FILE: false
         LD_RUNPATH_SEARCH_PATHS:
           - $(inherited)
           - "@executable_path/../Frameworks"
           - "@executable_path/../../../../Frameworks"
-        CODE_SIGN_ENTITLEMENTS: Resources/AidenteWidget.entitlements
+        CODE_SIGN_ENTITLEMENTS: Resources/WattlyWidget.entitlements
     dependencies:
-      - target: AidenteKit
+      - target: WattlyKit
       - target: BatteryKit
       - target: SMCKit
       - target: CSMCKit
       - sdk: IOKit.framework
 
   # ── Main menu bar app (SwiftUI) ─────────────────────────────────
-  Aidente:
+  Wattly:
     type: application
     platform: macOS
     sources:
-      - path: Sources/Aidente
+      - path: Sources/Wattly
         type: group
         excludes:
           - "Resources/**"
       - path: SupportFiles/BundleModule.swift
         type: file
-      - path: Sources/Aidente/Resources
+      - path: Sources/Wattly/Resources
         type: group
         buildPhase: resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: tw.aidente.app
+        PRODUCT_BUNDLE_IDENTIFIER: tw.wattly.app
         INFOPLIST_FILE: SupportFiles/Info.plist
         GENERATE_INFOPLIST_FILE: false
-        CODE_SIGN_ENTITLEMENTS: Resources/Aidente.entitlements
+        CODE_SIGN_ENTITLEMENTS: Resources/Wattly.entitlements
     dependencies:
-      - target: AidenteKit
+      - target: WattlyKit
       - target: BatteryKit
       - target: SMCKit
       - target: CSMCKit
-      - target: AidenteWidget
+      - target: WattlyWidget
         embed: true
         codeSign: true
-      - target: AidenteHelper
+      - target: WattlyHelper
         embed: false
       - sdk: IOKit.framework
     postBuildScripts:
       - name: "Copy Helper & LaunchDaemon plist (SMJobBless layout)"
         script: |
           # SMJobBless requires helper in Contents/Library/LaunchServices/ named by bundle ID
-          HELPER_ID="tw.aidente.helper"
+          HELPER_ID="tw.wattly.helper"
           mkdir -p "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchServices"
-          cp "${BUILT_PRODUCTS_DIR}/AidenteHelper" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchServices/${HELPER_ID}"
+          cp "${BUILT_PRODUCTS_DIR}/WattlyHelper" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchServices/${HELPER_ID}"
           # Copy launchd plist into Contents/Library/LaunchDaemons/
           mkdir -p "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchDaemons"
-          cp "${SRCROOT}/Resources/tw.aidente.helper.plist" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchDaemons/${HELPER_ID}.plist"
+          cp "${SRCROOT}/Resources/tw.wattly.helper.plist" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchDaemons/${HELPER_ID}.plist"
           # Re-sign the helper inside the app bundle
           if [ -n "${CODE_SIGN_IDENTITY}" ]; then
             codesign --force --options runtime --sign "${CODE_SIGN_IDENTITY}" --identifier "${HELPER_ID}" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchServices/${HELPER_ID}"

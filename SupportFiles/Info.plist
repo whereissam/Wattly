@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>Aidente</string>
+	<string>Wattly</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -28,8 +28,8 @@
 	<true/>
 	<key>SMPrivilegedExecutables</key>
 	<dict>
-		<key>tw.aidente.helper</key>
-		<string>identifier "tw.aidente.helper" and anchor apple generic</string>
+		<key>tw.wattly.helper</key>
+		<string>identifier "tw.wattly.helper" and anchor apple generic</string>
 	</dict>
 </dict>
 </plist>

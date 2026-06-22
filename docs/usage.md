@@ -24,18 +24,18 @@
 ./scripts/build.sh --release --sign "..." --notarize
 ```
 
-The build script produces `Aidente.app` in `.build/bundle/` and a `.dmg` installer.
+The build script produces `Wattly.app` in `.build/bundle/` and a `.dmg` installer.
 
-> **Note:** Running the raw binary (`.build/debug/Aidente`) directly works for quick testing — the menu bar icon and main window will both appear. However, the helper daemon install requires a proper `.app` bundle. Use `./scripts/build.sh && open .build/bundle/Aidente.app` for full functionality including helper installation.
+> **Note:** Running the raw binary (`.build/debug/Wattly`) directly works for quick testing — the menu bar icon and main window will both appear. However, the helper daemon install requires a proper `.app` bundle. Use `./scripts/build.sh && open .build/bundle/Wattly.app` for full functionality including helper installation.
 
 ### Run (development)
 
 ```bash
 # Build the .app bundle and launch it
-./scripts/build.sh && open .build/bundle/Aidente.app
+./scripts/build.sh && open .build/bundle/Wattly.app
 
 # Kill previous instance first if needed
-killall Aidente 2>/dev/null; sleep 1; ./scripts/build.sh && open .build/bundle/Aidente.app
+killall Wattly 2>/dev/null; sleep 1; ./scripts/build.sh && open .build/bundle/Wattly.app
 ```
 
 ### Build with Xcode (via XcodeGen)
@@ -67,22 +67,22 @@ This creates a local development signing certificate automatically.
 #### Open and run
 
 ```bash
-open Aidente.xcodeproj
+open Wattly.xcodeproj
 ```
 
-1. **Select the `Aidente` scheme** from the scheme picker in the toolbar.
+1. **Select the `Wattly` scheme** from the scheme picker in the toolbar.
 2. **Set the run destination** to **My Mac**.
-3. **Set code signing for the Aidente target:**
-   1. In the left sidebar under **TARGETS**, click **Aidente**.
+3. **Set code signing for the Wattly target:**
+   1. In the left sidebar under **TARGETS**, click **Wattly**.
    2. Click the **Signing & Capabilities** tab at the top.
    3. You should see a **macOS** section with fields for Provisioning Profile, Team, and Signing Certificate.
    4. Click the word **"None"** next to **Team** (not "Provisioning Profile" — that is a different row above). A dropdown appears listing your available teams.
    5. Select your personal team (shown as "Your Name (Personal Team)").
    6. If clicking "None" next to Team does nothing, check for an **"Automatically manage signing"** checkbox — enable it first, then the Team dropdown becomes active.
-4. **Set code signing for the AidenteWidget target:**
-   1. In the left sidebar under **TARGETS**, click **AidenteWidget**.
+4. **Set code signing for the WattlyWidget target:**
+   1. In the left sidebar under **TARGETS**, click **WattlyWidget**.
    2. Repeat the same steps — click **Signing & Capabilities**, then set **Team** to the same personal team.
-5. **Build & Run** (`Cmd+R`) — Xcode produces a real `.app` bundle in DerivedData with the widget extension embedded at `PlugIns/AidenteWidget.appex`.
+5. **Build & Run** (`Cmd+R`) — Xcode produces a real `.app` bundle in DerivedData with the widget extension embedded at `PlugIns/WattlyWidget.appex`.
 
 > **Signing notes:**
 > - A free Apple ID provides a development signing certificate — no paid membership needed.
@@ -91,9 +91,9 @@ open Aidente.xcodeproj
 > - If Team shows "None" and is not clickable, go to **Xcode > Settings > Accounts** and verify your Apple ID is listed. If not, add it first (see above).
 > - The helper daemon is **not** included in the Xcode project — use `build.sh` for full helper builds (see below).
 
-> **Helper daemon and Xcode:** Xcode builds do not include the privileged helper daemon (`AidenteHelper`). The helper is only bundled by `build.sh`. To use the helper (required for charge control), build with `build.sh --sign` instead. See the [Install (release)](#install-release) section.
+> **Helper daemon and Xcode:** Xcode builds do not include the privileged helper daemon (`WattlyHelper`). The helper is only bundled by `build.sh`. To use the helper (required for charge control), build with `build.sh --sign` instead. See the [Install (release)](#install-release) section.
 
-> **Widgets:** Desktop widgets require the app to be code-signed and launched as a real `.app` bundle. Building via Xcode with automatic signing is the easiest way to get widgets working. After launching the app once, right-click the desktop > **Edit Widgets** > search "Aidente".
+> **Widgets:** Desktop widgets require the app to be code-signed and launched as a real `.app` bundle. Building via Xcode with automatic signing is the easiest way to get widgets working. After launching the app once, right-click the desktop > **Edit Widgets** > search "Wattly".
 
 #### Xcode vs. build script
 
@@ -121,20 +121,20 @@ security find-identity -v -p codesigning
 ./scripts/build.sh --release --sign "Apple Development: you@example.com"
 
 # Alternative: ad-hoc sign an existing unsigned build
-codesign -s - --force --deep .build/bundle/Aidente.app
+codesign -s - --force --deep .build/bundle/Wattly.app
 ```
 
 Then:
 
-1. Drag `Aidente.app` from `.build/bundle/` into `/Applications`.
-2. Launch Aidente.
+1. Drag `Wattly.app` from `.build/bundle/` into `/Applications`.
+2. Launch Wattly.
 
-After launching, look for a **battery icon in the menu bar** (top-right of your screen, near Wi-Fi and clock icons). Click it to open the popover showing battery status and controls. The main window is also accessible from the Dock icon or by clicking **Open Aidente** in the popover.
+After launching, look for a **battery icon in the menu bar** (top-right of your screen, near Wi-Fi and clock icons). Click it to open the popover showing battery status and controls. The main window is also accessible from the Dock icon or by clicking **Open Wattly** in the popover.
 
 ### First launch
 
 1. **Click the battery icon** in the menu bar to open the popover.
-2. Click **Open Aidente** in the popover footer to open the main window.
+2. Click **Open Wattly** in the popover footer to open the main window.
 3. Navigate to **Settings** in the sidebar and click **Install Helper** to install the privileged background daemon. macOS will show a "Background Items Added" notification — this is expected.
    - If you see **"Codesigning failure"** or error `-67056`, the app is not code-signed. Rebuild with `./scripts/build.sh --sign "Apple Development: ..."` (see [Install (release)](#install-release)).
 4. Toggle **Enable charge control** ON in the Charge Control section.
@@ -145,7 +145,7 @@ After launching, look for a **battery icon in the menu bar** (top-right of your 
 
 ### Menu Bar Popover
 
-Click the Aidente icon in the menu bar to see:
+Click the Wattly icon in the menu bar to see:
 
 - **Battery percentage** (large display) with optional hardware percentage
 - **Power source** (AC / Battery) and charging state
@@ -159,7 +159,7 @@ Click the Aidente icon in the menu bar to see:
 
 Bottom bar:
 - **Stats** — detailed battery statistics (health, cycles, temperature, power data)
-- **Open Aidente** — opens the main window
+- **Open Wattly** — opens the main window
 - **Quit** — exits the app (resets charging to default if configured)
 
 ### Main Window
@@ -212,7 +212,7 @@ Customize what's shown in the menu bar icon and popover:
 
 ### Startup
 
-**Launch at Login** — start Aidente automatically when you log in.
+**Launch at Login** — start Wattly automatically when you log in.
 
 ### Sleep & Quit
 
@@ -297,7 +297,7 @@ A safety guard runs continuously in the helper whenever fans are under manual or
 
 ### Restoring system control
 
-Aidente never leaves your fans stuck under manual control:
+Wattly never leaves your fans stuck under manual control:
 
 - Quitting the app restores system fan control (via the helper watchdog).
 - If the helper crashes or is killed, it reconciles on next launch and restores system control if it finds leftover manual state.
@@ -321,7 +321,7 @@ It refreshes every two seconds and shows three cards:
 
 Navigate to **Safety** in the sidebar.
 
-**Hard Floor** — minimum battery level (default 20%). Aidente will never drain below this.
+**Hard Floor** — minimum battery level (default 20%). Wattly will never drain below this.
 
 **Heat Protection** — automatically pauses charging when battery temperature exceeds the threshold (configurable, 30-45C). Resumes when temperature drops 2C below threshold. Also triggers on macOS thermal states `.serious` and `.critical`.
 
@@ -346,13 +346,13 @@ Each rule has:
 - **Cooldown** — after firing, the rule stays quiet for this many minutes so you don't get spammed.
 - **Notify when cleared** — optionally also send a notification when the condition resolves.
 
-A short debounce means a rule only fires once the condition is *sustained*, not on a momentary spike. Aidente ships three sensible default rules (thermal pressure serious, CPU throttled below 80%, battery above 40 °C); add, edit, or delete rules freely.
+A short debounce means a rule only fires once the condition is *sustained*, not on a momentary spike. Wattly ships three sensible default rules (thermal pressure serious, CPU throttled below 80%, battery above 40 °C); add, edit, or delete rules freely.
 
 ### Recent alerts
 
 The **Recent alerts** list shows the latest fired/resolved events with timestamps. The header also shows the current live readings (thermal pressure, CPU speed, battery temperature) so you can see how close you are to a threshold.
 
-> Alerts post through the same notification channel as Smart Alerts, so make sure notifications are allowed for Aidente (Notifications settings).
+> Alerts post through the same notification channel as Smart Alerts, so make sure notifications are allowed for Wattly (Notifications settings).
 
 ---
 
@@ -390,21 +390,21 @@ Battery health trends based on daily data collection:
 - **Capacity History** — last 7 daily samples showing max/design capacity and health %
 - **Degradation Estimate** — estimated monthly and yearly health loss based on observed data
 
-Data is collected automatically (one sample per calendar day, kept for 365 days) and stored locally in `~/Library/Application Support/Aidente/battery-history.json`.
+Data is collected automatically (one sample per calendar day, kept for 365 days) and stored locally in `~/Library/Application Support/Wattly/battery-history.json`.
 
 ---
 
 ## Desktop Widgets
 
-Aidente provides macOS desktop widgets (requires macOS 14 Sonoma+) for at-a-glance battery monitoring.
+Wattly provides macOS desktop widgets (requires macOS 14 Sonoma+) for at-a-glance battery monitoring.
 
 ### Adding Widgets
 
-1. Build a signed `Aidente.app` bundle.
-2. Move `Aidente.app` into `/Applications`.
-3. Launch `/Applications/Aidente.app` at least once so macOS can register the embedded widget extension.
+1. Build a signed `Wattly.app` bundle.
+2. Move `Wattly.app` into `/Applications`.
+3. Launch `/Applications/Wattly.app` at least once so macOS can register the embedded widget extension.
 4. Right-click the desktop and select **Edit Widgets** (or open Notification Center and click **Edit Widgets**).
-5. Search for **"Aidente"** or **"Battery"**.
+5. Search for **"Wattly"** or **"Battery"**.
 6. Drag a widget onto the desktop.
 7. For **Battery Metric**, click **Edit Widget** to choose which metric to show.
 
@@ -442,8 +442,8 @@ Widgets require the app to be **code-signed** for macOS to register the extensio
 ./scripts/build.sh --release --sign "Apple Development: your@email.com"
 
 # Move the signed app to /Applications and launch it once
-cp -R .build/bundle/Aidente.app /Applications/
-open /Applications/Aidente.app
+cp -R .build/bundle/Wattly.app /Applications/
+open /Applications/Wattly.app
 
 # Option 2: Build and run from Xcode with automatic signing
 # Then launch the built app once from DerivedData before opening Edit Widgets
@@ -454,46 +454,46 @@ To get a signing identity (free Apple ID is sufficient):
 2. Xcode automatically creates a development signing certificate
 3. Run `security find-identity -v -p codesigning` to see the identity name
 
-After signing, launch the app bundle at least once. For the least friction with widget discovery, use `/Applications/Aidente.app`.
+After signing, launch the app bundle at least once. For the least friction with widget discovery, use `/Applications/Wattly.app`.
 
 ### Widget Data
 
-Widgets refresh every 15 minutes and also update when battery state changes. The main app shares charge control state (limits, calibration, heat protection) with the widget via an App Group container (`group.com.aidente.app`). Battery readings and history are fetched directly by the widget extension.
+Widgets refresh every 15 minutes and also update when battery state changes. The main app shares charge control state (limits, calibration, heat protection) with the widget via an App Group container (`group.com.wattly.app`). Battery readings and history are fetched directly by the widget extension.
 
 ---
 
 ## Siri Shortcuts Integration
 
-Aidente provides App Intents for Apple Shortcuts:
+Wattly provides App Intents for Apple Shortcuts:
 
-- **Set Charge Limit** — "Set Aidente charge limit to 80%"
-- **Get Battery State** — "Get battery status from Aidente"
-- **Start Calibration** — "Start Aidente battery calibration"
-- **Toggle Charging** — "Pause/resume charging via Aidente"
+- **Set Charge Limit** — "Set Wattly charge limit to 80%"
+- **Get Battery State** — "Get battery status from Wattly"
+- **Start Calibration** — "Start Wattly battery calibration"
+- **Toggle Charging** — "Pause/resume charging via Wattly"
 
 ---
 
-## Command Line (`aidente-cli`)
+## Command Line (`wattly`)
 
-A companion CLI is built alongside the app (`swift build` produces `.build/debug/aidente-cli`). Most commands are **read-only and need no helper**; only fan/charge *changes* talk to the privileged daemon.
+A companion CLI is built alongside the app (`swift build` produces `.build/debug/wattly`). Most commands are **read-only and need no helper**; only fan/charge *changes* talk to the privileged daemon.
 
 ```bash
-aidente-cli                      # battery status + hardware + SMC probe (default)
-aidente-cli status               # same as above
-aidente-cli power-flow           # AC / system / battery watts with an ASCII diagram
-aidente-cli power                # thermal pressure, CPU throttle, SMC power rails
-aidente-cli fans                 # fan status + temperatures (read-only)
-aidente-cli fans auto            # return fans to system control      (needs helper)
-aidente-cli fans manual 3000     # hold all fans at 3000 rpm           (needs helper)
-aidente-cli fans curve quiet     # apply the Quiet preset curve        (needs helper)
-aidente-cli fans curve full      # apply the Full-speed preset curve   (needs helper)
-aidente-cli discharge --start    # force discharge on                  (needs helper)
-aidente-cli discharge --stop     # force discharge off                 (needs helper)
-aidente-cli discharge --to 60    # discharge down to 60%               (needs helper)
-aidente-cli schedule list        # list charge schedules
-aidente-cli schedule enable <name>
-aidente-cli schedule disable <name>
-aidente-cli help
+wattly                      # battery status + hardware + SMC probe (default)
+wattly status               # same as above
+wattly power-flow           # AC / system / battery watts with an ASCII diagram
+wattly power                # thermal pressure, CPU throttle, SMC power rails
+wattly fans                 # fan status + temperatures (read-only)
+wattly fans auto            # return fans to system control      (needs helper)
+wattly fans manual 3000     # hold all fans at 3000 rpm           (needs helper)
+wattly fans curve quiet     # apply the Quiet preset curve        (needs helper)
+wattly fans curve full      # apply the Full-speed preset curve   (needs helper)
+wattly discharge --start    # force discharge on                  (needs helper)
+wattly discharge --stop     # force discharge off                 (needs helper)
+wattly discharge --to 60    # discharge down to 60%               (needs helper)
+wattly schedule list        # list charge schedules
+wattly schedule enable <name>
+wattly schedule disable <name>
+wattly help
 ```
 
 Commands marked *(needs helper)* require the installed privileged daemon (the v7+ helper for fan commands); on a Mac with no controllable fans the `fans` commands report that and exit cleanly. The `power` and `fans` (status) commands are the quickest way to sanity-check telemetry and capability detection on a given machine without building the full app bundle.
@@ -502,11 +502,11 @@ Commands marked *(needs helper)* require the installed privileged daemon (the v7
 
 ## How Control Confidence Works
 
-After every SMC write, Aidente reads the key back after 500ms to verify the value was accepted. If macOS or another process overrides the write:
+After every SMC write, Wattly reads the key back after 500ms to verify the value was accepted. If macOS or another process overrides the write:
 
-1. Aidente retries once after another 500ms
+1. Wattly retries once after another 500ms
 2. If still overridden, confidence drops to **degraded** (yellow warning in popover)
-3. Every 60 seconds, Aidente re-attempts verification to recover
+3. Every 60 seconds, Wattly re-attempts verification to recover
 4. After 10 minutes of degraded state, a notification is sent suggesting the user check macOS battery settings
 
 This detects macOS Optimized Charging overrides, `powerd` heuristics, thermal throttling silently ignoring writes, and competing apps.
@@ -515,7 +515,7 @@ This detects macOS Optimized Charging overrides, `powerd` heuristics, thermal th
 
 ## Multi-Session Conflict
 
-If another Aidente instance (or process) is actively controlling charging, a purple banner appears in the popover with a **Take Control** button. This prevents two sessions from fighting over SMC keys.
+If another Wattly instance (or process) is actively controlling charging, a purple banner appears in the popover with a **Take Control** button. This prevents two sessions from fighting over SMC keys.
 
 ---
 
@@ -531,15 +531,15 @@ All data is stored locally. No network connections are ever made.
 
 | File | Location | Purpose |
 |------|----------|---------|
-| Battery history | `~/Library/Group Containers/group.com.aidente.app/Aidente/battery-history.json` | Daily capacity/health/cycle samples (shared with widget) |
-| Widget state | `~/Library/Group Containers/group.com.aidente.app/Aidente/widget-state.json` | Charge control state for widget display |
-| Calibration state | `~/Library/Application Support/Aidente/calibration-state.json` | Crash recovery for in-progress calibration |
-| Charge override | `~/Library/Application Support/Aidente/charge-override.json` | Temporary override expiry + previous limit |
-| Schedules | `~/Library/Application Support/Aidente/schedules.json` | Saved charge schedules |
-| Audit log | `~/Library/Logs/Aidente/audit.log` | Ring buffer of last 1000 SMC operations |
+| Battery history | `~/Library/Group Containers/group.com.wattly.app/Wattly/battery-history.json` | Daily capacity/health/cycle samples (shared with widget) |
+| Widget state | `~/Library/Group Containers/group.com.wattly.app/Wattly/widget-state.json` | Charge control state for widget display |
+| Calibration state | `~/Library/Application Support/Wattly/calibration-state.json` | Crash recovery for in-progress calibration |
+| Charge override | `~/Library/Application Support/Wattly/charge-override.json` | Temporary override expiry + previous limit |
+| Schedules | `~/Library/Application Support/Wattly/schedules.json` | Saved charge schedules |
+| Audit log | `~/Library/Logs/Wattly/audit.log` | Ring buffer of last 1000 SMC operations |
 | User preferences | `~/Library/Preferences/` (UserDefaults) | All settings (charge limit, modes, toggles, fan mode/manual RPM/custom curve) |
 
-> **Note:** Battery history and widget state use a shared App Group container so the widget extension can access them. Without App Group entitlements (e.g., unsigned builds), these fall back to `~/Library/Application Support/Aidente/`.
+> **Note:** Battery history and widget state use a shared App Group container so the widget extension can access them. Without App Group entitlements (e.g., unsigned builds), these fall back to `~/Library/Application Support/Wattly/`.
 
 ---
 
@@ -547,6 +547,6 @@ All data is stored locally. No network connections are ever made.
 
 1. Open **Settings** in the sidebar
 2. Click **Uninstall Helper & Reset** — this resets all charging keys, deletes audit logs, and unregisters the daemon
-3. Quit Aidente
-4. Delete `Aidente.app` from `/Applications`
-5. Optionally remove `~/Library/Application Support/Aidente/` and UserDefaults
+3. Quit Wattly
+4. Delete `Wattly.app` from `/Applications`
+5. Optionally remove `~/Library/Application Support/Wattly/` and UserDefaults

@@ -1,0 +1,180 @@
+import SwiftUI
+import os
+import WattlyKit
+
+private let logger = Logger(subsystem: BundleIDs.app, category: "AppScene")
+
+/// App delegate: owns the view model, creates the NSStatusItem menu bar icon,
+/// and hosts the compact popover via NSPopover.
+///
+/// SwiftUI's `MenuBarExtra` does not work reliably in SPM-only builds, so we
+/// use the proven `NSStatusBar` + `NSPopover` approach instead.
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let viewModel = AppViewModel()
+
+    private var statusItem: NSStatusItem!
+    private var popover: NSPopover!
+    private var updateTask: Task<Void, Never>?
+
+    // MARK: - Lifecycle
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        print("[Wattly] applicationDidFinishLaunching called")
+        print("[Wattly] activationPolicy=\(NSApp.activationPolicy().rawValue)")  // 0=regular, 1=accessory, 2=prohibited
+
+        // Set app icon from bundled .icns (works for both debug and release builds)
+        if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+           let icon = NSImage(contentsOf: iconURL) {
+            NSApp.applicationIconImage = icon
+        }
+
+        setupStatusItem()
+        startUpdateLoop()
+        print("[Wattly] setupStatusItem done, statusItem=\(statusItem != nil), button=\(statusItem?.button != nil)")
+        print("[Wattly] statusItem.isVisible=\(statusItem.isVisible)")
+        print("[Wattly] button.window=\(statusItem.button?.window?.frame ?? .zero)")
+        print("[Wattly] button.isHidden=\(statusItem.button?.isHidden ?? true)")
+
+        // Show main window on first launch so the wizard sheet can appear
+        if !viewModel.hasCompletedOnboarding {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                self?.showMainWindow()
+            }
+        }
+
+        // Delayed check — is it still there after 2 seconds?
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
+            guard let self, let button = self.statusItem?.button else { return }
+            print("[Wattly] 2s later: isVisible=\(self.statusItem.isVisible), button.window=\(button.window?.frame ?? .zero), button.frame=\(button.frame)")
+        }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        updateTask?.cancel()
+        updateTask = nil
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false  // Keep running in menu bar when window is closed
+    }
+
+    /// Reopen the main window when the user launches via Spotlight / Finder
+    /// while the app is already running (LSUIElement agent apps receive this).
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { showMainWindow() }
+        return true
+    }
+
+    func showMainWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        if let window = NSApp.windows.first(where: { $0.identifier?.rawValue == "main" }) {
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    // MARK: - Status Item
+
+    private func setupStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.isVisible = true
+
+        if let button = statusItem.button {
+            button.target = self
+            button.action = #selector(togglePopover(_:))
+            button.image = Self.menuBarImage(systemName: "battery.100percent")
+            button.imagePosition = .imageOnly
+        }
+
+        popover = NSPopover()
+        popover.behavior = .transient
+        popover.animates = true
+        popover.contentViewController = NSHostingController(
+            rootView: StatusBarPopoverView(viewModel: viewModel)
+        )
+
+        // Delay the first update to ensure the button is established in the menu bar
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+            self?.updateStatusItemButton()
+        }
+    }
+
+    @objc private func togglePopover(_ sender: Any?) {
+        if popover.isShown {
+            popover.performClose(sender)
+        } else if let button = statusItem.button {
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
+        }
+    }
+
+    // MARK: - Icon Updates
+
+    private func startUpdateLoop() {
+        updateTask = Task {
+            while !Task.isCancelled {
+                updateStatusItemButton()
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    /// Create a template image for the menu bar from an SF Symbol name.
+    private static func menuBarImage(systemName: String) -> NSImage {
+        let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
+        let image = NSImage(systemSymbolName: systemName, accessibilityDescription: "Battery")?
+            .withSymbolConfiguration(config)
+            ?? NSImage(systemSymbolName: "battery.100percent", accessibilityDescription: "Battery")!
+                .withSymbolConfiguration(config)!
+        image.isTemplate = true
+        return image
+    }
+
+    private func updateStatusItemButton() {
+        guard let button = statusItem?.button else { return }
+
+        let percent = viewModel.batteryStatus?.currentPercent ?? 0
+        let isCharging = viewModel.batteryStatus?.isCharging ?? false
+        let limitActive = viewModel.controlState?.isActive ?? false
+        let heatActive = viewModel.controlState?.isHeatProtectionActive ?? false
+        let style = viewModel.resolvedIconStyle
+
+        let name = style.iconName(
+            percent: percent,
+            isCharging: isCharging,
+            limitActive: limitActive,
+            heatActive: heatActive
+        )
+
+        button.image = Self.menuBarImage(systemName: name)
+    }
+}
+
+// MARK: - Status Bar Popover Wrapper
+
+/// Wraps CompactPopover for use inside NSPopover, providing the fontScale environment.
+private struct StatusBarPopoverView: View {
+    @ObservedObject var viewModel: AppViewModel
+
+    var body: some View {
+        CompactPopover(viewModel: viewModel)
+            .frame(width: 360)
+            .font(.system(size: 13 * viewModel.fontScale))
+            .environment(\.fontScale, viewModel.fontScale)
+    }
+}
+
+// MARK: - App Entry Point
+
+@main
+struct WattlyApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+
+    var body: some Scene {
+        Window("Wattly", id: "main") {
+            MainWindowView(viewModel: appDelegate.viewModel)
+                .frame(minWidth: 700, minHeight: 450)
+        }
+        .defaultSize(width: 900, height: 600)
+    }
+}

@@ -2,18 +2,18 @@
 
 ## Overview
 
-Aidente is structured as a layered Swift Package with strict module boundaries. Each layer has a single responsibility and communicates through well-defined interfaces.
+Wattly is structured as a layered Swift Package with strict module boundaries. Each layer has a single responsibility and communicates through well-defined interfaces.
 
 ```mermaid
 flowchart TB
-    subgraph App["Aidente · SwiftUI menu bar app"]
+    subgraph App["Wattly · SwiftUI menu bar app"]
         direction LR
         AVM["AppViewModel\nMenuBar"]
         Prefs["Preferences\nInsightsTab"]
         SA["SmartAlerts\nNotif.Mgr"]
     end
 
-    subgraph Kit["AidenteKit · core logic"]
+    subgraph Kit["WattlyKit · core logic"]
         direction LR
         CLC["ChargeLimitCtrl\nWriteVerifier"]
         CC["CalibrationCtrl\nPreconditions"]
@@ -37,7 +37,7 @@ flowchart TB
         IOKit[IOKit]
     end
 
-    subgraph Helper["AidenteHelper · privileged daemon"]
+    subgraph Helper["WattlyHelper · privileged daemon"]
         direction LR
         HS[HelperService]
         WD[Watchdog]
@@ -110,7 +110,7 @@ The reader prefers IORegistry values and falls back to IOPowerSources when a fie
 
 **No privileges required** — IORegistry battery reads work without root.
 
-### AidenteKit
+### WattlyKit
 
 Core logic layer. Re-exports BatteryKit and SMCKit so consumers only need one import.
 
@@ -223,7 +223,7 @@ stateDiagram-v2
 - Thermal state nominal/fair
 - Battery health > 70%
 
-**Crash recovery:** State persists to `~/Library/Application Support/Aidente/calibration-state.json`. On app restart, `resumeIfNeeded()` continues the cycle.
+**Crash recovery:** State persists to `~/Library/Application Support/Wattly/calibration-state.json`. On app restart, `resumeIfNeeded()` continues the cycle.
 
 **Sleep prevention:** IOPMAssertion during discharge phase.
 
@@ -235,7 +235,7 @@ Collects daily battery samples and provides trend analytics.
 
 **Data:** `BatterySample` — date, maxCapacity, designCapacity, cycleCount, healthPercent.
 
-**Storage:** `~/Library/Application Support/Aidente/battery-history.json` (365-day rolling window).
+**Storage:** `~/Library/Application Support/Wattly/battery-history.json` (365-day rolling window).
 
 **Analytics:** `healthDelta(days:)`, `cyclesDelta(days:)`, `averageDailyHealthLoss()`
 
@@ -249,7 +249,7 @@ Temporary charge override with JSON persistence.
 
 **Fields:** `expiresAt`, `previousLimit`
 
-**Storage:** `~/Library/Application Support/Aidente/charge-override.json`
+**Storage:** `~/Library/Application Support/Wattly/charge-override.json`
 
 **Lifecycle:** Create → save → check expiry in monitoring callback → restore previous limit on expiry or cancel.
 
@@ -257,7 +257,7 @@ Temporary charge override with JSON persistence.
 
 Static constants for the "Recommended Battery Care" toggle: limit=80, sailing=on, spread=5, heat=on@35C, floor=20.
 
-### AidenteHelper
+### WattlyHelper
 
 Privileged daemon running as root via launchd. Performs all SMC writes.
 
@@ -265,7 +265,7 @@ Privileged daemon running as root via launchd. Performs all SMC writes.
 
 #### HelperService
 
-Implements `AidenteHelperProtocol`. All SMC writes go through this class.
+Implements `WattlyHelperProtocol`. All SMC writes go through this class.
 
 **Rate limiting:** 5s minimum between writes (global, via `NSLock`).
 
@@ -285,13 +285,13 @@ Heartbeat-based crash detection. If no heartbeat received from the app within 30
 
 #### AuditLog
 
-Ring buffer of last 1000 entries stored in `~/Library/Logs/Aidente/audit.log`. Thread-safe.
+Ring buffer of last 1000 entries stored in `~/Library/Logs/Wattly/audit.log`. Thread-safe.
 
 #### ShutdownTracker
 
 Detects clean vs unclean shutdown via marker file. Reports status in diagnostics.
 
-### Aidente (SwiftUI App)
+### Wattly (SwiftUI App)
 
 Menu bar app with no Dock icon (`LSUIElement = true`).
 
@@ -341,8 +341,8 @@ Thin wrapper around `UNUserNotificationCenter`. Notification types:
 
 ```mermaid
 sequenceDiagram
-    participant App as Aidente App (user space)
-    participant Helper as AidenteHelper (root, launchd)
+    participant App as Wattly App (user space)
+    participant Helper as WattlyHelper (root, launchd)
 
     Note over App: HelperClient / NSXPCConnection / WriteVerifier
     Note over Helper: HelperService / SMCClient / Watchdog / AuditLog
@@ -365,7 +365,7 @@ sequenceDiagram
     Note over Helper: Watchdog resets if no heartbeat for 30s
 ```
 
-**Protocol:** `AidenteHelperProtocol` (version 3)
+**Protocol:** `WattlyHelperProtocol` (version 3)
 - `getStatus(reply:)`
 - `setChargeLimit(percent:reply:)`
 - `setInhibitCharging(enabled:reply:)`
@@ -457,10 +457,10 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    App["Aidente\n(menu bar app)"]
-    Helper["AidenteHelper\n(daemon)"]
+    App["Wattly\n(menu bar app)"]
+    Helper["WattlyHelper\n(daemon)"]
 
-    App --> AK[AidenteKit]
+    App --> AK[WattlyKit]
     Helper --> AK
 
     AK -->|"@_exported"| BK[BatteryKit]
@@ -481,10 +481,10 @@ All inter-module dependencies flow downward. No circular dependencies.
 |---|---|---|
 | Read battery stats (IORegistry) | None | BatteryKit |
 | Read battery stats (IOPowerSources) | None | BatteryKit |
-| Detect hardware model | None | AidenteKit |
+| Detect hardware model | None | WattlyKit |
 | Open SMC connection | None | SMCKit |
-| Read SMC keys | Root | AidenteHelper → SMCKit |
-| Write SMC keys | Root | AidenteHelper → SMCKit |
+| Read SMC keys | Root | WattlyHelper → SMCKit |
+| Write SMC keys | Root | WattlyHelper → SMCKit |
 | Verify SMC writes | Root (via XPC) | WriteVerifier → HelperClient |
 | Record battery history | None | BatteryHistory |
 
@@ -495,16 +495,16 @@ The main app runs as the user. The helper runs as root via launchd. They communi
 | Data | Location | Format |
 |---|---|---|
 | User settings | UserDefaults (`@AppStorage`) | plist |
-| Battery history | `~/Library/Application Support/Aidente/battery-history.json` | JSON |
-| Calibration state | `~/Library/Application Support/Aidente/calibration-state.json` | JSON |
-| Charge override | `~/Library/Application Support/Aidente/charge-override.json` | JSON |
-| Audit log | `~/Library/Logs/Aidente/audit.log` | text, ring buffer |
+| Battery history | `~/Library/Application Support/Wattly/battery-history.json` | JSON |
+| Calibration state | `~/Library/Application Support/Wattly/calibration-state.json` | JSON |
+| Charge override | `~/Library/Application Support/Wattly/charge-override.json` | JSON |
+| Audit log | `~/Library/Logs/Wattly/audit.log` | text, ring buffer |
 | Smart alert cooldowns | UserDefaults | Date per key |
-| Shutdown tracker | `/tmp/aidente-helper-running` | marker file |
+| Shutdown tracker | `/tmp/wattly-helper-running` | marker file |
 
 ## Concurrency Model
 
-Aidente uses Swift 6 strict concurrency throughout.
+Wattly uses Swift 6 strict concurrency throughout.
 
 | Class | Strategy | Reason |
 |---|---|---|

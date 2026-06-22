@@ -4,81 +4,81 @@
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:aidente}",
-            "name": "Debug Aidente",
-            "target": "Aidente",
+            "cwd": "${workspaceFolder:wattly}",
+            "name": "Debug Wattly",
+            "target": "Wattly",
             "configuration": "debug",
-            "preLaunchTask": "swift: Build Debug Aidente"
+            "preLaunchTask": "swift: Build Debug Wattly"
         },
         {
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:aidente}",
-            "name": "Release Aidente",
-            "target": "Aidente",
+            "cwd": "${workspaceFolder:wattly}",
+            "name": "Release Wattly",
+            "target": "Wattly",
             "configuration": "release",
-            "preLaunchTask": "swift: Build Release Aidente"
+            "preLaunchTask": "swift: Build Release Wattly"
         },
         {
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:aidente}",
-            "name": "Debug aidente-cli",
-            "target": "aidente-cli",
+            "cwd": "${workspaceFolder:wattly}",
+            "name": "Debug wattly",
+            "target": "wattly",
             "configuration": "debug",
-            "preLaunchTask": "swift: Build Debug aidente-cli"
+            "preLaunchTask": "swift: Build Debug wattly"
         },
         {
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:aidente}",
-            "name": "Release aidente-cli",
-            "target": "aidente-cli",
+            "cwd": "${workspaceFolder:wattly}",
+            "name": "Release wattly",
+            "target": "wattly",
             "configuration": "release",
-            "preLaunchTask": "swift: Build Release aidente-cli"
+            "preLaunchTask": "swift: Build Release wattly"
         },
         {
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:aidente}",
-            "name": "Debug AidenteHelper",
-            "target": "AidenteHelper",
+            "cwd": "${workspaceFolder:wattly}",
+            "name": "Debug WattlyHelper",
+            "target": "WattlyHelper",
             "configuration": "debug",
-            "preLaunchTask": "swift: Build Debug AidenteHelper"
+            "preLaunchTask": "swift: Build Debug WattlyHelper"
         },
         {
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:aidente}",
-            "name": "Release AidenteHelper",
-            "target": "AidenteHelper",
+            "cwd": "${workspaceFolder:wattly}",
+            "name": "Release WattlyHelper",
+            "target": "WattlyHelper",
             "configuration": "release",
-            "preLaunchTask": "swift: Build Release AidenteHelper"
+            "preLaunchTask": "swift: Build Release WattlyHelper"
         },
         {
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:aidente}",
-            "name": "Debug AidenteWidget",
-            "target": "AidenteWidget",
+            "cwd": "${workspaceFolder:wattly}",
+            "name": "Debug WattlyWidget",
+            "target": "WattlyWidget",
             "configuration": "debug",
-            "preLaunchTask": "swift: Build Debug AidenteWidget"
+            "preLaunchTask": "swift: Build Debug WattlyWidget"
         },
         {
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:aidente}",
-            "name": "Release AidenteWidget",
-            "target": "AidenteWidget",
+            "cwd": "${workspaceFolder:wattly}",
+            "name": "Release WattlyWidget",
+            "target": "WattlyWidget",
             "configuration": "release",
-            "preLaunchTask": "swift: Build Release AidenteWidget"
+            "preLaunchTask": "swift: Build Release WattlyWidget"
         }
     ]
 }

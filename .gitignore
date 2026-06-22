@@ -24,6 +24,8 @@ DerivedData/
 *.o
 *.dylib
 *.a
+*.swiftdeps
+/main.d
 .agents/
 
 # Claude Code local settings

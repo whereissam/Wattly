@@ -1,4 +1,4 @@
-# Aidente
+# Wattly
 
 A lightweight, native macOS menu bar utility that extends battery longevity through charge limiting, real-time analytics, and honest hardware reporting.
 
@@ -102,7 +102,7 @@ swift build
 ./scripts/build.sh --release
 ```
 
-1. Drag `Aidente.app` to `/Applications` and launch it.
+1. Drag `Wattly.app` to `/Applications` and launch it.
 2. Click the battery icon in the menu bar.
 3. Go to **Settings > Advanced** and install the helper daemon.
 4. Enable **Experimental Features** to unlock charge control.
@@ -165,11 +165,11 @@ Sources/
   CSMCKit/          — pure C interface to AppleSMC (IOKit)
   SMCKit/           — Swift overlay for SMC access
   BatteryKit/       — battery reading abstraction (IOKit)
-  AidenteKit/       — core logic: hardware detection, control, calibration, insights
-  AidenteHelper/    — privileged daemon (XPC service)
-  Aidente/          — SwiftUI menu bar app
-  AidenteWidget/    — WidgetKit extension (desktop widgets)
-  aidente-cli/      — CLI prototype for testing
+  WattlyKit/       — core logic: hardware detection, control, calibration, insights
+  WattlyHelper/    — privileged daemon (XPC service)
+  Wattly/          — SwiftUI menu bar app
+  WattlyWidget/    — WidgetKit extension (desktop widgets)
+  wattly/      — CLI prototype for testing
 docs/
   usage.md          — user guide
   todo.md           — development checklist

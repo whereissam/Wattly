@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# Aidente build script — builds via xcodebuild, bundles, and optionally signs/notarizes.
+# Wattly build script — builds via xcodebuild, bundles, and optionally signs/notarizes.
 # Usage:
 #   ./scripts/build.sh                    # Debug build, no signing
 #   ./scripts/build.sh --release          # Release build
@@ -15,9 +15,9 @@ BUILD_CONFIG="debug"
 XCODE_CONFIG="Debug"
 SIGN_IDENTITY=""
 NOTARIZE=false
-APP_NAME="Aidente"
-BUNDLE_ID="tw.aidente.app"
-HELPER_BUNDLE_ID="tw.aidente.helper"
+APP_NAME="Wattly"
+BUNDLE_ID="tw.wattly.app"
+HELPER_BUNDLE_ID="tw.wattly.helper"
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -81,8 +81,8 @@ else
 fi
 
 xcodebuild build \
-    -project "$PROJECT_DIR/Aidente.xcodeproj" \
-    -scheme Aidente \
+    -project "$PROJECT_DIR/Wattly.xcodeproj" \
+    -scheme Wattly \
     -configuration "$XCODE_CONFIG" \
     -derivedDataPath "$DERIVED_DATA" \
     "${SIGN_ARGS[@]}" \
@@ -90,7 +90,7 @@ xcodebuild build \
     2>&1 | tail -20
 
 # Find the built app
-BUILT_APP="$DERIVED_DATA/Build/Products/$XCODE_CONFIG/Aidente.app"
+BUILT_APP="$DERIVED_DATA/Build/Products/$XCODE_CONFIG/Wattly.app"
 if [[ ! -d "$BUILT_APP" ]]; then
     echo "Error: Built app not found at $BUILT_APP"
     exit 1
@@ -103,23 +103,23 @@ cp -R "$BUILT_APP" "$APP_BUNDLE"
 
 # Ensure helper is in the right location for SMJobBless
 echo "    Setting up SMJobBless layout..."
-HELPER_SRC="$DERIVED_DATA/Build/Products/$XCODE_CONFIG/AidenteHelper"
+HELPER_SRC="$DERIVED_DATA/Build/Products/$XCODE_CONFIG/WattlyHelper"
 if [[ -f "$HELPER_SRC" ]]; then
     mkdir -p "$APP_BUNDLE/Contents/Library/LaunchServices"
     mkdir -p "$APP_BUNDLE/Contents/Library/LaunchDaemons"
     cp "$HELPER_SRC" "$APP_BUNDLE/Contents/Library/LaunchServices/$HELPER_BUNDLE_ID"
-    cp "$PROJECT_DIR/Resources/tw.aidente.helper.plist" \
-       "$APP_BUNDLE/Contents/Library/LaunchDaemons/tw.aidente.helper.plist"
+    cp "$PROJECT_DIR/Resources/tw.wattly.helper.plist" \
+       "$APP_BUNDLE/Contents/Library/LaunchDaemons/tw.wattly.helper.plist"
 fi
 
 echo "    App bundle: $APP_BUNDLE"
 
 # Verify widget extension is embedded (extensionkit uses Contents/Extensions/)
-if [[ -d "$APP_BUNDLE/Contents/Extensions/AidenteWidget.appex" ]]; then
-    WIDGET_APPEX="$APP_BUNDLE/Contents/Extensions/AidenteWidget.appex"
+if [[ -d "$APP_BUNDLE/Contents/Extensions/WattlyWidget.appex" ]]; then
+    WIDGET_APPEX="$APP_BUNDLE/Contents/Extensions/WattlyWidget.appex"
     echo "    Widget extension: embedded OK (Extensions/)"
-elif [[ -d "$APP_BUNDLE/Contents/PlugIns/AidenteWidget.appex" ]]; then
-    WIDGET_APPEX="$APP_BUNDLE/Contents/PlugIns/AidenteWidget.appex"
+elif [[ -d "$APP_BUNDLE/Contents/PlugIns/WattlyWidget.appex" ]]; then
+    WIDGET_APPEX="$APP_BUNDLE/Contents/PlugIns/WattlyWidget.appex"
     echo "    Widget extension: embedded OK (PlugIns/)"
 else
     WIDGET_APPEX=""
@@ -127,8 +127,8 @@ else
 fi
 
 # Additional code signing (re-sign after helper copy)
-WIDGET_ENTITLEMENTS="$PROJECT_DIR/Resources/AidenteWidget.entitlements"
-APP_ENTITLEMENTS="$PROJECT_DIR/Resources/Aidente.entitlements"
+WIDGET_ENTITLEMENTS="$PROJECT_DIR/Resources/WattlyWidget.entitlements"
+APP_ENTITLEMENTS="$PROJECT_DIR/Resources/Wattly.entitlements"
 
 if [[ -n "$SIGN_IDENTITY" ]]; then
     echo "==> Re-signing after helper placement..."
@@ -191,7 +191,7 @@ if $NOTARIZE; then
     echo "==> Submitting for notarization..."
     echo "    (This may take several minutes)"
     xcrun notarytool submit "$DMG_PATH" \
-        --keychain-profile "Aidente" \
+        --keychain-profile "Wattly" \
         --wait
     echo "==> Stapling notarization ticket..."
     xcrun stapler staple "$DMG_PATH"

@@ -1,6 +1,6 @@
 # Security Policy
 
-Aidente is a macOS battery-and-thermal manager. It ships a **privileged helper daemon
+Wattly is a macOS battery-and-thermal manager. It ships a **privileged helper daemon
 that runs as root** and writes directly to the System Management Controller (SMC) to
 control charging, force-discharge, the MagSafe LED, and fan speed. Because of this, the
 trust boundary between the unprivileged app and the root helper is the most
@@ -41,17 +41,17 @@ builds are not patched — please update to the newest release.
 ### Privilege architecture
 
 ```
-Aidente.app (user)  ─┐
-aidente-cli (user)  ─┼──XPC──▶  AidenteHelper (root)  ──▶  SMC hardware
-AidenteWidget (user)─┘                 │
-                                       └── audit log, watchdog, thermal guard
+Wattly.app   (user) ─┐
+wattly CLI   (user) ─┼──XPC──▶  WattlyHelper (root)  ──▶  SMC hardware
+WattlyWidget (user) ─┘                  │
+                                        └── audit log, watchdog, thermal guard
 ```
 
 - The app, CLI, and widget run as the normal user and **cannot touch the SMC directly**
   for privileged writes. All privileged operations go through the helper.
 - The helper is installed as a privileged LaunchDaemon and exposes a single Mach service
-  (`tw.aidente.helper`) over `NSXPCConnection`.
-- The XPC protocol (`AidenteHelperProtocol`) is a fixed, narrow surface. There is **no
+  (`tw.wattly.helper`) over `NSXPCConnection`.
+- The XPC protocol (`WattlyHelperProtocol`) is a fixed, narrow surface. There is **no
   generic "write any SMC key" call** exposed over XPC — only specific, validated
   operations (set charge limit, inhibit charging, force discharge, MagSafe LED, fan
   policy, reset, plus read-only diagnostics).
@@ -66,7 +66,7 @@ the connection is accepted:
   requirement: it must be signed by our Apple Developer team and chain back to Apple
   (`anchor apple generic and certificate leaf[subject.OU] = "7G8HX9M7MF"`).
 - The requirement is **team-scoped** so that both the signed app and the first-party
-  `aidente-cli` are accepted, while any unsigned or third-party process is rejected.
+  `wattly` are accepted, while any unsigned or third-party process is rejected.
 - The helper **fails closed**: if the requirement cannot be built or the signature check
   does not pass, the connection is refused and the rejection is written to the audit log.
 - `DEBUG` builds bypass the signature check so that unsigned local development builds can
@@ -98,7 +98,7 @@ transparency.
 
 ## Hardware Safety
 
-A legitimate, normal run of Aidente is designed not to damage the battery or the
+A legitimate, normal run of Wattly is designed not to damage the battery or the
 computer. Multiple independent safety layers enforce this:
 
 - **Watchdog / dead-man's switch.** The app sends a heartbeat every 10 s. If the helper
@@ -118,12 +118,12 @@ computer. Multiple independent safety layers enforce this:
   charge-inhibit are simple toggles that the watchdog will clear if the app goes away.
 
 Because of the client-authentication fix above, these controls can only be driven by the
-genuine, signed Aidente app or CLI — not by arbitrary local processes.
+genuine, signed Wattly app or CLI — not by arbitrary local processes.
 
 ## Reducing Your Own Risk
 
-- Install Aidente only from official, signed and notarized releases.
-- Keep macOS and Aidente up to date.
+- Install Wattly only from official, signed and notarized releases.
+- Keep macOS and Wattly up to date.
 - The helper resets hardware to a safe state on uninstall (`prepareForUninstall`); use the
   in-app uninstall flow rather than deleting files manually so charging controls are
   cleared.

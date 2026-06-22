@@ -3,18 +3,21 @@
 import PackageDescription
 
 let package = Package(
-    name: "Aidente",
+    name: "Wattly",
     platforms: [
         .macOS(.v14),
     ],
     products: [
         .library(name: "SMCKit", targets: ["SMCKit"]),
         .library(name: "BatteryKit", targets: ["BatteryKit"]),
-        .library(name: "AidenteKit", targets: ["AidenteKit"]),
-        .executable(name: "Aidente", targets: ["Aidente"]),
-        .executable(name: "aidente-cli", targets: ["aidente-cli"]),
-        .executable(name: "AidenteHelper", targets: ["AidenteHelper"]),
-        .executable(name: "AidenteWidget", targets: ["AidenteWidget"]),
+        .library(name: "WattlyKit", targets: ["WattlyKit"]),
+        // SPM product is "WattlyApp" to avoid a case-insensitive filesystem
+        // collision with the "wattly" CLI binary. The shipped .app bundle is
+        // still named "Wattly" (set in project.yml), independent of this name.
+        .executable(name: "WattlyApp", targets: ["WattlyApp"]),
+        .executable(name: "wattly", targets: ["wattly"]),
+        .executable(name: "WattlyHelper", targets: ["WattlyHelper"]),
+        .executable(name: "WattlyWidget", targets: ["WattlyWidget"]),
     ],
     dependencies: [],
     targets: [
@@ -55,24 +58,24 @@ let package = Package(
 
         // Core logic: hardware detection, control service, XPC protocol + client
         .target(
-            name: "AidenteKit",
+            name: "WattlyKit",
             dependencies: ["SMCKit", "BatteryKit", "CIOKit"],
-            path: "Sources/AidenteKit"
+            path: "Sources/WattlyKit"
         ),
 
         // Main menu bar app (SwiftUI)
         .executableTarget(
-            name: "Aidente",
-            dependencies: ["AidenteKit"],
-            path: "Sources/Aidente",
+            name: "WattlyApp",
+            dependencies: ["WattlyKit"],
+            path: "Sources/Wattly",
             resources: [.process("Resources")]
         ),
 
         // Privileged helper daemon (runs as root via launchd)
         .executableTarget(
-            name: "AidenteHelper",
-            dependencies: ["AidenteKit"],
-            path: "Sources/AidenteHelper",
+            name: "WattlyHelper",
+            dependencies: ["WattlyKit"],
+            path: "Sources/WattlyHelper",
             linkerSettings: [
                 // SMJobBless requires both the helper Info.plist and the launchd
                 // job plist to be embedded in the binary.
@@ -80,27 +83,27 @@ let package = Package(
                     "-Xlinker", "-sectcreate",
                     "-Xlinker", "__TEXT",
                     "-Xlinker", "__info_plist",
-                    "-Xlinker", "Resources/AidenteHelper-Info.plist",
+                    "-Xlinker", "Resources/WattlyHelper-Info.plist",
                     "-Xlinker", "-sectcreate",
                     "-Xlinker", "__TEXT",
                     "-Xlinker", "__launchd_plist",
-                    "-Xlinker", "Resources/tw.aidente.helper.plist",
+                    "-Xlinker", "Resources/tw.wattly.helper.plist",
                 ]),
             ]
         ),
 
         // CLI prototype for feasibility testing
         .executableTarget(
-            name: "aidente-cli",
-            dependencies: ["AidenteKit"],
-            path: "Sources/aidente-cli"
+            name: "wattly",
+            dependencies: ["WattlyKit"],
+            path: "Sources/WattlyCLI"
         ),
 
         // WidgetKit extension for desktop widgets
         .executableTarget(
-            name: "AidenteWidget",
-            dependencies: ["AidenteKit"],
-            path: "Sources/AidenteWidget"
+            name: "WattlyWidget",
+            dependencies: ["WattlyKit"],
+            path: "Sources/WattlyWidget"
         ),
 
         // Unit tests for the typed SMC data decoder (pure, no hardware).
@@ -112,9 +115,9 @@ let package = Package(
 
         // Unit tests for pure fan policy logic (curve engine, safety guard).
         .testTarget(
-            name: "AidenteKitTests",
-            dependencies: ["AidenteKit"],
-            path: "Tests/AidenteKitTests"
+            name: "WattlyKitTests",
+            dependencies: ["WattlyKit"],
+            path: "Tests/WattlyKitTests"
         ),
 
         // Unit tests for the fan controller against a mock SMC backend.

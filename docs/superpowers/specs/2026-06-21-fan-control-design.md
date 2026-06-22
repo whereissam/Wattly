@@ -1,4 +1,4 @@
-# Fan Control for Aidente — Design Spec
+# Fan Control for Wattly — Design Spec
 
 **Date:** 2026-06-21
 **Status:** Approved (build)
@@ -6,12 +6,12 @@
 
 ## 1. Goal & Scope
 
-Add Apple Silicon fan control to Aidente: manual RPM targets, an editable temp→RPM **curve editor**, and named presets (Quiet / Auto / Full), driven by an always-on thermal-safety control loop in the root helper.
+Add Apple Silicon fan control to Wattly: manual RPM targets, an editable temp→RPM **curve editor**, and named presets (Quiet / Auto / Full), driven by an always-on thermal-safety control loop in the root helper.
 
 **In scope**
 - Harden the SMC layer: typed data decoder (`flt`/`fpe2`/`sp78`/`ui*`/`si*`), multi-byte verified writes, fan + sensor key catalog.
 - Fan capability detection (number of fans, mode keys, Ftst availability, hot-spot sensors).
-- Fan control loop in `AidenteHelper` (1 s cadence): curve evaluation + thermal safety guard.
+- Fan control loop in `WattlyHelper` (1 s cadence): curve evaluation + thermal safety guard.
 - XPC additions for multi-byte fan reads/writes and fan status.
 - Curve-editor UI in the app, presets, live RPM/temp readout, capability gating.
 - JSON persistence for curves (Application Support) + `@AppStorage` for selected mode/profile.
@@ -25,13 +25,13 @@ Add Apple Silicon fan control to Aidente: manual RPM targets, an editable temp�
 - **MacBook Air (Apple Silicon):** fanless. Detection reports zero controllable fans; UI shows "This Mac has no controllable fans" and all fan features disable gracefully.
 - **Intel / unknown:** sensors read-only at most; no fan control.
 
-## 3. Architecture (fits existing CSMCKit → SMCKit → BatteryKit → AidenteKit layering)
+## 3. Architecture (fits existing CSMCKit → SMCKit → BatteryKit → WattlyKit layering)
 
 **SMCKit (raw I/O additions)**
 - `SMCDataDecoder` (ported): decode raw bytes by SMC type to a typed value.
 - `SMCClient` extension: typed read helper; multi-byte verified write (read-back + settle window), reusing the existing verification philosophy.
 
-**AidenteKit (pure policy — no SMC dependency, fully testable)**
+**WattlyKit (pure policy — no SMC dependency, fully testable)**
 - `FanCurve`, `FanCurvePoint`, `FanCurveEngine` (interpolation, hysteresis, slew limiting) — ported.
 - `FanSafetyGuard` (ceiling, hot-spot allowance, latch, debounce, blind=unsafe) — ported, **cannot be disabled**.
 - `FanStartupReconciler` (restore auto if fans left in manual/Ftst with no local policy) — ported.
@@ -41,12 +41,12 @@ Add Apple Silicon fan control to Aidente: manual RPM targets, an editable temp�
 - `FanController` (ported, adapted to `SMCClient`): read fan status, set manual RPM, unlock manual mode (direct→Ftst), restore auto, clear Ftst.
 - `FanCapabilities`: detection of fan count, per-fan keys, Ftst availability, sensor keys (extends `HardwareDetector`).
 
-**AidenteHelper (root daemon)**
+**WattlyHelper (root daemon)**
 - `FanControlLoop`: 1 s tick — read sensors → `FanCurveEngine` → `FanSafetyGuard` → write target or force auto.
 - Startup reconciliation via `FanStartupReconciler`.
 - **Termination hooks**: on exit / uninstall / crash, restore all fans to auto + clear Ftst ("never leave a brick").
 
-**XPC (`HelperProtocol`)** — bump `kAidenteHelperProtocolVersion` to 7. Add:
+**XPC (`HelperProtocol`)** — bump `kWattlyHelperProtocolVersion` to 7. Add:
 - `getFanStatus(reply: (Data?, NSError?))` — JSON `[FanStatus]` + sensor temps + guard state.
 - `setFanMode(modeJSON: Data, reply: (NSError?))` — auto | manual(rpm) | curve(curve).
 - multi-byte `readSMCValue(key:) -> Data` / `writeSMCValue(key:bytes:)` for typed fan I/O.
@@ -69,7 +69,7 @@ Add Apple Silicon fan control to Aidente: manual RPM targets, an editable temp�
 
 ## 6. Build Order
 
-1. Pure logic + decoder into AidenteKit/SMCKit, with tests. ← start here
+1. Pure logic + decoder into WattlyKit/SMCKit, with tests. ← start here
 2. `FanController` + capability detection in BatteryKit, with mock-backend tests.
 3. XPC protocol v7 + helper loop + termination/startup hooks.
 4. App `FanControlView` (presets → slider → curve editor).
