@@ -25,6 +25,7 @@ DerivedData/
 *.dylib
 *.a
 *.swiftdeps
+*.dia
 /main.d
 .agents/
 
