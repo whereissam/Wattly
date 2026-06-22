@@ -1172,6 +1172,86 @@
 
 ---
 
+# Thermal Layer — SMC Control Beyond Charging
+
+> Capabilities ported from [smctl](https://github.com/leaperone/smctl) (MIT, with attribution), adapted to Aidente's CSMCKit→SMCKit→BatteryKit→AidenteKit layering. Extends Aidente from charge-only to full SMC fan + thermal control. See `docs/superpowers/specs/2026-06-21-fan-control-design.md`.
+
+---
+
+## Step 30: Hardened SMC Layer & Fan Control
+
+> Add Apple Silicon fan control on top of a hardened SMC foundation, driven by an always-on thermal-safety loop in the privileged helper.
+
+* [x] **Harden the SMC layer**
+  * `SMCDataDecoder` + `FourCharCode`: typed decode of `flt`/`fpe2`/`sp78`/`ui*`/`si*` with platform byte order
+  * `SMCWriteBackend` protocol with flt-tolerant verified read-back writes; `SMCClient` adapter
+  * `SMCError` extended (`notFound`, `badCommand`, `keySizeMismatch`, `malformedData`, `writeVerificationFailed`)
+
+* [x] **Fan I/O + capability detection (BatteryKit)**
+  * `FanController`: manual RPM, direct→Ftst unlock fallback, restore-auto, Ftst gating
+  * `FanCapabilityDetector`: probes fans + temperature sensors; reports fanless Macs (`hasControllableFans`)
+
+* [x] **Helper fan loop (XPC v7)**
+  * `kAidenteHelperProtocolVersion` bumped to 7; added `getFanInfo` / `setFanPolicy`
+  * `FanLoopController`: 1 s loop → thermal safety guard → apply auto/manual/curve
+  * Always-on `FanSafetyGuard` (100 °C base, 110 °C for `Tp*` hot-spots, debounce + latch, blind = unsafe; cannot be disabled)
+  * Startup reconciliation + fan restore on shutdown/crash via `Watchdog.resetToSafeState` (never leave a brick)
+
+* [x] **Fan control UI**
+  * `FanControlView` with Auto / Manual / Curve modes, manual RPM slider, interactive temp→RPM curve editor + Quiet/Full presets, live readout
+  * Graceful "no controllable fans" state on MacBook Air
+
+* [x] **Pure-logic unit tests** (curve engine interpolation/hysteresis/slew, safety guard trip/latch/blind, startup reconciler, fan controller via mock backend, decoder)
+
+* [ ] **Verify fan writes on hardware** *(pending — needs a MacBook Pro with the v7 helper installed; `aidente-cli fans manual <rpm>` is the quickest check)*
+
+---
+
+## Step 31: Power & Thermal Telemetry
+
+> A live, read-only view of how hard the machine is working and whether it's being throttled. Entirely unprivileged — no helper required.
+
+* [x] **Telemetry reader (BatteryKit)**
+  * `PowerReader` composes thermal pressure (`ProcessInfo`), CPU throttling (`pmset -g therm` via pure `PmsetThermParser`), and SMC power rails (`PSTR`/`PDTR`/`VD0R`/`ID0R`)
+  * `ThermalPressure`, `CPUThrottleStatus`, `PowerSnapshot` models
+
+* [x] **Power & Thermal tab**
+  * `PowerTelemetryView` with self-contained polling view model (own SMC connection, pmset off the main actor): thermal pressure card, CPU speed card, power-rails card
+
+* [x] **Unit tests** (pmset parser fixtures + reader with stub backend)
+
+---
+
+## Step 32: Configurable Alerts Engine
+
+> Declarative rules that fire macOS notifications when the machine gets hot or starts throttling. App-side, no helper.
+
+* [x] **Alert engine (AidenteKit)**
+  * `AlertEngine`: edge-triggered state machine (debounce → fire → cooldown → resolve), ported from smctl
+  * Metrics: thermal pressure, CPU throttle, battery temperature; `AlertRule`, `AlertEvent`, `AlertConditionInput`
+  * `AlertRulesStore`: JSON persistence + sensible default rules
+
+* [x] **App-side runner + UI**
+  * `AlertsController`: 5 s evaluation from `PowerReader` + `BatteryReader`, posts via `NotificationManager`, started at launch
+  * `AlertsView`: per-metric rule editor (threshold, cooldown, resolve), live readings, recent-events list
+
+* [x] **Unit tests** (debounce, cooldown, resolve, per-metric conditions, disabled/missing-data)
+
+---
+
+## Step 33: CLI & Documentation
+
+* [x] **`aidente-cli` commands**
+  * `power` — thermal pressure, CPU throttle, power rails (helper-free)
+  * `fans` — status + temperatures (helper-free); `fans auto | manual <rpm> | curve quiet|full` via the v7 helper
+
+* [x] **Documentation**
+  * `docs/usage.md`: Fan Control, Power & Thermal, Alerts, and CLI reference sections
+  * `README.md`: feature sections + updated Safety/Security notes
+  * `smctl/` reference checkout gitignored (never tracked)
+
+---
+
 ## Product Priority Summary
 
 | Priority | Step | Impact | Effort |
