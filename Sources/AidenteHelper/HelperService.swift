@@ -172,6 +172,12 @@ final class HelperService: NSObject, AidenteHelperProtocol {
     }
 
     func setMagSafeLED(value: UInt8, reply: @escaping (NSError?) -> Void) {
+        guard hardware.support != .unsupported else {
+            reply(helperError(.unsupportedHardware,
+                              "Hardware '\(hardware.modelIdentifier)' is not supported"))
+            return
+        }
+
         guard let smc = smcClient else {
             reply(helperError(.smcWriteFailed, "SMC connection not available"))
             return
@@ -190,9 +196,15 @@ final class HelperService: NSObject, AidenteHelperProtocol {
             return
         }
 
+        if let rateLimitError = checkRateLimit() {
+            reply(rateLimitError)
+            return
+        }
+
         do {
             let oldValue = smc.readByte(key)
             try smc.writeKey(key, bytes: [value])
+            recordWrite()
             AuditLog.shared.log(action: "setMagSafeLED", key: key,
                                 oldValue: oldValue.map { String(format: "0x%02x", $0) } ?? "?",
                                 newValue: String(format: "0x%02x", value))
