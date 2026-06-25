@@ -151,6 +151,13 @@ public final class StressScoreEngine: @unchecked Sendable {
         return computeScoreLocked()
     }
 
+    /// All recorded daily scores (oldest first), for export.
+    public func allScores() -> [DailyStressScore] {
+        lock.lock()
+        defer { lock.unlock() }
+        return _dailyScores
+    }
+
     /// Get the last N daily scores (newest first).
     public func recentScores(count: Int = 30) -> [DailyStressScore] {
         lock.lock()

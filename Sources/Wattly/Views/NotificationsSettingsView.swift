@@ -10,6 +10,8 @@ struct NotificationsSettingsView: View {
                 notificationsSection
                 Divider()
                 smartAlertsSection
+                Divider()
+                healthReportSection
             }
             .padding(24)
         }
@@ -40,6 +42,26 @@ struct NotificationsSettingsView: View {
 
             if viewModel.smartAlertsEnabled {
                 StatusPill(text: "Smart battery alerts active.", color: .secondary)
+            }
+        }
+    }
+
+    // MARK: - Health Report
+
+    private var healthReportSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionToggleRow(Image(systemName: "calendar"), "Health Report",
+                             tooltip: "A periodic summary of your battery's health change, cycles, average stress, and charge sessions.",
+                             isOn: $viewModel.healthReportEnabled)
+
+            if viewModel.healthReportEnabled {
+                SectionRow(Image(systemName: "clock"), "Frequency") {
+                    StyledPicker(
+                        selection: $viewModel.healthReportInterval,
+                        options: ["weekly", "monthly"],
+                        label: { $0 == "weekly" ? "Weekly" : "Monthly" }
+                    )
+                }
             }
         }
     }

@@ -700,9 +700,10 @@
   * Toggle in preferences: "Show power flow diagram"
   * `@AppStorage("showPowerFlow")` default false
 
-* [ ] **Historical power data (optional enhancement)** *(deferred)*
-  * Log power samples to Application Support (hourly averages)
-  * Mini sparkline showing last 24h of power consumption
+* [x] **Historical power data (optional enhancement)**
+  * `PowerHistory` (WattlyKit) logs hourly-averaged system draw to Application Support (`power-history.json`), retains 48h
+  * Recorded from `PowerFlowData.systemWatts` on every power event in `AppViewModel.startMonitoring`
+  * Mini 24h sparkline (area + line) in the Dashboard "Power Consumption" card with "Last 24h avg" readout
   * Useful for identifying power-hungry apps/behaviors
 
 ---
@@ -1274,19 +1275,19 @@
 ### Battery Intelligence
 * [ ] **Smart charge predictions** — learn user's daily patterns (when they unplug, typical usage) and pre-adjust charge limits
 * [ ] **Battery aging forecast** — project health % over next 6/12 months based on current usage patterns
-* [ ] **Weekly/monthly battery health report** — summary notification with health delta, cycles added, stress events
-* [ ] **Charge session analytics** — track each charge session (duration, speed, temp range) for insights
+* [x] **Weekly/monthly battery health report** — `HealthReport` engine composes a digest (health delta, cycles added, avg stress, charge sessions over the period) and posts a notification at most once per chosen interval. Opt-in toggle + Weekly/Monthly picker in Notifications settings; gated by the global notifications toggle; evaluated at launch and on power events.
+* [x] **Charge session analytics** — `ChargeSessionTracker` (pure, unit-tested state machine) detects contiguous charge sessions from battery samples; `ChargeSessionLog` persists them (`charge-sessions.json`). "Recent Charge Sessions" card in the Insights tab shows duration, start→end %, avg watts, and temp range per session. Also included in battery-data export (CSV + JSON).
 
 ### Automation & Integration
 * [ ] **Shortcuts app actions** — expose more battery actions to Shortcuts (get health, get stress score, toggle sailing)
 * [ ] **Focus mode integration** — auto-switch charge profiles based on active Focus mode (e.g., "Sleep" Focus = lower limit)
 * [ ] **Calendar-aware charging** — detect early morning calendar events and auto-charge overnight
-* [ ] **Export battery data** — CSV/JSON export of historical battery data for power users
+* [x] **Export battery data** — `BatteryDataExporter` (WattlyKit, pure/testable) exports battery history, hourly power draw, daily stress scores, and timeline events as combined JSON or multi-section CSV. "Export Battery Data…" button in Diagnostics tab; format chosen via the save panel's file extension (.csv/.json). Unit-tested (CSV sections/escaping, JSON structure, format dispatch).
 
 ### UI & Experience
 * [ ] **Interactive widget** — add widget buttons for quick actions (top-up, toggle sailing)
-* [ ] **Menu bar chart** — tiny sparkline in menu bar showing recent battery trend
-* [ ] **Charge completion notification** — "Your Mac is charged to 80% and holding" when limit is first reached
+* [x] **Menu bar chart** — `MenuBarSparkline` (Canvas line chart) in the menu bar showing the recent battery-level trend, auto-scaled to the observed min/max with a dot on the latest sample. Fed by an in-memory ring buffer (`recentBatteryLevels`, last 40 samples) in `AppViewModel`. Opt-in via "Battery Trend Sparkline" toggle in Menu Bar settings.
+* [x] **Charge completion notification** — "Charged to 80% and holding" fires once per charge session via `NotificationManager.postChargeCompletion`, gated by `AppViewModel.notifyChargeCompletionIfNeeded` (only on the first transition into the holding state; sailing float cycles and heat blips don't re-fire; re-armed on AC disconnect)
 * [ ] **Dark/light theme refinement** — ensure all views look great in both appearances
 * [ ] **Keyboard shortcuts** — global hotkeys for common actions (toggle charging, show popover)
 * [ ] **Localization** — support for Chinese, Japanese, and other languages

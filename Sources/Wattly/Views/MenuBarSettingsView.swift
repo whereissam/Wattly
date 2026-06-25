@@ -76,6 +76,12 @@ struct MenuBarSettingsView: View {
 
                     Divider()
 
+                    SectionToggleRow(Image(systemName: "waveform.path.ecg"), "Battery Trend Sparkline",
+                                     tooltip: "Shows a tiny line chart of recent battery level in the menu bar.",
+                                     isOn: $viewModel.showMenuBarSparkline)
+
+                    Divider()
+
                     SectionToggleRow(Image(systemName: "cpu"), "Hardware Battery Percentage",
                                      tooltip: "Shows raw battery percentage from hardware alongside macOS-smoothed value.",
                                      isOn: $viewModel.showHardwarePercent)

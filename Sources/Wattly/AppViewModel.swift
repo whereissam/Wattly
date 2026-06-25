@@ -104,6 +104,21 @@ final class AppViewModel: ObservableObject {
     @AppStorage("menuBarUpdateInterval") var menuBarUpdateInterval: Double = 30.0
     @AppStorage("menuBarIconStyle") var menuBarIconStyle: String = "Battery Level"
     @AppStorage("menuBarItemSpacing") var menuBarItemSpacing: Double = 2.0
+    @AppStorage("showMenuBarSparkline") var showMenuBarSparkline: Bool = false
+
+    /// In-memory ring buffer of recent battery percentages for the menu bar
+    /// sparkline. Ephemeral by design — fills as samples arrive, resets on relaunch.
+    @Published private(set) var recentBatteryLevels: [Int] = []
+    private static let maxSparklineSamples = 40
+
+    /// Append a battery level for the sparkline trend (drops the oldest past the cap).
+    private func recordBatteryLevel(_ percent: Int) {
+        guard (0...100).contains(percent) else { return }
+        recentBatteryLevels.append(percent)
+        if recentBatteryLevels.count > Self.maxSparklineSamples {
+            recentBatteryLevels.removeFirst(recentBatteryLevels.count - Self.maxSparklineSamples)
+        }
+    }
 
     // Notifications
     @AppStorage("notificationsEnabled") var notificationsEnabled: Bool = true
@@ -116,6 +131,10 @@ final class AppViewModel: ObservableObject {
 
     // Smart alerts
     @AppStorage("smartAlertsEnabled") var smartAlertsEnabled: Bool = true
+
+    // Periodic battery health report
+    @AppStorage("healthReportEnabled") var healthReportEnabled: Bool = false
+    @AppStorage("healthReportInterval") var healthReportInterval: String = HealthReport.Interval.weekly.rawValue
 
     // Onboarding
     @AppStorage("hasCompletedOnboarding") var hasCompletedOnboarding: Bool = false
@@ -257,6 +276,9 @@ final class AppViewModel: ObservableObject {
         // Evaluate first-week drip tips
         DripTips.shared.evaluate(chargeLimitPercent: chargeLimitPercent)
 
+        // Evaluate periodic health report (fires only when the interval has elapsed)
+        HealthReport.shared.evaluate()
+
         // Launch-time overcharge check (once per session, after override/schedule loaded).
         if smartAlertsEnabled, let status = batteryStatus {
             let scheduleTargetsFull = scheduleEntries.contains { $0.enabled && $0.targetPercent >= 100 }
@@ -283,6 +305,7 @@ final class AppViewModel: ObservableObject {
 
     func refreshBattery() {
         batteryStatus = try? reader.readStatus()
+        if let percent = batteryStatus?.currentPercent { recordBatteryLevel(percent) }
         logger.debug("refreshBattery — percent=\(self.batteryStatus?.currentPercent ?? -1), isCharging=\(self.batteryStatus?.isCharging ?? false)")
     }
 
@@ -293,11 +316,17 @@ final class AppViewModel: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 self.batteryStatus = status
+                self.recordBatteryLevel(status.currentPercent)
                 logger.debug("PowerSourceMonitor — event=\(String(describing: event), privacy: .public), percent=\(status.currentPercent)")
                 self.checkChargeOverrideExpiry()
                 self.handleTopUpACEvent(event)
+                // Re-arm the "charged and holding" notification for the next charge session.
+                if case .acDisconnected = event { self.chargeCompletionNotified = false }
                 BatteryHistory.shared.recordSample(from: status)
                 StressScoreEngine.shared.recordSample(status: status)
+                PowerHistory.shared.recordSample(systemWatts: PowerFlowData.from(status).systemWatts)
+                ChargeSessionLog.shared.recordSample(status: status)
+                HealthReport.shared.evaluate()
                 self.todayStressScore = StressScoreEngine.shared.todayScore()
                 self.writeWidgetState()
                 // Throttle widget reloads to at most once per 60 seconds
@@ -366,6 +395,7 @@ final class AppViewModel: ObservableObject {
 
                 // Record timeline events on state transitions
                 self.recordTimelineTransitions(previous: self.controlState, current: enrichedState)
+                self.notifyChargeCompletionIfNeeded(previous: self.controlState, current: enrichedState)
 
                 self.controlState = enrichedState
                 self.recentTimelineEvents = TimelineStore.shared.recentEvents(count: 10)
@@ -478,6 +508,40 @@ final class AppViewModel: ObservableObject {
             }
             detectedOverrideCauses = []
         }
+    }
+
+    // MARK: - Charge Completion Notification
+
+    /// Whether the "charged and holding" notification has already fired for the
+    /// current charge session. Reset on AC disconnect so the next plug-in can notify.
+    private var chargeCompletionNotified = false
+
+    /// A state where the battery has reached the limit and is holding there —
+    /// not actively discharging toward it and not paused for heat.
+    private func isHoldingAtLimit(_ state: ChargeControlState?) -> Bool {
+        guard let state else { return false }
+        return state.isInhibiting && !state.isDischarging && !state.isHeatProtectionActive
+    }
+
+    /// Fire a one-shot "charged to X% and holding" notification the first time
+    /// the battery settles at the limit during a charge session. Sailing-mode
+    /// float cycles and heat-protection blips don't re-fire — only AC disconnect
+    /// re-arms it (see `startMonitoring`).
+    private func notifyChargeCompletionIfNeeded(previous: ChargeControlState?, current: ChargeControlState) {
+        let nowHolding = isHoldingAtLimit(current)
+
+        // First observed state: if already holding at launch, treat as already
+        // notified so we don't fire a notification for a state we didn't transition into.
+        guard previous != nil else {
+            chargeCompletionNotified = nowHolding
+            return
+        }
+
+        guard nowHolding, !isHoldingAtLimit(previous), !chargeCompletionNotified else { return }
+
+        chargeCompletionNotified = true
+        let reason = current.reasons.first?.localizedDescription
+        NotificationManager.shared.postChargeCompletion(limitPercent: current.limitPercent, reason: reason)
     }
 
     func updateChargeLimit(_ percent: Int) {

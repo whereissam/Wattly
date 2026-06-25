@@ -278,6 +278,39 @@ struct DashboardView: View {
                 } else {
                     primaryValue("-- W")
                 }
+
+                powerHistorySparkline
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var powerHistorySparkline: some View {
+        let samples = PowerHistory.shared.recentHours(24)
+        if samples.count >= 2 {
+            VStack(alignment: .leading, spacing: 2) {
+                Chart(samples, id: \.hourStart) { sample in
+                    AreaMark(
+                        x: .value("Hour", sample.hourStart),
+                        y: .value("Watts", sample.averageWatts)
+                    )
+                    .foregroundStyle(.orange.opacity(0.15))
+                    LineMark(
+                        x: .value("Hour", sample.hourStart),
+                        y: .value("Watts", sample.averageWatts)
+                    )
+                    .foregroundStyle(.orange)
+                    .lineStyle(StrokeStyle(lineWidth: 1.5))
+                }
+                .chartXAxis(.hidden)
+                .chartYAxis(.hidden)
+                .frame(height: 40)
+
+                if let avg = PowerHistory.shared.averageWatts(overLast: 24) {
+                    Text(String(format: "Last 24h avg: %.1f W", avg))
+                        .scaledFont(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
     }

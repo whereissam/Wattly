@@ -28,13 +28,15 @@ final class NotificationManager: @unchecked Sendable {
 
     // MARK: - Charge Limit
 
-    func postChargeLimitReached(percent: Int, reason: String? = nil) {
+    /// Fired once per charge session when the battery first reaches the limit
+    /// and settles into the holding state.
+    func postChargeCompletion(limitPercent: Int, reason: String? = nil) {
         guard isEnabled else { return }
         let content = UNMutableNotificationContent()
-        content.title = "Charge Limit Reached"
-        content.body = reason ?? "Battery at \(percent)% \u{2014} charging paused."
+        content.title = "Charged to \(limitPercent)% and holding"
+        content.body = reason ?? "Charging paused \u{2014} user limit reached."
         content.sound = .default
-        post(id: "charge-limit-reached", content: content)
+        post(id: "charge-completion", content: content)
     }
 
     // MARK: - Heat Protection
@@ -130,6 +132,18 @@ final class NotificationManager: @unchecked Sendable {
         content.body = body
         content.sound = .default
         post(id: "smart-alert-\(title.hashValue)", content: content)
+    }
+
+    // MARK: - Health Report
+
+    /// Periodic weekly/monthly battery health digest.
+    func postHealthReport(title: String, body: String) {
+        guard isEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        post(id: "health-report", content: content)
     }
 
     // MARK: - External Adapter / Charging Stall

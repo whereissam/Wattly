@@ -97,6 +97,11 @@ struct MenuBarIcon: View {
             Image(systemName: icon)
             .font(.system(size: 14))
 
+            if viewModel.showMenuBarSparkline, viewModel.recentBatteryLevels.count >= 2 {
+                MenuBarSparkline(levels: viewModel.recentBatteryLevels)
+                    .frame(width: 26, height: 12)
+            }
+
             if viewModel.showPercentInMenuBar {
                 if viewModel.showHardwarePercent,
                    let raw = viewModel.batteryStatus?.rawPercent, raw != percent {
@@ -123,5 +128,51 @@ struct MenuBarIcon: View {
         heatActive: Bool
     ) -> String {
         style.iconName(percent: percent, isCharging: isCharging, limitActive: limitActive, heatActive: heatActive)
+    }
+}
+
+// MARK: - Menu Bar Sparkline
+
+/// A tiny line chart of recent battery levels, drawn to fit the menu bar.
+/// Auto-scales to the observed min/max so small changes stay visible.
+struct MenuBarSparkline: View {
+    let levels: [Int]
+
+    var body: some View {
+        Canvas { context, size in
+            guard levels.count >= 2 else { return }
+
+            let values = levels.map { Double($0) }
+            let minV = values.min() ?? 0
+            let maxV = values.max() ?? 100
+            // Pad a flat series so it draws as a centered horizontal line.
+            let span = max(maxV - minV, 1)
+            let stepX = size.width / CGFloat(values.count - 1)
+            let inset: CGFloat = 1.5
+            let usableH = size.height - inset * 2
+
+            func point(_ i: Int) -> CGPoint {
+                let x = CGFloat(i) * stepX
+                let norm = (values[i] - minV) / span      // 0…1, higher = fuller
+                let y = inset + usableH * (1 - norm)       // invert: top = full
+                return CGPoint(x: x, y: y)
+            }
+
+            var path = Path()
+            path.move(to: point(0))
+            for i in 1..<values.count { path.addLine(to: point(i)) }
+
+            context.stroke(
+                path,
+                with: .color(.primary),
+                style: StrokeStyle(lineWidth: 1.2, lineCap: .round, lineJoin: .round)
+            )
+
+            // Dot on the latest sample for emphasis.
+            let last = point(values.count - 1)
+            let dot = Path(ellipseIn: CGRect(x: last.x - 1.5, y: last.y - 1.5, width: 3, height: 3))
+            context.fill(dot, with: .color(.primary))
+        }
+        .accessibilityHidden(true)
     }
 }

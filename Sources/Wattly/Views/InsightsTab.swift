@@ -10,6 +10,7 @@ struct InsightsTab: View {
     @State private var cyclesDelta30: Int?
     @State private var avgDailyLoss: Double?
     @State private var selectedRange: DateRange = .threeMonths
+    @State private var sessions: [ChargeSession] = []
 
     var body: some View {
         ScrollView {
@@ -29,6 +30,9 @@ struct InsightsTab: View {
                     cycleCountCard
                     capacityCard
                     summaryCard
+                    if !sessions.isEmpty {
+                        chargeSessionsCard
+                    }
                 }
                 .padding()
             }
@@ -298,6 +302,60 @@ struct InsightsTab: View {
         }
     }
 
+    // MARK: - Charge Sessions
+
+    private var chargeSessionsCard: some View {
+        chartCard(title: "Recent Charge Sessions", icon: Image(systemName: "battery.100percent.bolt"), iconColor: .teal) {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(sessions) { session in
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            Text(sessionDuration(session.duration))
+                                .scaledFont(.caption, weight: .semibold, monospacedDigit: true)
+                            Text("\(session.startPercent)\u{2192}\(session.endPercent)%")
+                                .scaledFont(.caption, monospacedDigit: true)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Text(session.start, format: .dateTime.month(.abbreviated).day().hour().minute())
+                                .scaledFont(.caption2)
+                                .foregroundStyle(.tertiary)
+                        }
+                        HStack(spacing: 10) {
+                            if session.avgWatts > 0 {
+                                Label(String(format: "avg %.0fW", session.avgWatts), systemImage: "bolt.fill")
+                                    .scaledFont(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                            if session.maxTemp > 0 {
+                                Label(sessionTempRange(session), systemImage: "thermometer.medium")
+                                    .scaledFont(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    if session.id != sessions.last?.id {
+                        Divider()
+                    }
+                }
+            }
+        }
+    }
+
+    private func sessionDuration(_ seconds: TimeInterval) -> String {
+        let total = Int(seconds)
+        let hours = total / 3600
+        let minutes = (total % 3600) / 60
+        if hours > 0 { return "\(hours)h \(minutes)m" }
+        return "\(minutes)m"
+    }
+
+    private func sessionTempRange(_ session: ChargeSession) -> String {
+        if session.minTemp > 0, session.minTemp < session.maxTemp {
+            return String(format: "%.0f\u{2013}%.0f\u{00B0}C", session.minTemp, session.maxTemp)
+        }
+        return String(format: "%.0f\u{00B0}C", session.maxTemp)
+    }
+
     // MARK: - Sparse Data
 
     private var isSparseData: Bool {
@@ -344,5 +402,6 @@ struct InsightsTab: View {
         healthDelta90 = history.healthDelta(days: 90)
         cyclesDelta30 = history.cyclesDelta(days: 30)
         avgDailyLoss = history.averageDailyHealthLoss()
+        sessions = ChargeSessionLog.shared.recentSessions(count: 10)
     }
 }

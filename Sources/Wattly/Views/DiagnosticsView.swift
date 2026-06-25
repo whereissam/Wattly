@@ -44,6 +44,11 @@ struct DiagnosticsView: View {
 
                             Spacer()
 
+                            Button("Export Battery Data...") {
+                                exportBatteryData()
+                            }
+                            .buttonStyle(.capsuleSmall)
+
                             Button("Export Diagnostics...") {
                                 exportDiagnostics()
                             }
@@ -146,6 +151,28 @@ struct DiagnosticsView: View {
         viewModel.fetchAuditLog()
         viewModel.fetchSMCKeyValues()
         viewModel.fetchHelperDiagnostics()
+    }
+
+    private func exportBatteryData() {
+        let exporter = BatteryDataExporter(
+            batteryHistory: BatteryHistory.shared.allSamples,
+            powerHistory: PowerHistory.shared.allSamples,
+            stressScores: StressScoreEngine.shared.allScores(),
+            chargeSessions: ChargeSessionLog.shared.allSessions,
+            timeline: TimelineStore.shared.allEvents(),
+            generatedAt: Date()
+        )
+
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = exporter.suggestedFileName(for: .csv)
+        panel.allowedContentTypes = [.commaSeparatedText, .json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        // Pick format from the chosen file extension; default to CSV.
+        let format: BatteryDataExporter.Format =
+            url.pathExtension.lowercased() == "json" ? .json : .csv
+        guard let data = try? exporter.export(as: format) else { return }
+        try? data.write(to: url, options: .atomic)
     }
 
     private func exportDiagnostics() {
