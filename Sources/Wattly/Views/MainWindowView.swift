@@ -14,6 +14,7 @@ struct MainWindowView: View {
         case safety = "Safety"
         case alerts = "Alerts"
         case insights = "Insights"
+        case benchmark = "Benchmark"
         case calibration = "Calibration"
         case schedule = "Schedule"
         case menuBar = "Menu Bar"
@@ -32,6 +33,7 @@ struct MainWindowView: View {
             case .safety: return Image(lucide: Lucide.shieldCheck)
             case .alerts: return Image(lucide: Lucide.heartPulse)
             case .insights: return Image(lucide: Lucide.trendingUp)
+            case .benchmark: return Image(lucide: Lucide.chartBar)
             case .calibration: return Image(lucide: Lucide.rotateCcw)
             case .schedule: return Image(lucide: Lucide.calendarClock)
             case .menuBar: return Image(lucide: Lucide.panelTop)
@@ -44,7 +46,7 @@ struct MainWindowView: View {
         var group: SidebarGroup {
             switch self {
             case .dashboard: return .top
-            case .chargeControl, .fans, .power, .safety, .alerts, .insights, .calibration: return .batteryCare
+            case .chargeControl, .fans, .power, .safety, .alerts, .insights, .benchmark, .calibration: return .batteryCare
             case .schedule: return .automations
             case .menuBar, .notifications: return .appearance
             case .general, .diagnostics: return .system
@@ -157,6 +159,8 @@ struct MainWindowView: View {
         case .insights:
             InsightsTab()
                 .navigationTitle("Insights")
+        case .benchmark:
+            BenchmarkView(viewModel: viewModel)
         case .calibration:
             CalibrationDetailView(viewModel: viewModel)
         case .schedule:

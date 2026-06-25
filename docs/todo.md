@@ -1294,6 +1294,6 @@
 
 ### Advanced Features
 * [ ] **Multi-Mac dashboard** — view battery stats from multiple Macs via iCloud sync
-* [ ] **Battery benchmark mode** — standardized test to measure real-world battery life and compare over time
+* [x] **Battery benchmark mode** — `BenchmarkEngine` (pure, unit-tested state machine) observes a continuous on-battery discharge and projects full-charge runtime; aborts if the charger is connected or the Mac sleeps so every run stays comparable. `BenchmarkController` drives it (own PowerSourceMonitor + 30s timer, `IOPMAssertion` to keep the system awake — purely observational, no SMC writes). `BenchmarkLog` persists the last 50 results (`benchmark-results.json`). New "Benchmark" sidebar tab (`BenchmarkView`) with start/stop, live progress, methodology, and a past-runs list with run-over-run trend arrows.
 * [ ] **Power consumption breakdown** — show which system components are drawing the most power
 * [ ] **Charge speed optimization** — suggest optimal charging wattage based on temperature and battery age

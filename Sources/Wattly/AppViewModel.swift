@@ -36,6 +36,13 @@ final class AppViewModel: ObservableObject {
     @Published var isCalibrating: Bool = false
     @Published var calibrationPreconditions: CalibrationPrecondition?
 
+    // Benchmark
+    @Published var isBenchmarking: Bool = false
+    @Published var benchmarkProgress: BenchmarkLiveSnapshot?
+    @Published var benchmarkResults: [BenchmarkResult] = []
+    /// Transient banner shown after a run finishes or fails to start.
+    @Published var benchmarkMessage: String?
+
     // Charge override
     @Published var chargeOverride: ChargeOverride?
 
@@ -241,6 +248,7 @@ final class AppViewModel: ObservableObject {
     var sharedHelperClient: HelperClient { helperClient }
     private var controller: ChargeLimitController?
     private var calibrationController: CalibrationController?
+    private var benchmarkController: BenchmarkController?
     private var topUpRevertTask: Task<Void, Never>?
     private var scheduleController: ScheduleController?
     private var lastWidgetReload: Date = .distantPast
@@ -996,6 +1004,63 @@ final class AppViewModel: ObservableObject {
         isCalibrating = true
     }
 
+    // MARK: - Benchmark
+
+    /// Whether a benchmark can start right now (on battery, not already running).
+    var canStartBenchmark: Bool {
+        !isBenchmarking && (batteryStatus?.isACConnected == false)
+    }
+
+    func loadBenchmarkResults() {
+        benchmarkResults = BenchmarkLog.shared.recentResults(count: 20)
+    }
+
+    func startBenchmark() {
+        guard !isBenchmarking else { return }
+
+        let ctrl = BenchmarkController()
+        ctrl.onProgress = { [weak self] snapshot in
+            Task { @MainActor in self?.benchmarkProgress = snapshot }
+        }
+        ctrl.onStateChange = { [weak self] state in
+            Task { @MainActor in self?.handleBenchmarkState(state) }
+        }
+
+        if let reason = ctrl.start() {
+            benchmarkMessage = reason
+            return
+        }
+
+        benchmarkController = ctrl
+        isBenchmarking = true
+        benchmarkProgress = nil
+        benchmarkMessage = nil
+    }
+
+    func cancelBenchmark() {
+        benchmarkController?.cancel()
+    }
+
+    private func handleBenchmarkState(_ state: BenchmarkController.State) {
+        switch state {
+        case .running:
+            isBenchmarking = true
+        case .completed(let result):
+            isBenchmarking = false
+            benchmarkController = nil
+            benchmarkProgress = nil
+            benchmarkResults = BenchmarkLog.shared.recentResults(count: 20)
+            let hours = Int(result.projectedRuntimeSeconds) / 3600
+            let minutes = (Int(result.projectedRuntimeSeconds) % 3600) / 60
+            benchmarkMessage = "Benchmark complete — projected runtime ~\(hours)h \(minutes)m on a full charge."
+        case .aborted(let reason):
+            isBenchmarking = false
+            benchmarkController = nil
+            benchmarkProgress = nil
+            benchmarkMessage = reason
+        }
+    }
+
     // MARK: - Helper Management (SMJobBless)
 
     func installHelper() {
@@ -1294,6 +1359,9 @@ final class AppViewModel: ObservableObject {
         scheduleController?.stop()
         if isCalibrating {
             calibrationController?.cancel()
+        }
+        if isBenchmarking {
+            benchmarkController?.cancel()
         }
         if persistOnQuit {
             // Preserve SMC state but still clean up timers/monitors
