@@ -1,0 +1,38 @@
++-o Brick ID  <class IOPortFeaturePowerSource, id 0x100227c21, registered, matched, active, busy 0 (0 ms), retain 9>
+    {
+      "PowerSourceType" = 0
+      "ParentPortTypeDescription" = "USB-C"
+      "Metadata" = {}
+      "Description" = "Port-USB-C@3/Power In/Brick ID"
+      "ParentBuiltInPortNumber" = 3
+      "Priority" = 18446744073709551116
+      "ParentFeatureType" = 3
+      "PowerSourceOptions" = [{"Max Current (mA)"=500,"Max Power (mW)"=2500,"UUID"="417E7982-7E57-4751-AE82-37206E83561D","Voltage (mV)"=5000,"Class"="IOPortFeaturePowerSourceOptionFixed"}]
+      "PowerSourceName" = "Brick ID"
+      "Owner" = "IOService:/AppleARMPE/arm-io@10F00000/AppleH16GFamilyIO/smc@C600000/AppleASCWrapV6/iop-smc-nub/RTBuddy(SMC)/SMCEndpoint1/AppleSMCKeysEndpoint/smc-charger-util-2/AppleSMCChargerUtil"
+      "ParentPortType" = 2
+      "ParentBuiltInPortType" = 2
+      "ParentPortNumber" = 3
+      "ParentBuiltInPortTypeDescription" = "USB-C"
+    }
+    
+
++-o TypeC  <class IOPortFeaturePowerSource, id 0x100227c22, registered, matched, active, busy 0 (0 ms), retain 9>
+    {
+      "PowerSourceType" = 0
+      "ParentPortTypeDescription" = "USB-C"
+      "Metadata" = {}
+      "Description" = "Port-USB-C@3/Power In/TypeC"
+      "ParentBuiltInPortNumber" = 3
+      "Priority" = 0
+      "ParentFeatureType" = 3
+      "PowerSourceOptions" = [{"Max Current (mA)"=3000,"Max Power (mW)"=15000,"UUID"="6A082765-E223-499E-8EA5-9C2F1971CAC6","Voltage (mV)"=5000,"Class"="IOPortFeaturePowerSourceOptionFixed"}]
+      "PowerSourceName" = "TypeC"
+      "Owner" = "IOService:/AppleARMPE/arm-io@10F00000/AppleH16GFamilyIO/smc@C600000/AppleASCWrapV6/iop-smc-nub/RTBuddy(SMC)/SMCEndpoint1/AppleSMCKeysEndpoint/smc-charger-util-2/AppleSMCChargerUtil"
+      "ParentPortType" = 2
+      "ParentBuiltInPortType" = 2
+      "ParentPortNumber" = 3
+      "ParentBuiltInPortTypeDescription" = "USB-C"
+    }
+    
+

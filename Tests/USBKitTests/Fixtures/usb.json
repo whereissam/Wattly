@@ -1,0 +1,70 @@
+{
+  "SPUSBDataType" : [
+    {
+      "_items" : [
+        {
+          "_items" : [
+            {
+              "_name" : "USB 10/100/1000 LAN",
+              "bcd_device" : "31.00",
+              "bus_power" : "900",
+              "bus_power_used" : "288",
+              "device_speed" : "super_speed",
+              "extra_current_used" : "0",
+              "location_id" : "0x02240000 / 4",
+              "manufacturer" : "Realtek",
+              "product_id" : "0x8153",
+              "serial_num" : "001000000",
+              "vendor_id" : "0x0bda  (Realtek Semiconductor Corp.)"
+            }
+          ],
+          "_name" : "USB3.2 Hub",
+          "bcd_device" : "76.31",
+          "bus_power" : "900",
+          "bus_power_used" : "0",
+          "device_speed" : "super_speed",
+          "extra_current_used" : "0",
+          "location_id" : "0x02200000 / 1",
+          "manufacturer" : "GenesysLogic",
+          "product_id" : "0x0620",
+          "vendor_id" : "0x05e3  (Genesys Logic, Inc.)"
+        },
+        {
+          "_items" : [
+            {
+              "_name" : "USB2.0 Hub",
+              "bcd_device" : "89.32",
+              "bus_power" : "500",
+              "bus_power_used" : "100",
+              "device_speed" : "high_speed",
+              "extra_current_used" : "0",
+              "location_id" : "0x02140000 / 3",
+              "product_id" : "0x0608",
+              "vendor_id" : "0x05e3  (Genesys Logic, Inc.)"
+            }
+          ],
+          "_name" : "USB2.1 Hub",
+          "bcd_device" : "76.31",
+          "bus_power" : "500",
+          "bus_power_used" : "0",
+          "device_speed" : "high_speed",
+          "extra_current_used" : "0",
+          "location_id" : "0x02100000 / 2",
+          "manufacturer" : "GenesysLogic",
+          "product_id" : "0x0610",
+          "vendor_id" : "0x05e3  (Genesys Logic, Inc.)"
+        }
+      ],
+      "_name" : "USB31Bus",
+      "host_controller" : "AppleT8132USBXHCI"
+    },
+    {
+      "_name" : "USB31Bus",
+      "host_controller" : "AppleT8132USBXHCI"
+    },
+    {
+      "_name" : "USB31Bus",
+      "host_controller" : "AppleT8132USBXHCI"
+    }
+  ]
+}
