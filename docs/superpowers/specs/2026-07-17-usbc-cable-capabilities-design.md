@@ -1,209 +1,139 @@
-# USB-C Cable Capabilities — Design
+# USB-C Cable Capabilities — Design (Phase 1: WhatCable free tier)
 
 **Date:** 2026-07-17
-**Status:** Approved for planning
-**Inspiration:** [whatcable](https://github.com/darrylmorley/whatcable) — a macOS menu bar app that tells you, in plain English, what each USB-C cable plugged into your Mac can actually do.
+**Status:** Approved for planning (expanded scope)
+**Inspiration:** [whatcable](https://github.com/darrylmorley/whatcable) (MIT, Darryl Morley) — a macOS menu bar app that tells you, in plain English, what each USB-C cable, charger, and device plugged into your Mac can actually do.
 
 ## Goal
 
-Add a **Connections** tab to Wattly that, for each physical USB-C port, describes in
-plain English what the connected cable and device can do: charging power, data speed,
-Thunderbolt/USB4 support, video output, and whether the cable has an identification
-(e-marker) chip. This answers the everyday question *"is this the good cable or the
-charge-only one?"* without the user reading spec sheets.
+A **Connections** tab in Wattly that shows one card per physical USB-C port and explains, in plain English, what's connected and how well it's working: a headline verdict, cable capability (speed / power / e-marker / brand), charging diagnostics (what's limiting charge speed), charger power levels, cable trust signals, and the connected USB device tree.
 
-**Scope:** a focused capability panel. **Explicitly out of scope** (YAGNI): a bundled
-brand/model cable-identity database, SQLite vendor-ID matching, and a full Thunderbolt
-topology tree. Those belong to a possible later iteration, not this one.
+## Scope
 
-**Deferred to a future iteration:** connected-device identity (the `ConnectedDevice`
-type below). `SPUSBDataType` gives no clean physical-port number, so correlating a USB
-device back to the port it's plugged into is unreliable. The `ConnectedDevice` type is
-still defined so it can be populated later without a model change, but in this iteration
-`USBPortStatus.device` is always `nil` and the UI shows cable capability only (plus a
-"Connected / Nothing connected" status). The `SPUSBDataType` fixture is captured for
-that future work.
+**Phase 1 = WhatCable's entire free tier.** Everything a normal user sees. Broken out as Step 34 in `docs/todo.md`.
+
+**Deferred to later phases (all WhatCable Pro), Step 35+:** live per-port power metering, cable history & e-marker fingerprinting, PD contract inspector / event trace, cable resistance estimation, port-health counters, liquid detection, CC advertisement level, Negotiation/Display diagnostics windows, DP alt-mode details, TUI dashboard & `--monitor` CLI, widget power sparkline, community cable-**model** database & "Add this cable". None of these are built in Phase 1.
 
 ## Non-negotiable constraints
 
-- **Unprivileged only.** All reads go through the IORegistry and `system_profiler`.
-  No root, no privileged helper, no new entitlements. This matches Wattly's existing
-  pattern (`PowerTelemetry` reads are all unprivileged).
-- **Graceful degradation.** The private IORegistry keys are present and stable on
-  recent macOS / Apple Silicon, but any absent key degrades to "unknown" in the UI
-  rather than crashing or guessing.
+- **Unprivileged only.** IORegistry + `system_profiler` reads. No root, no privileged helper, no new entitlements. Matches Wattly's `PowerTelemetry` pattern.
+- **Apple Silicon.** The `AppleHPMInterface` USB-C controller data is Apple-Silicon-only. On Intel / older macOS, degrade to a friendly "Cable details aren't available on this Mac."
+- **Graceful degradation.** Any missing registry key or absent e-marker becomes "unknown"/omitted in the UI — never a crash, never a fabricated value.
+- **Non-alarming trust signals.** A trust warning states a fact ("vendor ID not in the USB-IF list"), never "fake/dangerous".
+- **Swift 6 strict concurrency.** All snapshot types `Sendable`; IOKit-handle holders are value types or `@unchecked Sendable`.
 
-## Data sources (verified on this machine, Apple Silicon)
+## Data sources (all verified on this Apple Silicon Mac)
 
-Hybrid — two sources, correlated by built-in USB-C port number:
+Correlated by **built-in USB-C port number** (parsed from `Description` = `Port-USB-C@N`):
 
-1. **IORegistry — `AppleHPMInterfaceType10`** (one node per USB-C port). Keys used:
-   - `PortTypeDescription` → "USB-C"
-   - `ActiveCable` (Yes/No) → cable has an **e-marker** chip
-   - `OpticalCable` (Yes/No) → optical cable
-   - `IOAccessoryUSBSuperSpeedActive` (Yes/No) → SuperSpeed link active
-   - `TransportsSupported` (array) → contains `CC`, `USB2`, `USB3`, `CIO`
-     (= Thunderbolt/USB4), `DisplayPort`
-   - `ConnectionActive` (Yes/No) → something is plugged in
-   - `PlugOrientation` (int)
-   - Port number parsed from `Description` / `PortDescription` (e.g. `Port-USB-C@1`).
+1. **`AppleHPMInterfaceType10`** (one per port) — `TransportsSupported` (`CC`,`USB2`,`USB3`,`CIO`=Thunderbolt/USB4,`DisplayPort`), `ActiveCable` (Yes ⇒ e-marker chip), `OpticalCable`, `IOAccessoryUSBSuperSpeedActive`, `ConnectionActive`, `PlugOrientation`.
+2. **`IOPortFeaturePowerSource`** — `PowerSourceOptions` PD profiles (`Max Current (mA)`, `Max Power (mW)`, `Voltage (mV)`), keyed by `ParentBuiltInPortNumber`. The set of charger power levels.
+3. **`IOPortTransportComponentCCUSBPDSOP`** = connected **device** identity: `Vendor ID`, `Product ID`. **`…SOPp`** = **cable** e-marker: `Vendor ID`, `Product Type Description` ("Passive Cable"), and `Metadata.VDOs` (the Cable VDO array).
+4. **`system_profiler -json SPThunderboltDataType`** — link speed per receptacle. **`SPUSBDataType`** — the USB device tree (name, manufacturer, speed, nesting).
+5. **Bundled `usb.ids`** (USB-IF public vendor list) — maps a Vendor ID number → company name. Device/manufacturer *names* come free from the registry; only the *company name for a bare VID* needs this table.
+6. **Wattly's existing adapter wattage** (`BatteryStatus.adapterWatts`) — for charging-bottleneck diagnostics.
 
-2. **IORegistry — `IOPortFeaturePowerSource`** (PD profiles). Keys used:
-   - `ParentBuiltInPortNumber` → correlation key to the HPM node
-   - `PowerSourceName` (e.g. "Brick ID", "TypeC")
-   - `PowerSourceOptions` (array of dicts): `Max Current (mA)`, `Max Power (mW)`,
-     `Voltage (mV)`, `Class`. Max wattage = max `Max Power (mW)` across options.
+Ground-truth fixtures are committed under `Tests/USBKitTests/Fixtures/`: `hpm.txt`, `powersource.txt`, `identity.txt`, `thunderbolt.json`, `usb.json`, and `cable-vdo-oracle.json` (raw VDO → decoded, from the WhatCable community database — the decoder's test oracle).
 
-3. **`system_profiler -json SPThunderboltDataType` / `SPUSBDataType`** — connected
-   device names, vendor, and negotiated link speed / topology. Parsed from `-json`
-   output (not the human-readable form).
+## Architecture
 
-Real fixtures for all four were captured from this machine and will be committed under
-`Tests/USBKitTests/Fixtures/` so the parser is tested against ground truth.
+New Swift package target **`USBKit`** (peer to `BatteryKit`): `CIOKit → USBKit → WattlyKit → app`. Small single-responsibility units, each testable in isolation with fixtures/inline data (no unit test touches IOKit or spawns `system_profiler`):
 
-## Architecture & layering
+| Unit | Responsibility |
+|---|---|
+| `USBModels` | Sendable data model (below) |
+| `CableVDODecoder` | e-marker Cable VDO bitfield → speed/current/voltage/watts/type. Oracle-tested. |
+| `VendorDatabase` | bundled `usb.ids` → `name(forVID:)` |
+| `USBIdentityParser` | SOP / SOP′ nodes → cable & device VID/PID/type/VDOs |
+| `TrustSignalEngine` | capability + identity → `[TrustSignal]` (unregistered VID, zeroed fields, out-of-spec) |
+| `USBRegistryParser` | HPM + PowerSource dicts → transports, e-marker, PD profiles per port |
+| `USBDeviceTreeParser` | `SPUSBDataType` JSON → nested `ConnectedDevice` tree |
+| `ThunderboltTopologyParser` | `SPThunderboltDataType` JSON → link speed per receptacle |
+| `ChargingDiagnostics` | PD profiles + adapter watts → bottleneck verdict |
+| `HeadlineGenerator` | port state → one-line headline |
+| `CapabilitySummarizer` | capability → plain-English detail lines |
+| `IORegistryReader` (protocol + IOKit impl) | class name → `[[String:Any]]` |
+| `SystemProfiling` (protocol + impl) | data type → `-json` `Data` |
+| `USBConnectionScanner` | correlate all sources → `[USBPortStatus]` snapshot |
 
-New Swift Package target **`USBKit`**, a peer to `BatteryKit`:
+The `Connections` tab reads the snapshot through `AppViewModel` (existing convention).
+
+## Data model (`USBModels`)
 
 ```
-CIOKit → USBKit → WattlyKit → (Wattly app)
+USBPortStatus            portNumber, name, plugOrientation, connectionActive,
+                         headline: String,
+                         cable: CableCapability?, charger: ChargerInfo?,
+                         device: ConnectedDevice?, deviceTree: [ConnectedDevice],
+                         diagnostics: [Diagnostic], trustSignals: [TrustSignal]
+CableCapability          maxPowerWatts: Int?, dataSpeed: DataSpeed,
+                         supportsThunderbolt, supportsDisplayPort, hasEMarker, isOptical,
+                         eMarker: CableEMarker?
+CableEMarker             vendorID: Int, productID: Int, vendorName: String?,   // "Unregistered" if unknown
+                         productType: String?, rawVDO: UInt32?,
+                         ratedCurrentAmps: Int?, ratedMaxVolts: Int?, ratedWatts: Int?,
+                         isActive: Bool
+ChargerInfo              systemReportedWatts: Int?, profiles: [PowerProfile], activeProfileIndex: Int?
+PowerProfile             voltageMillivolts, currentMilliamps  (→ watts)
+ConnectedDevice          name, manufacturer: String?, vendorID: Int?, speed: String?, children: [ConnectedDevice]
+Diagnostic               kind: .charging|.speed|.display, severity: .good|.info|.warning,
+                         title: String, detail: String
+TrustSignal              severity: .info|.warning, title: String, detail: String
+DataSpeed                usb2 | usb5Gbps | usb10Gbps | usb4Gen3_40 | usb4Gen4_80 | thunderbolt120 | unknown  (+ displayName)
 ```
 
-`USBKit` has no dependency on `BatteryKit`. Three units, each with one responsibility:
+### Cable VDO decoding
+The e-marker's Passive/Active Cable VDO is a 32-bit bitfield encoding USB highest speed, VBUS current handling (3A/5A), max VBUS voltage (20/30/50V), and cable termination (passive/active). The exact bit layout is derived to satisfy `cable-vdo-oracle.json` — the ~23 real raw→decoded rows ARE the spec. Watt ceiling follows USB-PD: capped at 48V, so 50V×5A reports **240W**, not 250W.
 
-### `IORegistryReader` (protocol + real impl)
-Walks the IOService plane for a given class name and returns each matched node as a
-plain `[String: Any]` dictionary (recursively including relevant child transport nodes).
-Defined as a protocol so tests inject fixture dictionaries and never touch IOKit.
+### Charging diagnostics (bottleneck logic)
+Given the active PD profile (what the Mac drew), the charger's max profile, the cable's rated watts, and Wattly's adapter watts:
+- cable rated < charger max, and draw capped near cable rating → **"Cable is limiting charging speed"** (warning).
+- draw ≈ charger max → **"Charging well at {W}W"** (good).
+- draw < charger max but not cable-limited (battery full / idle) → **"Charging at {draw}W (charger can do up to {max}W)"** (info).
+- battery at 100% → **"Battery full, not charging"** (info).
 
-- **What it does:** class name → `[[String: Any]]`.
-- **How you use it:** `reader.nodes(matching: "AppleHPMInterface")`.
-- **Depends on:** `CIOKit` (real impl only).
-
-### `USBConnectionScanner`
-Correlates HPM nodes with power-source nodes by built-in port number, merges
-`system_profiler` topology, and returns the snapshot. `Sendable` output.
-
-- **What it does:** `scan() -> [USBPortStatus]`.
-- **How you use it:** `USBConnectionScanner(reader:profiler:).scan()`.
-- **Depends on:** `IORegistryReader`, a `SystemProfiler` reader (also protocol-injected).
-
-### `CapabilitySummarizer`
-Pure functions: `CableCapability` → `[String]` plain-English lines. No I/O. Fully
-deterministic, so its output strings are asserted exactly in tests.
-
-## Data model
-
-```swift
-public struct USBPortStatus: Sendable, Identifiable {
-    public let portNumber: Int
-    public let name: String                 // "Port-USB-C@1"
-    public let plugOrientation: Int
-    public let connectionActive: Bool
-    public let cable: CableCapability?       // nil when nothing plugged in
-    public let device: ConnectedDevice?      // nil when cable-only / charger
-}
-
-public struct CableCapability: Sendable {
-    public let maxPowerWatts: Int?           // from PowerSourceOptions max mW; nil = unknown
-    public let pdProfiles: [PowerProfile]
-    public let dataSpeed: DataSpeed
-    public let supportsThunderbolt: Bool     // "CIO" in TransportsSupported
-    public let supportsDisplayPort: Bool     // "DisplayPort" in TransportsSupported
-    public let hasEMarker: Bool              // ActiveCable == Yes
-    public let isOptical: Bool
-}
-
-public struct PowerProfile: Sendable {
-    public let voltageMillivolts: Int
-    public let currentMilliamps: Int
-    public var watts: Int { voltageMillivolts * currentMilliamps / 1_000_000 }
-}
-
-public enum DataSpeed: Sendable {
-    case usb2            // 480 Mbps
-    case usb5Gbps        // USB 3.x Gen 1
-    case usb10Gbps       // USB 3.x Gen 2
-    case thunderbolt40   // TB3 / USB4 / TB4
-    case thunderbolt120  // TB5
-    case unknown
-}
-```
-
-**`DataSpeed` derivation (explicit, to avoid ambiguity):**
-1. `CIO` in `TransportsSupported` → Thunderbolt/USB4. Pick `.thunderbolt120` vs
-   `.thunderbolt40` from the `system_profiler` Thunderbolt link speed for that port
-   (e.g. "Up to 120 Gb/s"); default `.thunderbolt40` when the speed string is absent.
-2. Else `USB3` in `TransportsSupported` **and** `IOAccessoryUSBSuperSpeedActive == Yes`
-   → use the `system_profiler` USB negotiated speed to choose `.usb10Gbps` vs
-   `.usb5Gbps`; default `.usb5Gbps` when unavailable.
-3. Else only `USB2` → `.usb2`.
-4. Else (no transports readable, no e-marker) → `.unknown`.
-
-`TransportsSupported` reflects the **port's** capability; when a cable is present it is
-the intersection the cable actually carries, so it is the correct source for what *this
-cable* can do. When no cable is connected, `dataSpeed` is left `.unknown`.
-
-```swift
-
-public struct ConnectedDevice: Sendable {
-    public let name: String
-    public let vendor: String?
-    public let negotiatedSpeed: String?      // from system_profiler
-}
-```
-
-### Plain-English translation examples
-- Full cable: *"This cable can charge at up to 100 W and move data at 10 Gbps. It
-  supports Thunderbolt and video output over USB-C."*
-- No e-marker: *"This cable has no identification chip, so its data speed can't be read —
-  it's likely a basic charge-only cable."*
-- Charge-only detected: *"Charging up to 60 W. Data is limited to USB 2.0 (480 Mbps)."*
+### Headline taxonomy
+`Nothing connected` · `Charging · {W}W charger` (adds cable watts when the cable is the weak link) · `Thunderbolt / USB4` · `USB-C with video` / `Display connected` · `USB device` · `Slow USB device or charge-only cable`.
 
 ## UI — Connections tab
 
-- New `ConnectionsView` in `Sources/Wattly/Views/`, registered in `MainWindowView`
-  alongside the existing tabs (Dashboard, Insights, Diagnostics, Power Flow, …).
-- One card per USB-C port:
-  - **Header:** port name + live status — *Nothing connected* / *Cable only* / device name.
-  - **Body:** plain-English capability lines from `CapabilitySummarizer`.
-  - **Limiting-factor note** (subtle): when the actively negotiated power/speed is below
-    the cable's rating, note it (reuses adapter-wattage data Wattly already reads). Only
-    shown when data is available; never speculative.
-- Views reach the data through `AppViewModel`, per the existing convention (views don't
-  import lower kits directly unless they reference those types).
+New `ConnectionsView` registered in `MainWindowView` (SF Symbol `cable.connector`). One `PortCard` per port:
+- **Headline** (bold) + connection status.
+- **Diagnostic cards** — coloured rows (good=green, info/warning) for charging / speed / display verdicts.
+- **Cable trust banner** — orange, only when a `TrustSignal.warning` exists; non-alarming copy.
+- **Cable details** — speed, power rating, e-marker present, manufacturer (+ "Unregistered").
+- **Charger power levels** — every PD profile, active one highlighted.
+- **Connected device / USB tree** — nested list with speeds.
+- **"Show technical details" toggle** (`@AppStorage`) — reveals raw fields (VID/PID, raw VDO, transports).
+- Empty ports: "Nothing connected." Intel/older: "Cable details aren't available on this Mac."
 
-### View model integration
-- `AppViewModel` gains `@Published var connections: [USBPortStatus] = []`.
-- Refreshed on the existing update loop and on wake. IOKit / `system_profiler` reads run
-  **off the main actor**; only the `Sendable` snapshot is published back on the main actor.
+`AppViewModel` gains `@Published var connections: [USBPortStatus]`; scan runs off the main actor (it spawns `system_profiler`), throttled (~5s) on the existing update loop and refreshed on wake; only the Sendable snapshot crosses back to the main actor.
+
+## Onboarding
+Extend the existing `SetupWizardView` with a menu-bar-vs-Dock-app choice (WhatCable's welcome screen). Do **not** build a separate onboarding flow — Wattly already has one (Step 21).
 
 ## Error handling & edge cases
 
-| Situation | Behavior |
+| Situation | Behaviour |
 |---|---|
-| A registry key is missing | That field becomes `.unknown` / `nil`; UI states it plainly. |
-| No `AppleHPMInterface` nodes (Intel / older macOS) | Tab shows "Cable details aren't available on this Mac" — not an empty list. |
-| `system_profiler` slow or fails | Skip topology; still render PD + transport from the registry. |
-| Port with nothing connected | Card shows *Nothing connected*; no fabricated capabilities. |
+| Missing registry key / field | field `nil`/omitted; UI states it plainly |
+| No `AppleHPMInterface` nodes (Intel/older) | tab shows "Cable details aren't available on this Mac" |
+| `system_profiler` slow/fails | skip topology & device tree; still render PD + transports + e-marker |
+| Cable has no e-marker | show "Basic cable" — normal for everyday cables, not a warning |
+| VID not in `usb.ids` | vendor name = "Unregistered" (+ a trust info signal) |
+| Port with nothing connected | "Nothing connected"; no fabricated capabilities |
 
 ## Testing
 
-`Tests/USBKitTests/`:
-- **Parser tests** feed committed fixture dictionaries (captured from real `ioreg`
-  output) into `USBConnectionScanner` with a stub `IORegistryReader` → assert parsed
-  `CableCapability` values.
-- **`system_profiler` JSON** parsed from a committed fixture `.json` → assert
-  `ConnectedDevice` values.
-- **Summarizer tests** assert the exact plain-English strings for each capability shape
-  (full cable, no e-marker, charge-only, unknown).
-- No test touches IOKit or spawns `system_profiler`.
+`Tests/USBKitTests/` — every pure unit fixture-/inline-tested, no IOKit, no subprocess:
+- `CableVDODecoder` iterated against **all** `cable-vdo-oracle.json` rows.
+- `VendorDatabase` against a small bundled `usb.ids` slice (known + unregistered VIDs).
+- `USBIdentityParser`, `USBRegistryParser`, `USBDeviceTreeParser`, `ThunderboltTopologyParser` against inline dicts / committed JSON fixtures.
+- `TrustSignalEngine`, `ChargingDiagnostics`, `HeadlineGenerator`, `CapabilitySummarizer` — exact output assertions per case.
+- `USBConnectionScanner` with stub reader + stub profiler → full `USBPortStatus` correlation incl. DataSpeed derivation.
+The real `IORegistryReader` / `SystemProfilerRunner` are exercised end-to-end by the `wattly connections` CLI command on hardware (not unit-tested).
 
 ## Build notes
-
-- Add `USBKit` target + `USBKitTests` to `Package.swift`. Because `ConnectionsView`
-  references `USBPortStatus` and friends, the `Wattly` app target depends on `USBKit`
-  **directly** (in addition to `WattlyKit`).
-- Swift 6 strict concurrency: snapshot types are `Sendable`; reader/scanner are value
-  types or `@unchecked Sendable` lock-based if they hold IOKit handles.
-```
+- `Package.swift`: add `USBKit` target (dep `CIOKit`) + `USBKitTests` (resources: `Fixtures`); `WattlyKit` depends on `USBKit`; app & CLI `import USBKit`.
+- Bundle `usb.ids` (or a curated subset) as a `USBKit` resource via `resources: [.process(...)]`; parse the vendor lines lazily.
+- Layering & concurrency per Global Constraints.

@@ -1,1258 +1,539 @@
-# USB-C Cable Capabilities Implementation Plan
+# USB-C Cable Capabilities — Implementation Plan (Phase 1)
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax.
 
-**Goal:** Add a **Connections** tab to Wattly that describes, in plain English, what each connected USB-C cable and device can do (charging power, data speed, Thunderbolt/USB4, video, e-marker).
+**Goal:** A WhatCable-style **Connections** tab: per-port plain-English headline, cable capability (speed/power/e-marker/brand), charging diagnostics, charger power levels, trust signals, and the connected USB device tree — all unprivileged.
 
-**Architecture:** A new unprivileged `USBKit` Swift package target reads the IORegistry (`AppleHPMInterface` + `IOPortFeaturePowerSource`) and `system_profiler -json`, correlates them by built-in port number, and produces `Sendable` `USBPortStatus` snapshots. A pure `CapabilitySummarizer` turns capabilities into English. `AppViewModel` publishes the snapshot; a new `ConnectionsView` renders one card per port.
+**Architecture:** New `USBKit` target (peer to `BatteryKit`): `CIOKit → USBKit → WattlyKit → app`. Small single-responsibility units, each fixture-/inline-tested with no IOKit or subprocess. `USBConnectionScanner` correlates all sources into a Sendable `[USBPortStatus]`; `AppViewModel` publishes it; `ConnectionsView` renders it.
 
-**Tech Stack:** Swift 6 (strict concurrency), SwiftUI, IOKit (via `CIOKit`), `system_profiler`, XCTest.
+**Tech Stack:** Swift 6 (strict concurrency), SwiftUI, IOKit (`CIOKit`), `system_profiler -json`, XCTest.
 
 ## Global Constraints
 
-- swift-tools-version 6.0; macOS 14+ deployment target.
-- **Unprivileged only** — no root, no privileged helper, no new entitlements. IORegistry + `system_profiler` reads only.
-- **Graceful degradation** — a missing registry key becomes `nil` / `.unknown`, never a crash or a guess.
-- Swift 6 strict concurrency: all snapshot types are `Sendable`; lock/handle-holding types are value types or `@unchecked Sendable`.
-- Layering: `CIOKit → USBKit → WattlyKit → (WattlyApp / wattly CLI)`. `WattlyKit` gains a dependency on `USBKit`; app and CLI `import USBKit` explicitly where they reference its types.
-- Follow existing conventions: views reach data through `AppViewModel`; `AppViewModel` is `@MainActor` and self-constructs its dependencies (as `reader`/`monitor` do).
+- swift-tools-version 6.0; macOS 14+; **Apple Silicon** for cable data (degrade gracefully on Intel/older).
+- **Unprivileged only** — IORegistry + `system_profiler`. No root/helper/entitlements.
+- **Graceful degradation** — missing key/field ⇒ `nil`/omitted, never crash or fabricate.
+- **Non-alarming trust copy** — state facts, never "fake/dangerous".
+- Swift 6: snapshots `Sendable`; IOKit-handle holders value types or `@unchecked Sendable`.
+- Layering: `USBKit` deps only `CIOKit`; `WattlyKit` deps `USBKit`; app & CLI `import USBKit`.
+- Views reach data via `AppViewModel`; `AppViewModel` is `@MainActor` and self-constructs deps.
+- Watt ceiling per USB-PD: cap voltage at 48V (50V×5A ⇒ 240W).
+- Fixtures in `Tests/USBKitTests/Fixtures/` are ground truth from real hardware / the WhatCable DB — if a hardware run disagrees with a parser assumption, trust the hardware and fix parser+test together.
 
 ---
 
-### Task 1: USBKit target + domain models
+### Task 1 — DONE: USBKit target + base models (commit 19bfaa4)
+### Task 2 — DONE (baseline, will extend in Task 12): CapabilitySummarizer (commit cf464f3)
 
-Creates the target, wires it into the package, and defines the `Sendable` model types with their computed display helpers.
+> Tasks 1–2 are complete. The model in Task 1 is the *minimal* version; Task 3 extends it. Do not rewrite Task 1's file wholesale — add to it.
+
+---
+
+### Task 3: Extend the data model for Phase 1
+
+Add the richer model types the expanded scope needs, alongside the existing ones.
 
 **Files:**
-- Modify: `Package.swift` (add `USBKit` target, `USBKitTests` test target, `USBKit` product library, and `USBKit` dep on `WattlyKit`)
-- Create: `Sources/USBKit/USBModels.swift`
-- Test: `Tests/USBKitTests/USBModelsTests.swift`
+- Modify: `Sources/USBKit/USBModels.swift`
+- Test: `Tests/USBKitTests/USBModelsTests.swift` (extend)
 
 **Interfaces:**
-- Produces:
-  - `USBPortStatus(portNumber: Int, name: String, plugOrientation: Int, connectionActive: Bool, cable: CableCapability?, device: ConnectedDevice?)` — `Sendable, Identifiable` (`id == portNumber`).
-  - `CableCapability(maxPowerWatts: Int?, pdProfiles: [PowerProfile], dataSpeed: DataSpeed, supportsThunderbolt: Bool, supportsDisplayPort: Bool, hasEMarker: Bool, isOptical: Bool)` — `Sendable`.
-  - `PowerProfile(voltageMillivolts: Int, currentMilliamps: Int)` with `var watts: Int` — `Sendable`.
-  - `enum DataSpeed { case usb2, usb5Gbps, usb10Gbps, thunderbolt40, thunderbolt120, unknown }` with `var displayName: String` — `Sendable`.
-  - `ConnectedDevice(name: String, vendor: String?, negotiatedSpeed: String?)` — `Sendable`.
+- Extends `DataSpeed` with `.usb4Gen3_40`, `.usb4Gen4_80`, `.thunderbolt120` and updates `displayName`.
+- Adds `CableEMarker`, `ChargerInfo`, `Diagnostic`, `TrustSignal` (all `Sendable`); extends `CableCapability` with `eMarker: CableEMarker?`; extends `USBPortStatus` with `headline: String`, `charger: ChargerInfo?`, `deviceTree: [ConnectedDevice]`, `diagnostics: [Diagnostic]`, `trustSignals: [TrustSignal]`; extends `ConnectedDevice` with `manufacturer`, `vendorID`, `children`.
 
-- [ ] **Step 1: Add the target to `Package.swift`**
-
-Add a library product after the `WattlyKit` product (line ~13):
+- [ ] **Step 1: Write failing tests** — append to `USBModelsTests.swift`:
 
 ```swift
-        .library(name: "USBKit", targets: ["USBKit"]),
+func testExtendedDataSpeedDisplayNames() {
+    XCTAssertEqual(DataSpeed.usb4Gen3_40.displayName, "USB4 Gen 3 (40 Gbps)")
+    XCTAssertEqual(DataSpeed.usb4Gen4_80.displayName, "USB4 Gen 4 (80 Gbps)")
+    XCTAssertEqual(DataSpeed.thunderbolt120.displayName, "Thunderbolt 5 (up to 120 Gbps)")
+}
+
+func testDiagnosticAndTrustSignalConstruct() {
+    let d = Diagnostic(kind: .charging, severity: .good, title: "Charging well at 96W", detail: "")
+    XCTAssertEqual(d.severity, .good)
+    let t = TrustSignal(severity: .warning, title: "Unregistered vendor", detail: "VID 0x0138 is not in the USB-IF list.")
+    XCTAssertEqual(t.severity, .warning)
+}
+
+func testConnectedDeviceTreeNests() {
+    let child = ConnectedDevice(name: "USB2.0 Hub", manufacturer: nil, vendorID: nil, speed: "high_speed", children: [])
+    let parent = ConnectedDevice(name: "USB2.1 Hub", manufacturer: "GenesysLogic", vendorID: 0x05E3, speed: "high_speed", children: [child])
+    XCTAssertEqual(parent.children.first?.name, "USB2.0 Hub")
+}
 ```
 
-Add the target after the `BatteryKit` target block (after line ~57):
+- [ ] **Step 2: Run to verify fail** — `swift test --filter USBModelsTests` → FAIL (new types/cases undefined).
+
+- [ ] **Step 3: Implement** — in `Sources/USBKit/USBModels.swift`:
+  1. Add the three cases to `DataSpeed` and their `displayName` strings (`"USB4 Gen 3 (40 Gbps)"`, `"USB4 Gen 4 (80 Gbps)"`, `"Thunderbolt 5 (up to 120 Gbps)"`).
+  2. Add these types (full definitions):
 
 ```swift
-        // USB-C cable & port capability reading (IORegistry + system_profiler).
-        // Fully unprivileged — no root, no helper.
-        .target(
-            name: "USBKit",
-            dependencies: ["CIOKit"],
-            path: "Sources/USBKit"
-        ),
+public struct CableEMarker: Sendable {
+    public let vendorID: Int
+    public let productID: Int
+    public let vendorName: String?      // nil ⇒ show "Unregistered"
+    public let productType: String?     // e.g. "Passive Cable"
+    public let rawVDO: UInt32?
+    public let ratedCurrentAmps: Int?
+    public let ratedMaxVolts: Int?
+    public let ratedWatts: Int?
+    public let isActive: Bool
+    public init(vendorID: Int, productID: Int, vendorName: String?, productType: String?,
+                rawVDO: UInt32?, ratedCurrentAmps: Int?, ratedMaxVolts: Int?, ratedWatts: Int?, isActive: Bool) {
+        self.vendorID = vendorID; self.productID = productID; self.vendorName = vendorName
+        self.productType = productType; self.rawVDO = rawVDO; self.ratedCurrentAmps = ratedCurrentAmps
+        self.ratedMaxVolts = ratedMaxVolts; self.ratedWatts = ratedWatts; self.isActive = isActive
+    }
+}
+
+public struct ChargerInfo: Sendable {
+    public let systemReportedWatts: Int?
+    public let profiles: [PowerProfile]
+    public let activeProfileIndex: Int?
+    public init(systemReportedWatts: Int?, profiles: [PowerProfile], activeProfileIndex: Int?) {
+        self.systemReportedWatts = systemReportedWatts; self.profiles = profiles; self.activeProfileIndex = activeProfileIndex
+    }
+}
+
+public struct Diagnostic: Sendable, Identifiable {
+    public enum Kind: Sendable { case charging, speed, display }
+    public enum Severity: Sendable { case good, info, warning }
+    public let id = UUID()
+    public let kind: Kind
+    public let severity: Severity
+    public let title: String
+    public let detail: String
+    public init(kind: Kind, severity: Severity, title: String, detail: String) {
+        self.kind = kind; self.severity = severity; self.title = title; self.detail = detail
+    }
+}
+
+public struct TrustSignal: Sendable, Identifiable {
+    public enum Severity: Sendable { case info, warning }
+    public let id = UUID()
+    public let severity: Severity
+    public let title: String
+    public let detail: String
+    public init(severity: Severity, title: String, detail: String) {
+        self.severity = severity; self.title = title; self.detail = detail
+    }
+}
+```
+  3. Add `public let eMarker: CableEMarker?` to `CableCapability` (add to its `init` too — existing call sites in Task 2 tests pass positional args, so append the parameter with a default `eMarker: CableEMarker? = nil` to avoid breaking them).
+  4. Extend `ConnectedDevice` with `manufacturer: String?`, `vendorID: Int?`, `children: [ConnectedDevice]` (update `init`; keep existing `negotiatedSpeed`→ rename to `speed` is NOT needed — add `speed` only if absent; keep the existing field names used by Task 1). To avoid churn, ADD `manufacturer`, `vendorID`, `children` with defaults and keep `name`, `vendor`, `negotiatedSpeed` as-is.
+  5. Extend `USBPortStatus` with `headline: String = ""`, `charger: ChargerInfo? = nil`, `deviceTree: [ConnectedDevice] = []`, `diagnostics: [Diagnostic] = []`, `trustSignals: [TrustSignal] = []` (defaults keep Task 1 test call sites compiling).
+
+- [ ] **Step 4: Run to verify pass** — `swift test --filter USBModelsTests` → PASS (all, including Task 1 tests unchanged).
+
+- [ ] **Step 5: Commit**
+```bash
+git add Sources/USBKit/USBModels.swift Tests/USBKitTests/USBModelsTests.swift
+git commit -m "feat(usbkit): extend model for cable e-marker, charger, diagnostics, trust, device tree"
 ```
 
-Add `"USBKit"` to the `WattlyKit` target's `dependencies` array (line ~62) so it becomes:
+---
+
+### Task 4: CableVDODecoder (oracle-driven)
+
+Decode the e-marker Cable VDO bitfield. The oracle fixture IS the spec — derive bit masks until every row passes.
+
+**Files:**
+- Create: `Sources/USBKit/CableVDODecoder.swift`
+- Test: `Tests/USBKitTests/CableVDODecoderTests.swift`
+- Fixture (committed): `Tests/USBKitTests/Fixtures/cable-vdo-oracle.json`
+
+**Interfaces:**
+- Produces `struct DecodedCableVDO: Sendable { let dataSpeed: DataSpeed; let currentAmps: Int; let maxVolts: Int; let watts: Int; let isActive: Bool }` and `enum CableVDODecoder { static func decode(_ vdo: UInt32) -> DecodedCableVDO }`.
+
+**Bit layout (USB-PD Passive/Active Cable VDO) — derive to satisfy the oracle. Starting reference:**
+- bits 2:0 = USB Highest Speed: 0⇒usb2, 1⇒usb5Gbps, 2⇒usb10Gbps, 3⇒usb4Gen3_40, 4⇒usb4Gen4_80.
+- bits 6:5 = VBUS Current Handling: 1⇒3A, 2 (or 3)⇒5A.
+- Max VBUS Voltage: derive the field (20/30/50V) that satisfies the oracle's `maxVolts` — candidate bits are around 9:8 / 4:3; **use the oracle rows to pin the exact field, do not trust these positions blindly.**
+- Watts = `min(maxVolts, 48) * currentAmps`, but the oracle's `watts` is authoritative — match it (20V⇒100W@5A, 30V⇒150W@5A, 50V⇒240W@5A, 20V⇒60W@3A, 50V⇒144W@3A).
+- Cable termination (passive/active): bits ~22:21; `isActive` must match the oracle `type`.
+
+The implementer MUST iterate mask/shift constants until the test (below) passes for **all** oracle rows. If a field can't be reconciled across all rows, report DONE_WITH_CONCERNS naming the rows that don't fit.
+
+- [ ] **Step 1: Write the failing test**
 
 ```swift
-            dependencies: ["SMCKit", "BatteryKit", "CIOKit", "USBKit"],
+import XCTest
+@testable import USBKit
+
+final class CableVDODecoderTests: XCTestCase {
+    private struct Oracle: Decodable { let rows: [Row] }
+    private struct Row: Decodable {
+        let vdo: String; let speed: String; let currentAmps: Int
+        let maxVolts: Int; let watts: Int; let type: String
+    }
+    private func speed(_ s: String) -> DataSpeed {
+        switch s {
+        case "usb2": return .usb2
+        case "usb5Gbps": return .usb5Gbps
+        case "usb10Gbps": return .usb10Gbps
+        case "usb4Gen3_40": return .usb4Gen3_40
+        case "usb4Gen4_80": return .usb4Gen4_80
+        default: return .unknown
+        }
+    }
+    func testDecodesEveryOracleRow() throws {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "cable-vdo-oracle", withExtension: "json"))
+        let oracle = try JSONDecoder().decode(Oracle.self, from: Data(contentsOf: url))
+        XCTAssertGreaterThan(oracle.rows.count, 20)
+        for row in oracle.rows {
+            let raw = UInt32(row.vdo.dropFirst(2), radix: 16)!   // strip "0x"
+            let d = CableVDODecoder.decode(raw)
+            XCTAssertEqual(d.dataSpeed, speed(row.speed), "speed for \(row.vdo)")
+            XCTAssertEqual(d.currentAmps, row.currentAmps, "current for \(row.vdo)")
+            XCTAssertEqual(d.maxVolts, row.maxVolts, "volts for \(row.vdo)")
+            XCTAssertEqual(d.watts, row.watts, "watts for \(row.vdo)")
+            XCTAssertEqual(d.isActive, row.type == "active", "type for \(row.vdo)")
+        }
+    }
+}
 ```
 
-Add a test target after the `BatteryKitTests` block (after line ~128):
+- [ ] **Step 2: Run to verify fail** — `swift test --filter CableVDODecoderTests` → FAIL (undefined).
 
-```swift
-        // Unit tests for USB-C capability parsing & summarizing (fixture-driven).
-        .testTarget(
-            name: "USBKitTests",
-            dependencies: ["USBKit"],
-            path: "Tests/USBKitTests",
-            resources: [.process("Fixtures")]
-        ),
+- [ ] **Step 3: Implement `CableVDODecoder`** — write `decode` with named mask/shift constants; iterate against the oracle until green. Map current-field 0 to the observed 5A (per oracle rows whose current byte low bits are 0 but decode to 5A — the oracle is authoritative). Keep the function pure.
+
+- [ ] **Step 4: Run to verify pass** — `swift test --filter CableVDODecoderTests` → PASS (all oracle rows).
+
+- [ ] **Step 5: Commit**
+```bash
+git add Sources/USBKit/CableVDODecoder.swift Tests/USBKitTests/CableVDODecoderTests.swift
+git commit -m "feat(usbkit): cable e-marker VDO decoder (oracle-validated)"
 ```
+
+---
+
+### Task 5: VendorDatabase (usb.ids → vendor name)
+
+**Files:**
+- Create: `Sources/USBKit/VendorDatabase.swift`
+- Create: `Sources/USBKit/Resources/usb.ids` (curated subset — see Step 1)
+- Modify: `Package.swift` (add `resources: [.process("Resources")]` to the `USBKit` target)
+- Test: `Tests/USBKitTests/VendorDatabaseTests.swift`
+
+**Interfaces:** `struct VendorDatabase: Sendable { init(); func name(forVID vid: Int) -> String? }` — parses `usb.ids` vendor lines (`<4-hex-tab>Name`), lazily/once.
+
+- [ ] **Step 1: Create the bundled `usb.ids` subset.** Create `Sources/USBKit/Resources/usb.ids` in the standard USB-IF format (`vvvv<TAB>Vendor Name`, one per line, `#` comments allowed). Include at minimum the VIDs the tests and fixtures use, verbatim names:
+```
+# USB-IF vendor IDs (subset bundled with USBKit). Source: http://www.linux-usb.org/usb.ids
+04e8	Samsung Electronics Co., Ltd
+05ac	Apple, Inc.
+05e3	GenesysLogic
+0bda	Realtek Semiconductor Corp.
+01b6	CalDigit, Inc.
+2109	VIA Labs, Inc.
+20c2	Sumitomo Electric
+2c01	Dongguan Arin Electronics
+```
+> A follow-up can drop in the full `usb.ids` (~600 KB) to expand coverage; the parser is format-compatible.
 
 - [ ] **Step 2: Write the failing test**
-
-Create `Tests/USBKitTests/USBModelsTests.swift`:
-
 ```swift
 import XCTest
 @testable import USBKit
 
-final class USBModelsTests: XCTestCase {
-    func testPowerProfileWattsRoundsToWholeWatts() {
-        // 20 V * 5 A = 100 W. Stored as mV * mA / 1_000_000.
-        let profile = PowerProfile(voltageMillivolts: 20_000, currentMilliamps: 5_000)
-        XCTAssertEqual(profile.watts, 100)
+final class VendorDatabaseTests: XCTestCase {
+    func testKnownVIDsResolveToNames() {
+        let db = VendorDatabase()
+        XCTAssertEqual(db.name(forVID: 0x04E8), "Samsung Electronics Co., Ltd")
+        XCTAssertEqual(db.name(forVID: 0x2C01), "Dongguan Arin Electronics")
     }
-
-    func testDataSpeedDisplayNames() {
-        XCTAssertEqual(DataSpeed.usb2.displayName, "USB 2.0 (480 Mbps)")
-        XCTAssertEqual(DataSpeed.usb5Gbps.displayName, "5 Gbps")
-        XCTAssertEqual(DataSpeed.usb10Gbps.displayName, "10 Gbps")
-        XCTAssertEqual(DataSpeed.thunderbolt40.displayName, "Thunderbolt / USB4 (40 Gbps)")
-        XCTAssertEqual(DataSpeed.thunderbolt120.displayName, "Thunderbolt 5 (up to 120 Gbps)")
-        XCTAssertEqual(DataSpeed.unknown.displayName, "Unknown")
-    }
-
-    func testPortStatusIdentifiableUsesPortNumber() {
-        let status = USBPortStatus(portNumber: 3, name: "Port-USB-C@3",
-                                   plugOrientation: 0, connectionActive: false,
-                                   cable: nil, device: nil)
-        XCTAssertEqual(status.id, 3)
+    func testUnknownVIDReturnsNil() {
+        XCTAssertNil(VendorDatabase().name(forVID: 0xFFFF))
     }
 }
 ```
 
-- [ ] **Step 3: Run test to verify it fails**
+- [ ] **Step 3: Run to verify fail** — `swift test --filter VendorDatabaseTests` → FAIL.
 
-Run: `swift test --filter USBModelsTests`
-Expected: FAIL — `USBKit` / model types not defined (compile error).
-
-- [ ] **Step 4: Write the models**
-
-Create `Sources/USBKit/USBModels.swift`:
-
+- [ ] **Step 4: Implement** `VendorDatabase`:
 ```swift
 import Foundation
 
-/// One physical USB-C port and whatever is currently plugged into it.
-public struct USBPortStatus: Sendable, Identifiable {
-    public let portNumber: Int
-    public let name: String
-    public let plugOrientation: Int
-    public let connectionActive: Bool
-    /// Capability of the connected cable, or `nil` when nothing is plugged in.
-    public let cable: CableCapability?
-    /// Connected device identity, or `nil` for cable-only / charger connections.
-    public let device: ConnectedDevice?
-
-    public var id: Int { portNumber }
-
-    public init(portNumber: Int, name: String, plugOrientation: Int,
-                connectionActive: Bool, cable: CableCapability?, device: ConnectedDevice?) {
-        self.portNumber = portNumber
-        self.name = name
-        self.plugOrientation = plugOrientation
-        self.connectionActive = connectionActive
-        self.cable = cable
-        self.device = device
-    }
-}
-
-/// What a connected USB-C cable can carry.
-public struct CableCapability: Sendable {
-    /// Max charging power in watts from the port's PD profiles; `nil` when unreadable.
-    public let maxPowerWatts: Int?
-    public let pdProfiles: [PowerProfile]
-    public let dataSpeed: DataSpeed
-    public let supportsThunderbolt: Bool
-    public let supportsDisplayPort: Bool
-    /// True when the cable carries an e-marker identification chip (`ActiveCable`).
-    public let hasEMarker: Bool
-    public let isOptical: Bool
-
-    public init(maxPowerWatts: Int?, pdProfiles: [PowerProfile], dataSpeed: DataSpeed,
-                supportsThunderbolt: Bool, supportsDisplayPort: Bool,
-                hasEMarker: Bool, isOptical: Bool) {
-        self.maxPowerWatts = maxPowerWatts
-        self.pdProfiles = pdProfiles
-        self.dataSpeed = dataSpeed
-        self.supportsThunderbolt = supportsThunderbolt
-        self.supportsDisplayPort = supportsDisplayPort
-        self.hasEMarker = hasEMarker
-        self.isOptical = isOptical
-    }
-}
-
-/// A single USB Power Delivery profile (a fixed voltage/current the port advertises).
-public struct PowerProfile: Sendable {
-    public let voltageMillivolts: Int
-    public let currentMilliamps: Int
-
-    /// Whole watts (mV * mA / 1_000_000).
-    public var watts: Int { voltageMillivolts * currentMilliamps / 1_000_000 }
-
-    public init(voltageMillivolts: Int, currentMilliamps: Int) {
-        self.voltageMillivolts = voltageMillivolts
-        self.currentMilliamps = currentMilliamps
-    }
-}
-
-/// Data speed a cable/port can move, in human terms.
-public enum DataSpeed: Sendable {
-    case usb2
-    case usb5Gbps
-    case usb10Gbps
-    case thunderbolt40
-    case thunderbolt120
-    case unknown
-
-    public var displayName: String {
-        switch self {
-        case .usb2: return "USB 2.0 (480 Mbps)"
-        case .usb5Gbps: return "5 Gbps"
-        case .usb10Gbps: return "10 Gbps"
-        case .thunderbolt40: return "Thunderbolt / USB4 (40 Gbps)"
-        case .thunderbolt120: return "Thunderbolt 5 (up to 120 Gbps)"
-        case .unknown: return "Unknown"
+public struct VendorDatabase: Sendable {
+    private let names: [Int: String]
+    public init() {
+        var map: [Int: String] = [:]
+        if let url = Bundle.module.url(forResource: "usb.ids", withExtension: nil),
+           let text = try? String(contentsOf: url, encoding: .utf8) {
+            for line in text.split(separator: "\n") {
+                if line.hasPrefix("#") || line.hasPrefix("\t") { continue }   // skip comments + product lines
+                guard let tab = line.firstIndex(of: "\t") else { continue }
+                let hex = line[..<tab]
+                let name = line[line.index(after: tab)...].trimmingCharacters(in: .whitespaces)
+                if let vid = Int(hex, radix: 16), !name.isEmpty { map[vid] = name }
+            }
         }
+        names = map
     }
-}
-
-/// Identity of a device connected through the cable.
-public struct ConnectedDevice: Sendable {
-    public let name: String
-    public let vendor: String?
-    public let negotiatedSpeed: String?
-
-    public init(name: String, vendor: String?, negotiatedSpeed: String?) {
-        self.name = name
-        self.vendor = vendor
-        self.negotiatedSpeed = negotiatedSpeed
-    }
+    public func name(forVID vid: Int) -> String? { names[vid] }
 }
 ```
 
-- [ ] **Step 5: Run test to verify it passes**
-
-Run: `swift test --filter USBModelsTests`
-Expected: PASS (3 tests).
+- [ ] **Step 5: Run to verify pass** — `swift test --filter VendorDatabaseTests` → PASS.
 
 - [ ] **Step 6: Commit**
-
 ```bash
-git add Package.swift Sources/USBKit/USBModels.swift Tests/USBKitTests/USBModelsTests.swift
-git commit -m "feat(usbkit): add USBKit target and domain models"
+git add Package.swift Sources/USBKit/VendorDatabase.swift Sources/USBKit/Resources/usb.ids Tests/USBKitTests/VendorDatabaseTests.swift
+git commit -m "feat(usbkit): bundled USB-IF vendor-ID name lookup"
 ```
 
 ---
 
-### Task 2: CapabilitySummarizer (pure plain-English)
+### Task 6: USBIdentityParser (SOP / SOP′ nodes)
 
-The heart of the feature: deterministic capability → English. Pure, no I/O — the best-tested unit.
+Parse the `IOPortTransportComponentCC…` identity nodes into cable & device identity, keyed by port.
 
-**Files:**
-- Create: `Sources/USBKit/CapabilitySummarizer.swift`
-- Test: `Tests/USBKitTests/CapabilitySummarizerTests.swift`
+**Files:** Create `Sources/USBKit/USBIdentityParser.swift`; Test `Tests/USBKitTests/USBIdentityParserTests.swift`.
 
 **Interfaces:**
-- Consumes: `CableCapability`, `DataSpeed`, `PowerProfile` (Task 1).
-- Produces: `enum CapabilitySummarizer { static func summarize(_ cable: CableCapability?) -> [String] }` — returns one plain-English line per sentence group; `[]`-safe.
+- `struct PortIdentity: Sendable { let portNumber: Int; let cableVID: Int?; let cablePID: Int?; let cableProductType: String?; let cableVDO: UInt32?; let deviceVID: Int?; let devicePID: Int? }`
+- `enum USBIdentityParser { static func parse(_ nodes: [[String: Any]]) -> [Int: PortIdentity] }`
 
-- [ ] **Step 1: Write the failing test**
+Real values (from `identity.txt`): node `Description` = `Port-USB-C@3/CC/SOP'` (cable) or `…/CC/SOP` (device); `Vendor ID`, `Product ID` ints; cable node `Metadata.VDOs` is an array whose relevant Cable VDO is decodable (use the first VDO whose value is non-zero and not the ID-header; **the oracle-format value** — the implementer picks the VDO index that matches decodable ratings, defaulting to element index 0). Port number from `@N` in `Description`.
 
-Create `Tests/USBKitTests/CapabilitySummarizerTests.swift`:
-
+- [ ] **Step 1: Write failing test** — build inline nodes mirroring `identity.txt`:
 ```swift
 import XCTest
 @testable import USBKit
 
-final class CapabilitySummarizerTests: XCTestCase {
-    func testFullThunderboltCable() {
-        let cable = CableCapability(
-            maxPowerWatts: 100,
-            pdProfiles: [],
-            dataSpeed: .usb10Gbps,
-            supportsThunderbolt: true,
-            supportsDisplayPort: true,
-            hasEMarker: true,
-            isOptical: false
-        )
-        XCTAssertEqual(CapabilitySummarizer.summarize(cable), [
-            "This cable can charge at up to 100 W and move data at 10 Gbps.",
-            "It supports Thunderbolt and video output over USB-C.",
-        ])
+final class USBIdentityParserTests: XCTestCase {
+    private func node(desc: String, vid: Int, pid: Int, vdos: [Any]? = nil, productType: String? = nil) -> [String: Any] {
+        var meta: [String: Any] = ["Vendor ID": vid, "Product ID": pid]
+        if let vdos { meta["VDOs"] = vdos }
+        if let productType { meta["Product Type Description"] = productType }
+        var n: [String: Any] = ["Description": desc, "Vendor ID": vid, "Product ID": pid, "Metadata": meta]
+        if let productType { n["Product Type Description"] = productType }
+        return n
     }
-
-    func testChargeOnlyCable() {
-        let cable = CableCapability(
-            maxPowerWatts: 60,
-            pdProfiles: [],
-            dataSpeed: .usb2,
-            supportsThunderbolt: false,
-            supportsDisplayPort: false,
-            hasEMarker: true,
-            isOptical: false
-        )
-        XCTAssertEqual(CapabilitySummarizer.summarize(cable), [
-            "This cable can charge at up to 60 W and move data at USB 2.0 (480 Mbps).",
-        ])
-    }
-
-    func testNoEMarkerUnknownSpeed() {
-        let cable = CableCapability(
-            maxPowerWatts: 15,
-            pdProfiles: [],
-            dataSpeed: .unknown,
-            supportsThunderbolt: false,
-            supportsDisplayPort: false,
-            hasEMarker: false,
-            isOptical: false
-        )
-        XCTAssertEqual(CapabilitySummarizer.summarize(cable), [
-            "This cable can charge at up to 15 W.",
-            "It has no identification chip, so its data speed can't be read — it's likely a basic charge-only cable.",
-        ])
-    }
-
-    func testNoCable() {
-        XCTAssertEqual(CapabilitySummarizer.summarize(nil), [])
-    }
-}
-```
-
-- [ ] **Step 2: Run test to verify it fails**
-
-Run: `swift test --filter CapabilitySummarizerTests`
-Expected: FAIL — `CapabilitySummarizer` not defined.
-
-- [ ] **Step 3: Write the summarizer**
-
-Create `Sources/USBKit/CapabilitySummarizer.swift`:
-
-```swift
-import Foundation
-
-/// Turns a `CableCapability` into plain-English sentences for display.
-/// Pure and deterministic — no I/O.
-public enum CapabilitySummarizer {
-    public static func summarize(_ cable: CableCapability?) -> [String] {
-        guard let cable else { return [] }
-
-        var lines: [String] = []
-
-        // Sentence 1: charging (+ data when known).
-        let power = cable.maxPowerWatts.map { "up to \($0) W" }
-        if cable.dataSpeed != .unknown {
-            let data = cable.dataSpeed.displayName
-            if let power {
-                lines.append("This cable can charge at \(power) and move data at \(data).")
-            } else {
-                lines.append("This cable moves data at \(data).")
-            }
-        } else if let power {
-            lines.append("This cable can charge at \(power).")
-        }
-
-        // Sentence 2: capabilities or the no-e-marker caveat.
-        if !cable.hasEMarker && cable.dataSpeed == .unknown {
-            lines.append("It has no identification chip, so its data speed can't be read — it's likely a basic charge-only cable.")
-        } else {
-            var features: [String] = []
-            if cable.supportsThunderbolt { features.append("Thunderbolt") }
-            if cable.supportsDisplayPort { features.append("video output over USB-C") }
-            if cable.isOptical { features.append("an optical link") }
-            if !features.isEmpty {
-                lines.append("It supports \(joinEnglish(features)).")
-            }
-        }
-
-        return lines
-    }
-
-    /// Joins ["a"], ["a","b"], ["a","b","c"] as "a", "a and b", "a, b and c".
-    private static func joinEnglish(_ items: [String]) -> String {
-        switch items.count {
-        case 0: return ""
-        case 1: return items[0]
-        case 2: return "\(items[0]) and \(items[1])"
-        default:
-            let head = items.dropLast().joined(separator: ", ")
-            return "\(head) and \(items.last!)"
-        }
-    }
-}
-```
-
-- [ ] **Step 4: Run test to verify it passes**
-
-Run: `swift test --filter CapabilitySummarizerTests`
-Expected: PASS (4 tests).
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add Sources/USBKit/CapabilitySummarizer.swift Tests/USBKitTests/CapabilitySummarizerTests.swift
-git commit -m "feat(usbkit): plain-English capability summarizer"
-```
-
----
-
-### Task 3: Registry node parsing (HPM + PowerSource → capability parts)
-
-Parses the raw `[String: Any]` registry dictionaries into capability pieces. Fed inline dicts in tests (mirroring real values); real dicts arrive from the reader in Task 5.
-
-**Files:**
-- Create: `Sources/USBKit/USBRegistryParser.swift`
-- Test: `Tests/USBKitTests/USBRegistryParserTests.swift`
-
-**Interfaces:**
-- Consumes: `PowerProfile` (Task 1).
-- Produces:
-  - `struct HPMPort { let portNumber: Int; let transports: [String]; let hasEMarker: Bool; let isOptical: Bool; let superSpeedActive: Bool; let connectionActive: Bool; let plugOrientation: Int; let name: String }`
-  - `struct PortPower { let portNumber: Int; let maxPowerWatts: Int?; let profiles: [PowerProfile] }`
-  - `enum USBRegistryParser { static func parseHPM(_ node: [String: Any]) -> HPMPort?; static func parsePowerSources(_ nodes: [[String: Any]]) -> [Int: PortPower] }`
-
-Notes on real values (from captured fixtures): registry booleans arrive as `CFBoolean` (bridge to `Bool` or `NSNumber`); `TransportsSupported` is `["CC","USB2","USB3","CIO","DisplayPort"]`; port number is the integer after `@` in `Description` (`"Port-USB-C@1"`); `PowerSourceOptions` is an array of dicts with `"Max Current (mA)"`, `"Max Power (mW)"`, `"Voltage (mV)"`; the power-source node's port key is `ParentBuiltInPortNumber`.
-
-- [ ] **Step 1: Write the failing test**
-
-Create `Tests/USBKitTests/USBRegistryParserTests.swift`:
-
-```swift
-import XCTest
-@testable import USBKit
-
-final class USBRegistryParserTests: XCTestCase {
-    private func hpmNode() -> [String: Any] {
-        [
-            "Description": "Port-USB-C@1",
-            "ActiveCable": true,
-            "OpticalCable": false,
-            "IOAccessoryUSBSuperSpeedActive": true,
-            "ConnectionActive": true,
-            "PlugOrientation": 0,
-            "TransportsSupported": ["CC", "USB2", "USB3", "CIO", "DisplayPort"],
+    func testGroupsCableAndDeviceByPort() {
+        let nodes = [
+            node(desc: "Port-USB-C@3/CC/SOP", vid: 1256, pid: 63049),
+            node(desc: "Port-USB-C@3/CC/SOP'", vid: 11265, pid: 0,
+                 vdos: [Data([0x18,0x00,0x2c,0x01])], productType: "Passive Cable"),
         ]
-    }
-
-    func testParseHPMExtractsPortAndFlags() {
-        let port = USBRegistryParser.parseHPM(hpmNode())
-        XCTAssertEqual(port?.portNumber, 1)
-        XCTAssertEqual(port?.name, "Port-USB-C@1")
-        XCTAssertEqual(port?.hasEMarker, true)
-        XCTAssertEqual(port?.isOptical, false)
-        XCTAssertEqual(port?.superSpeedActive, true)
-        XCTAssertEqual(port?.connectionActive, true)
-        XCTAssertEqual(port?.transports, ["CC", "USB2", "USB3", "CIO", "DisplayPort"])
-    }
-
-    func testParseHPMReturnsNilWithoutPortNumber() {
-        XCTAssertNil(USBRegistryParser.parseHPM(["Description": "not-a-port"]))
-    }
-
-    func testParsePowerSourcesGroupsByPortAndTakesMaxWatts() {
-        let nodes: [[String: Any]] = [
-            [
-                "ParentBuiltInPortNumber": 3,
-                "PowerSourceOptions": [
-                    ["Max Current (mA)": 3000, "Max Power (mW)": 15000, "Voltage (mV)": 5000],
-                    ["Max Current (mA)": 5000, "Max Power (mW)": 100000, "Voltage (mV)": 20000],
-                ],
-            ],
-            [
-                "ParentBuiltInPortNumber": 3,
-                "PowerSourceOptions": [
-                    ["Max Current (mA)": 500, "Max Power (mW)": 2500, "Voltage (mV)": 5000],
-                ],
-            ],
-        ]
-        let byPort = USBRegistryParser.parsePowerSources(nodes)
-        XCTAssertEqual(byPort[3]?.maxPowerWatts, 100)          // 100000 mW → 100 W
-        XCTAssertEqual(byPort[3]?.profiles.count, 3)           // merged across both nodes
+        let byPort = USBIdentityParser.parse(nodes)
+        XCTAssertEqual(byPort[3]?.deviceVID, 1256)
+        XCTAssertEqual(byPort[3]?.cableVID, 11265)
+        XCTAssertEqual(byPort[3]?.cableProductType, "Passive Cable")
     }
 }
 ```
+> Note: registry VDOs arrive as `Data` (little-endian 4 bytes) or `NSNumber`; the parser must accept both and produce a `UInt32`. The test uses `Data`; add an assertion on `cableVDO` once the byte order is confirmed against `identity.txt` during implementation.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [ ] **Step 2: Run to verify fail** — `swift test --filter USBIdentityParserTests` → FAIL.
 
-Run: `swift test --filter USBRegistryParserTests`
-Expected: FAIL — `USBRegistryParser` not defined.
+- [ ] **Step 3: Implement** `USBIdentityParser`. Distinguish device vs cable by whether `Description` ends with `SOP'` (cable/SOP-prime) vs `SOP` (device). Reuse `USBRegistryParser.portNumber(fromDescription:)` (Task 7) — if Task 7 isn't done yet, inline the same `@N` parse and refactor later. Decode a `Data` VDO as little-endian `UInt32`.
 
-- [ ] **Step 3: Write the parser**
-
-Create `Sources/USBKit/USBRegistryParser.swift`:
-
-```swift
-import Foundation
-
-/// Parsed `AppleHPMInterface` port node.
-public struct HPMPort: Sendable {
-    public let portNumber: Int
-    public let name: String
-    public let transports: [String]
-    public let hasEMarker: Bool
-    public let isOptical: Bool
-    public let superSpeedActive: Bool
-    public let connectionActive: Bool
-    public let plugOrientation: Int
-}
-
-/// Parsed PD power capability for one port.
-public struct PortPower: Sendable {
-    public let portNumber: Int
-    public let maxPowerWatts: Int?
-    public let profiles: [PowerProfile]
-}
-
-/// Parses raw IORegistry dictionaries into capability pieces. Pure — no IOKit here.
-public enum USBRegistryParser {
-    public static func parseHPM(_ node: [String: Any]) -> HPMPort? {
-        let name = (node["Description"] as? String) ?? (node["PortDescription"] as? String) ?? ""
-        guard let portNumber = portNumber(fromDescription: name) else { return nil }
-
-        return HPMPort(
-            portNumber: portNumber,
-            name: name,
-            transports: (node["TransportsSupported"] as? [String]) ?? [],
-            hasEMarker: boolValue(node["ActiveCable"]),
-            isOptical: boolValue(node["OpticalCable"]),
-            superSpeedActive: boolValue(node["IOAccessoryUSBSuperSpeedActive"]),
-            connectionActive: boolValue(node["ConnectionActive"]),
-            plugOrientation: intValue(node["PlugOrientation"]) ?? 0
-        )
-    }
-
-    public static func parsePowerSources(_ nodes: [[String: Any]]) -> [Int: PortPower] {
-        var profilesByPort: [Int: [PowerProfile]] = [:]
-        var maxMilliwattsByPort: [Int: Int] = [:]
-
-        for node in nodes {
-            guard let port = intValue(node["ParentBuiltInPortNumber"]),
-                  let options = node["PowerSourceOptions"] as? [[String: Any]] else { continue }
-
-            for option in options {
-                let mv = intValue(option["Voltage (mV)"]) ?? 0
-                let ma = intValue(option["Max Current (mA)"]) ?? 0
-                if mv > 0 || ma > 0 {
-                    profilesByPort[port, default: []].append(
-                        PowerProfile(voltageMillivolts: mv, currentMilliamps: ma))
-                }
-                if let mw = intValue(option["Max Power (mW)"]) {
-                    maxMilliwattsByPort[port] = max(maxMilliwattsByPort[port] ?? 0, mw)
-                }
-            }
-        }
-
-        var result: [Int: PortPower] = [:]
-        for port in Set(profilesByPort.keys).union(maxMilliwattsByPort.keys) {
-            let watts = maxMilliwattsByPort[port].map { $0 / 1000 }
-            result[port] = PortPower(portNumber: port,
-                                     maxPowerWatts: watts,
-                                     profiles: profilesByPort[port] ?? [])
-        }
-        return result
-    }
-
-    // MARK: - Helpers
-
-    /// Extracts N from a "Port-USB-C@N" style description.
-    static func portNumber(fromDescription description: String) -> Int? {
-        guard let atIndex = description.lastIndex(of: "@") else { return nil }
-        let suffix = description[description.index(after: atIndex)...]
-        let digits = suffix.prefix { $0.isNumber }
-        return Int(digits)
-    }
-
-    /// Registry booleans arrive as CFBoolean → `Bool` or `NSNumber`; normalize both.
-    static func boolValue(_ any: Any?) -> Bool {
-        if let b = any as? Bool { return b }
-        if let n = any as? NSNumber { return n.boolValue }
-        return false
-    }
-
-    static func intValue(_ any: Any?) -> Int? {
-        if let i = any as? Int { return i }
-        if let n = any as? NSNumber { return n.intValue }
-        return nil
-    }
-}
-```
-
-- [ ] **Step 4: Run test to verify it passes**
-
-Run: `swift test --filter USBRegistryParserTests`
-Expected: PASS (3 tests).
+- [ ] **Step 4: Run to verify pass** — `swift test --filter USBIdentityParserTests` → PASS.
 
 - [ ] **Step 5: Commit**
-
 ```bash
-git add Sources/USBKit/USBRegistryParser.swift Tests/USBKitTests/USBRegistryParserTests.swift
-git commit -m "feat(usbkit): parse HPM + power-source registry nodes"
+git add Sources/USBKit/USBIdentityParser.swift Tests/USBKitTests/USBIdentityParserTests.swift
+git commit -m "feat(usbkit): parse SOP/SOP' cable & device identity nodes"
 ```
 
 ---
 
-### Task 4: system_profiler topology (protocol + real impl + JSON parsing)
+### Task 7: USBRegistryParser (HPM + PowerSource)
 
-Adds device identity and Thunderbolt link speed from `system_profiler -json`. Real impl spawns the tool; JSON parsing is tested against committed fixtures.
+Same as the original Task 3 in the pre-expansion plan — HPM ports + PD profiles.
 
-**Files:**
-- Create: `Sources/USBKit/SystemProfiler.swift`
-- Test: `Tests/USBKitTests/SystemProfilerTests.swift`
-- Fixtures (already committed): `Tests/USBKitTests/Fixtures/thunderbolt.json`, `Tests/USBKitTests/Fixtures/usb.json`
+**Files:** Create `Sources/USBKit/USBRegistryParser.swift`; Test `Tests/USBKitTests/USBRegistryParserTests.swift`.
 
 **Interfaces:**
-- Produces:
-  - `protocol SystemProfiling: Sendable { func json(dataType: String) -> Data? }`
-  - `struct SystemProfilerRunner: SystemProfiling` — real impl running `/usr/sbin/system_profiler -json <dataType>`.
-  - `enum ThunderboltTopologyParser { static func speedByReceptacle(_ data: Data) -> [Int: String] }` — receptacle id → `current_speed_key` (e.g. `"Up to 120 Gb/s"`).
+- `struct HPMPort: Sendable { portNumber, name, transports:[String], hasEMarker, isOptical, superSpeedActive, connectionActive, plugOrientation }`
+- `struct PortPower: Sendable { portNumber, maxPowerWatts:Int?, profiles:[PowerProfile] }`
+- `enum USBRegistryParser { static func parseHPM(_:) -> HPMPort?; static func parsePowerSources(_:) -> [Int: PortPower]; static func portNumber(fromDescription:) -> Int?; static func boolValue(_:) -> Bool; static func intValue(_:) -> Int? }`
 
-Note (from `thunderbolt.json` fixture): top-level key `SPThunderboltDataType` is an array of bus dicts; each has one or more `receptacle_<n>_tag` dicts containing `current_speed_key` and `receptacle_id_key` (a stringified port/receptacle number). Receptacle id maps to the physical port.
+Implement exactly as the original plan's Task 3 (HPM keys: `Description`/`PortDescription`, `TransportsSupported`, `ActiveCable`, `OpticalCable`, `IOAccessoryUSBSuperSpeedActive`, `ConnectionActive`, `PlugOrientation`; PowerSource: `ParentBuiltInPortNumber`, `PowerSourceOptions` with `Voltage (mV)`/`Max Current (mA)`/`Max Power (mW)`; group profiles + max-watts by port; booleans arrive as `Bool`/`NSNumber`).
 
-- [ ] **Step 1: Write the failing test**
-
-Create `Tests/USBKitTests/SystemProfilerTests.swift`:
-
-```swift
-import XCTest
-@testable import USBKit
-
-final class SystemProfilerTests: XCTestCase {
-    private func fixture(_ name: String) throws -> Data {
-        let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "json"))
-        return try Data(contentsOf: url)
-    }
-
-    func testParsesThunderboltReceptacleSpeeds() throws {
-        let speeds = ThunderboltTopologyParser.speedByReceptacle(try fixture("thunderbolt"))
-        // Fixture has receptacles 1, 2, 3 all at "Up to 120 Gb/s".
-        XCTAssertEqual(speeds[1], "Up to 120 Gb/s")
-        XCTAssertEqual(speeds[3], "Up to 120 Gb/s")
-    }
-
-    func testMalformedDataYieldsEmpty() {
-        XCTAssertTrue(ThunderboltTopologyParser.speedByReceptacle(Data("nonsense".utf8)).isEmpty)
-    }
-}
-```
-
-- [ ] **Step 2: Run test to verify it fails**
-
-Run: `swift test --filter SystemProfilerTests`
-Expected: FAIL — `ThunderboltTopologyParser` / `SystemProfiling` not defined.
-
-- [ ] **Step 3: Write the profiler + parser**
-
-Create `Sources/USBKit/SystemProfiler.swift`:
-
-```swift
-import Foundation
-
-/// Abstraction over `system_profiler` so the scanner can be tested with fixtures.
-public protocol SystemProfiling: Sendable {
-    /// Raw `-json` output for a data type (e.g. "SPThunderboltDataType"), or nil on failure.
-    func json(dataType: String) -> Data?
-}
-
-/// Real implementation: runs `/usr/sbin/system_profiler -json <dataType>`.
-public struct SystemProfilerRunner: SystemProfiling {
-    public init() {}
-
-    public func json(dataType: String) -> Data? {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
-        process.arguments = ["-json", dataType]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-            return process.terminationStatus == 0 ? data : nil
-        } catch {
-            return nil
-        }
-    }
-}
-
-/// Parses `SPThunderboltDataType` JSON into receptacle-id → link-speed string.
-public enum ThunderboltTopologyParser {
-    public static func speedByReceptacle(_ data: Data) -> [Int: String] {
-        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let buses = root["SPThunderboltDataType"] as? [[String: Any]] else { return [:] }
-
-        var result: [Int: String] = [:]
-        for bus in buses {
-            for (key, value) in bus where key.hasPrefix("receptacle_") && key.hasSuffix("_tag") {
-                guard let tag = value as? [String: Any],
-                      let idString = tag["receptacle_id_key"] as? String,
-                      let id = Int(idString),
-                      let speed = tag["current_speed_key"] as? String else { continue }
-                result[id] = speed
-            }
-        }
-        return result
-    }
-}
-```
-
-- [ ] **Step 4: Run test to verify it passes**
-
-Run: `swift test --filter SystemProfilerTests`
-Expected: PASS (2 tests).
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add Sources/USBKit/SystemProfiler.swift Tests/USBKitTests/SystemProfilerTests.swift
-git commit -m "feat(usbkit): system_profiler runner + Thunderbolt topology parser"
-```
+- [ ] **Step 1: Write failing tests** (parse HPM node → port#/flags/transports; parse power sources → grouped profiles + max watts). Use the inline-dict tests from the original plan verbatim.
+- [ ] **Step 2: Run fail** — `swift test --filter USBRegistryParserTests`.
+- [ ] **Step 3: Implement** per the interfaces above.
+- [ ] **Step 4: Run pass**.
+- [ ] **Step 5: Commit** `feat(usbkit): parse HPM + power-source registry nodes`.
 
 ---
 
-### Task 5: IORegistryReader + USBConnectionScanner (correlation & DataSpeed)
+### Task 8: USBDeviceTreeParser + ThunderboltTopologyParser
 
-Ties it together: the real IOKit reader plus the scanner that correlates HPM + power + topology into `[USBPortStatus]`, deriving `DataSpeed` by the spec's rules. Correlation logic is fully tested with stubs.
+`SPUSBDataType` nested tree + `SPThunderboltDataType` link speeds.
 
-**Files:**
-- Create: `Sources/USBKit/IORegistryReader.swift`
-- Create: `Sources/USBKit/USBConnectionScanner.swift`
-- Test: `Tests/USBKitTests/USBConnectionScannerTests.swift`
+**Files:** Create `Sources/USBKit/SystemProfiler.swift` (protocol + runner + both parsers); Test `Tests/USBKitTests/SystemProfilerTests.swift`; Fixtures `thunderbolt.json`, `usb.json` (committed).
 
 **Interfaces:**
-- Consumes: `HPMPort`, `PortPower`, `USBRegistryParser` (Task 3); `SystemProfiling`, `ThunderboltTopologyParser` (Task 4); models (Task 1).
-- Produces:
-  - `protocol IORegistryReading: Sendable { func nodes(matching className: String) -> [[String: Any]] }`
-  - `struct IORegistryReader: IORegistryReading` (real IOKit impl).
-  - `struct USBConnectionScanner: Sendable { init(reader: IORegistryReading = IORegistryReader(), profiler: SystemProfiling = SystemProfilerRunner()); func scan() -> [USBPortStatus] }`
+- `protocol SystemProfiling: Sendable { func json(dataType: String) -> Data? }` + `struct SystemProfilerRunner: SystemProfiling` (runs `/usr/sbin/system_profiler -json <type>`).
+- `enum ThunderboltTopologyParser { static func speedByReceptacle(_ data: Data) -> [Int: String] }` (as original plan Task 4).
+- `enum USBDeviceTreeParser { static func devices(_ data: Data) -> [ConnectedDevice] }` — walk `SPUSBDataType`, each item → `ConnectedDevice(name: _name, manufacturer: manufacturer, vendorID: parse(vendor_id), speed: speed/device_speed, children: recurse(_items))`.
 
-**DataSpeed derivation (implemented in the scanner):**
-1. `CIO` in transports → `.thunderbolt120` if the port's topology speed contains "120", else `.thunderbolt40`.
-2. else `USB3` in transports **and** `superSpeedActive` → `.usb10Gbps` if topology speed contains "10", else `.usb5Gbps`.
-3. else only `USB2` present → `.usb2`.
-4. else → `.unknown`.
-Only ports whose HPM `connectionActive` is true get a non-nil `cable`; disconnected ports report `cable: nil`.
-
-- [ ] **Step 1: Write the failing test**
-
-Create `Tests/USBKitTests/USBConnectionScannerTests.swift`:
-
+- [ ] **Step 1: Write failing tests**
 ```swift
-import XCTest
-@testable import USBKit
-
-private struct StubReader: IORegistryReading {
-    let hpm: [[String: Any]]
-    let power: [[String: Any]]
-    func nodes(matching className: String) -> [[String: Any]] {
-        if className.contains("HPM") { return hpm }
-        if className.contains("PowerSource") { return power }
-        return []
-    }
+func testThunderboltReceptacleSpeeds() throws {
+    let speeds = ThunderboltTopologyParser.speedByReceptacle(try fixture("thunderbolt"))
+    XCTAssertEqual(speeds[1], "Up to 120 Gb/s")
 }
-
-private struct StubProfiler: SystemProfiling {
-    let thunderbolt: Data?
-    func json(dataType: String) -> Data? {
-        dataType == "SPThunderboltDataType" ? thunderbolt : nil
-    }
+func testUSBDeviceTreeNestsHubsAndLAN() throws {
+    let devices = USBDeviceTreeParser.devices(try fixture("usb"))
+    let hub = devices.flatMap { [$0] + $0.children }.first { $0.name.contains("USB3.2 Hub") }
+    XCTAssertNotNil(hub)
+    XCTAssertEqual(hub?.manufacturer, "GenesysLogic")
+    XCTAssertTrue(hub!.children.contains { $0.name.contains("LAN") })
 }
-
-final class USBConnectionScannerTests: XCTestCase {
-    private func hpm(port: Int, transports: [String], connected: Bool,
-                     superSpeed: Bool = false, eMarker: Bool = true) -> [String: Any] {
-        [
-            "Description": "Port-USB-C@\(port)",
-            "ActiveCable": eMarker,
-            "OpticalCable": false,
-            "IOAccessoryUSBSuperSpeedActive": superSpeed,
-            "ConnectionActive": connected,
-            "PlugOrientation": 0,
-            "TransportsSupported": transports,
-        ]
-    }
-
-    private func power(port: Int, maxMilliwatts: Int) -> [String: Any] {
-        [
-            "ParentBuiltInPortNumber": port,
-            "PowerSourceOptions": [
-                ["Max Current (mA)": 5000, "Max Power (mW)": maxMilliwatts, "Voltage (mV)": 20000],
-            ],
-        ]
-    }
-
-    func testThunderboltPortDerives120GbpsAndPower() {
-        let tb = Data("""
-        {"SPThunderboltDataType":[{"receptacle_1_tag":{"current_speed_key":"Up to 120 Gb/s","receptacle_id_key":"1"}}]}
-        """.utf8)
-        let scanner = USBConnectionScanner(
-            reader: StubReader(hpm: [hpm(port: 1, transports: ["CC", "USB2", "USB3", "CIO"], connected: true)],
-                               power: [power(port: 1, maxMilliwatts: 100000)]),
-            profiler: StubProfiler(thunderbolt: tb))
-
-        let ports = scanner.scan()
-        let port = try! XCTUnwrap(ports.first { $0.portNumber == 1 })
-        XCTAssertEqual(port.cable?.dataSpeed, .thunderbolt120)
-        XCTAssertEqual(port.cable?.supportsThunderbolt, true)
-        XCTAssertEqual(port.cable?.maxPowerWatts, 100)
-    }
-
-    func testUSB3SuperSpeedDefaultsTo5Gbps() {
-        let scanner = USBConnectionScanner(
-            reader: StubReader(hpm: [hpm(port: 2, transports: ["CC", "USB2", "USB3"], connected: true, superSpeed: true)],
-                               power: [power(port: 2, maxMilliwatts: 15000)]),
-            profiler: StubProfiler(thunderbolt: nil))
-        let port = try! XCTUnwrap(scanner.scan().first { $0.portNumber == 2 })
-        XCTAssertEqual(port.cable?.dataSpeed, .usb5Gbps)
-    }
-
-    func testDisconnectedPortHasNoCable() {
-        let scanner = USBConnectionScanner(
-            reader: StubReader(hpm: [hpm(port: 3, transports: ["CC", "USB2", "USB3", "CIO", "DisplayPort"], connected: false)],
-                               power: []),
-            profiler: StubProfiler(thunderbolt: nil))
-        let port = try! XCTUnwrap(scanner.scan().first { $0.portNumber == 3 })
-        XCTAssertNil(port.cable)
-        XCTAssertFalse(port.connectionActive)
-    }
-
-    func testUSB2OnlyCableIsUSB2() {
-        let scanner = USBConnectionScanner(
-            reader: StubReader(hpm: [hpm(port: 1, transports: ["CC", "USB2"], connected: true, eMarker: false)],
-                               power: [power(port: 1, maxMilliwatts: 60000)]),
-            profiler: StubProfiler(thunderbolt: nil))
-        let port = try! XCTUnwrap(scanner.scan().first { $0.portNumber == 1 })
-        XCTAssertEqual(port.cable?.dataSpeed, .usb2)
-    }
-
-    func testPortsAreSortedByNumber() {
-        let scanner = USBConnectionScanner(
-            reader: StubReader(hpm: [hpm(port: 3, transports: ["CC"], connected: false),
-                                     hpm(port: 1, transports: ["CC"], connected: false)],
-                               power: []),
-            profiler: StubProfiler(thunderbolt: nil))
-        XCTAssertEqual(scanner.scan().map(\.portNumber), [1, 3])
-    }
+func testMalformedYieldsEmpty() {
+    XCTAssertTrue(ThunderboltTopologyParser.speedByReceptacle(Data("x".utf8)).isEmpty)
+    XCTAssertTrue(USBDeviceTreeParser.devices(Data("x".utf8)).isEmpty)
 }
 ```
+(with a `fixture(_:)` helper loading `Bundle.module.url(forResource:withExtension:"json")`.)
 
-- [ ] **Step 2: Run test to verify it fails**
-
-Run: `swift test --filter USBConnectionScannerTests`
-Expected: FAIL — `IORegistryReading` / `USBConnectionScanner` not defined.
-
-- [ ] **Step 3: Write the real IORegistry reader**
-
-Create `Sources/USBKit/IORegistryReader.swift`:
-
-```swift
-import Foundation
-import CIOKit
-
-/// Reads matched IORegistry nodes as plain dictionaries. Injectable for tests.
-public protocol IORegistryReading: Sendable {
-    func nodes(matching className: String) -> [[String: Any]]
-}
-
-/// Real IOKit implementation. All reads are unprivileged.
-public struct IORegistryReader: IORegistryReading {
-    public init() {}
-
-    public func nodes(matching className: String) -> [[String: Any]] {
-        guard let matching = IOServiceMatching(className) else { return [] }
-        var iterator: io_iterator_t = 0
-        guard IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iterator) == KERN_SUCCESS else {
-            return []
-        }
-        defer { IOObjectRelease(iterator) }
-
-        var result: [[String: Any]] = []
-        var service = IOIteratorNext(iterator)
-        while service != 0 {
-            var props: Unmanaged<CFMutableDictionary>?
-            if IORegistryEntryCreateCFProperties(service, &props, kCFAllocatorDefault, 0) == KERN_SUCCESS,
-               let dict = props?.takeRetainedValue() as? [String: Any] {
-                result.append(dict)
-            }
-            IOObjectRelease(service)
-            service = IOIteratorNext(iterator)
-        }
-        return result
-    }
-}
-```
-
-- [ ] **Step 4: Write the scanner**
-
-Create `Sources/USBKit/USBConnectionScanner.swift`:
-
-```swift
-import Foundation
-
-/// Correlates HPM ports, PD power sources, and Thunderbolt topology into
-/// a per-port capability snapshot. Unprivileged.
-public struct USBConnectionScanner: Sendable {
-    private let reader: IORegistryReading
-    private let profiler: SystemProfiling
-
-    public init(reader: IORegistryReading = IORegistryReader(),
-                profiler: SystemProfiling = SystemProfilerRunner()) {
-        self.reader = reader
-        self.profiler = profiler
-    }
-
-    public func scan() -> [USBPortStatus] {
-        let hpmPorts = reader.nodes(matching: "AppleHPMInterface")
-            .compactMap(USBRegistryParser.parseHPM)
-        let powerByPort = USBRegistryParser.parsePowerSources(
-            reader.nodes(matching: "IOPortFeaturePowerSource"))
-        let topologySpeed = profiler.json(dataType: "SPThunderboltDataType")
-            .map(ThunderboltTopologyParser.speedByReceptacle) ?? [:]
-
-        return hpmPorts
-            .map { port in
-                let cable = port.connectionActive
-                    ? capability(for: port,
-                                 power: powerByPort[port.portNumber],
-                                 topologySpeed: topologySpeed[port.portNumber])
-                    : nil
-                return USBPortStatus(
-                    portNumber: port.portNumber,
-                    name: port.name,
-                    plugOrientation: port.plugOrientation,
-                    connectionActive: port.connectionActive,
-                    cable: cable,
-                    device: nil)   // device identity is a later iteration
-            }
-            .sorted { $0.portNumber < $1.portNumber }
-    }
-
-    private func capability(for port: HPMPort, power: PortPower?,
-                            topologySpeed: String?) -> CableCapability {
-        CableCapability(
-            maxPowerWatts: power?.maxPowerWatts,
-            pdProfiles: power?.profiles ?? [],
-            dataSpeed: dataSpeed(transports: port.transports,
-                                 superSpeedActive: port.superSpeedActive,
-                                 topologySpeed: topologySpeed),
-            supportsThunderbolt: port.transports.contains("CIO"),
-            supportsDisplayPort: port.transports.contains("DisplayPort"),
-            hasEMarker: port.hasEMarker,
-            isOptical: port.isOptical)
-    }
-
-    private func dataSpeed(transports: [String], superSpeedActive: Bool,
-                           topologySpeed: String?) -> DataSpeed {
-        if transports.contains("CIO") {
-            return (topologySpeed?.contains("120") ?? false) ? .thunderbolt120 : .thunderbolt40
-        }
-        if transports.contains("USB3") && superSpeedActive {
-            return (topologySpeed?.contains("10") ?? false) ? .usb10Gbps : .usb5Gbps
-        }
-        if transports.contains("USB2") { return .usb2 }
-        return .unknown
-    }
-}
-```
-
-- [ ] **Step 5: Run test to verify it passes**
-
-Run: `swift test --filter USBConnectionScannerTests`
-Expected: PASS (5 tests).
-
-- [ ] **Step 6: Run the whole USBKit suite**
-
-Run: `swift test --filter USBKit`
-Expected: PASS (all Task 1–5 tests).
-
-- [ ] **Step 7: Commit**
-
-```bash
-git add Sources/USBKit/IORegistryReader.swift Sources/USBKit/USBConnectionScanner.swift Tests/USBKitTests/USBConnectionScannerTests.swift
-git commit -m "feat(usbkit): IORegistry reader + connection scanner with DataSpeed derivation"
-```
+- [ ] **Step 2: Run fail**. **Step 3: Implement** (JSONSerialization; recurse `_items`; `vendor_id` like `"apple_vendor_id"` or `"0x05e3"` → parse trailing hex if present else nil). **Step 4: Run pass**.
+- [ ] **Step 5: Commit** `feat(usbkit): system_profiler device tree + Thunderbolt topology parsers`.
 
 ---
 
-### Task 6: CLI feasibility command (verify on real hardware)
+### Task 9: TrustSignalEngine
 
-The real `IORegistryReader` / `SystemProfilerRunner` can't be unit-tested (they need this Mac's hardware). A `wattly connections` subcommand exercises them end-to-end so we confirm real ports parse before touching the UI.
+**Files:** Create `Sources/USBKit/TrustSignalEngine.swift`; Test `Tests/USBKitTests/TrustSignalEngineTests.swift`.
 
-**Files:**
-- Modify: `Package.swift` (add `USBKit` to the `wattly` CLI target's dependencies)
-- Modify: `Sources/WattlyCLI/main.swift` (register `connections` subcommand + `runConnections()`)
+**Interfaces:** `enum TrustSignalEngine { static func signals(for eMarker: CableEMarker?) -> [TrustSignal] }`.
+
+Rules (non-alarming): e-marker present but `vendorName == nil` (unregistered VID) → info "Vendor not in the USB-IF list"; `vendorID == 0 && productID == 0` → warning "Blank e-marker identity"; `ratedWatts` present but `> 240` or `ratedMaxVolts > 50` → warning "Power rating outside USB-PD range". No e-marker → `[]` (basic cable is normal, not flagged).
+
+- [ ] **Step 1: Failing tests** — one per rule + the empty case (assert exact `title`/`severity`).
+- [ ] **Step 2: fail** → **Step 3: implement** → **Step 4: pass**.
+- [ ] **Step 5: Commit** `feat(usbkit): cable trust-signal engine`.
+
+---
+
+### Task 10: ChargingDiagnostics + HeadlineGenerator
+
+**Files:** Create `Sources/USBKit/ChargingDiagnostics.swift`, `Sources/USBKit/HeadlineGenerator.swift`; Tests `Tests/USBKitTests/ChargingDiagnosticsTests.swift`, `Tests/USBKitTests/HeadlineGeneratorTests.swift`.
 
 **Interfaces:**
-- Consumes: `USBConnectionScanner`, `CapabilitySummarizer`, `USBPortStatus` (Tasks 1–5).
+- `enum ChargingDiagnostics { static func diagnostics(cableWatts: Int?, chargerMaxWatts: Int?, drawWatts: Int?, batteryFull: Bool) -> [Diagnostic] }`
+- `enum HeadlineGenerator { static func headline(connectionActive: Bool, cable: CableCapability?, chargerMaxWatts: Int?, hasDisplay: Bool, hasThunderbolt: Bool, hasDevice: Bool) -> String }`
 
-- [ ] **Step 1: Add USBKit to the CLI target**
+Logic per spec's "Charging diagnostics" and "Headline taxonomy" sections. Exact strings, e.g.:
+- batteryFull → `Diagnostic(.charging,.info,"Battery full, not charging",…)`
+- cableWatts < chargerMax and draw≈cableWatts → `.warning,"Cable is limiting charging speed"`
+- draw≈chargerMax → `.good,"Charging well at \(draw)W"`
+- else → `.info,"Charging at \(draw)W (charger can do up to \(max)W)"`
+- Headline: `!connectionActive`→"Nothing connected"; thunderbolt→"Thunderbolt / USB4"; display→"USB-C with video"; charger present→"Charging · \(max)W charger"; slow/charge-only cable→"Slow USB device or charge-only cable"; else "USB device".
 
-In `Package.swift`, change the `wattly` executable target dependencies (line ~98) to:
-
-```swift
-            dependencies: ["WattlyKit", "USBKit"],
-```
-
-- [ ] **Step 2: Register the subcommand**
-
-In `Sources/WattlyCLI/main.swift`, add `import USBKit` under `import WattlyKit`, and add a case to the `switch args[1]` block:
-
-```swift
-    case "connections":
-        runConnections()
-```
-
-Add a line to the commands list in `printUsage()`:
-
-```swift
-    print("      connections   Show connected USB-C cables & what they can do")
-```
-
-- [ ] **Step 3: Implement the command**
-
-Add at the end of `Sources/WattlyCLI/main.swift`:
-
-```swift
-func runConnections() {
-    printSection("USB-C Connections")
-    let ports = USBConnectionScanner().scan()
-    if ports.isEmpty {
-        print("  No USB-C ports reported (cable details unavailable on this Mac).")
-        return
-    }
-    for port in ports {
-        printSection(port.name)
-        if !port.connectionActive {
-            printRow("Status", "Nothing connected")
-            continue
-        }
-        if let watts = port.cable?.maxPowerWatts {
-            printRow("Max power", "\(watts) W")
-        }
-        if let speed = port.cable?.dataSpeed {
-            printRow("Data speed", speed.displayName)
-        }
-        printRow("Thunderbolt", (port.cable?.supportsThunderbolt ?? false) ? "Yes" : "No")
-        printRow("E-marker chip", (port.cable?.hasEMarker ?? false) ? "Yes" : "No")
-        for line in CapabilitySummarizer.summarize(port.cable) {
-            print("    \(line)")
-        }
-    }
-}
-```
-
-- [ ] **Step 4: Build and run against real hardware**
-
-Run: `swift run wattly connections`
-Expected: builds cleanly; prints one section per USB-C port. With nothing plugged in, each port shows "Nothing connected". Plug in a known cable/charger and re-run to confirm the wattage, data speed, and English summary match reality.
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add Package.swift Sources/WattlyCLI/main.swift
-git commit -m "feat(cli): add 'wattly connections' feasibility command"
-```
+- [ ] **Step 1: Failing tests** — a case per branch with exact expected strings.
+- [ ] **Step 2: fail** → **Step 3: implement** → **Step 4: pass**.
+- [ ] **Step 5: Commit** `feat(usbkit): charging diagnostics + headline generator`.
 
 ---
 
-### Task 7: AppViewModel integration
+### Task 11: IORegistryReader + USBConnectionScanner (correlation)
 
-Publishes the snapshot to the UI. Scanning runs off the main actor; only the `Sendable` result crosses back. Verified by build + the CLI already proving the scanner (the `@MainActor` VM + hardware read isn't unit-tested, consistent with `reader`/`monitor`).
+Real IOKit reader + the scanner that fuses everything into `[USBPortStatus]`.
 
-**Files:**
-- Modify: `Sources/Wattly/AppViewModel.swift` (add published property, scanner, refresh method)
-- Modify: `Sources/Wattly/WattlyApp.swift` (call refresh from the update loop)
+**Files:** Create `Sources/USBKit/IORegistryReader.swift`, `Sources/USBKit/USBConnectionScanner.swift`; Test `Tests/USBKitTests/USBConnectionScannerTests.swift`.
 
 **Interfaces:**
-- Consumes: `USBConnectionScanner`, `USBPortStatus` (Tasks 1–5).
-- Produces: `AppViewModel.connections: [USBPortStatus]` and `AppViewModel.refreshConnections()`.
+- `protocol IORegistryReading: Sendable { func nodes(matching className: String) -> [[String: Any]] }` + `struct IORegistryReader: IORegistryReading` (IOKit: `IOServiceMatching`→`IOServiceGetMatchingServices`→iterate→`IORegistryEntryCreateCFProperties`, as in the original plan; matches base class incl. subclasses).
+- `struct USBConnectionScanner: Sendable { init(reader: IORegistryReading = IORegistryReader(), profiler: SystemProfiling = SystemProfilerRunner(), vendors: VendorDatabase = VendorDatabase(), adapterWatts: Int? = nil); func scan() -> [USBPortStatus] }`
 
-- [ ] **Step 1: Add the published property + scanner**
+Scan pipeline per port:
+1. HPM ports (`USBRegistryParser.parseHPM` over `nodes("AppleHPMInterface")`).
+2. `powerByPort = parsePowerSources(nodes("IOPortFeaturePowerSource"))`.
+3. `identityByPort = USBIdentityParser.parse(nodes("IOPortTransportComponentCC"))`.
+4. topology speeds (`SPThunderboltDataType`); device tree (`SPUSBDataType`) — device tree isn't per-port-correlated in Phase 1, attach the whole tree to each connected port's `deviceTree` OR to the first connected port; **attach to every connected port** for simplicity (documented limitation).
+5. For each connected HPM port build `CableEMarker` (identity VID/PID + `VendorDatabase.name` + `CableVDODecoder.decode(cableVDO)` ratings), `CableCapability` (DataSpeed via the original rules, overridden by the decoded VDO speed when present), `ChargerInfo` (profiles + `systemReportedWatts` from adapterWatts + `activeProfileIndex` = highest profile ≤ drawn, best-effort nil), `TrustSignalEngine.signals`, `ChargingDiagnostics.diagnostics`, `HeadlineGenerator.headline`.
+6. Sort by portNumber.
 
-In `Sources/Wattly/AppViewModel.swift`, add `import USBKit` near the top imports. Add a published property alongside the others (near line ~66):
-
-```swift
-    /// Connected USB-C ports and their cable capabilities.
-    @Published var connections: [USBPortStatus] = []
-```
-
-Add a stored scanner next to the other private dependencies (near line ~244):
-
-```swift
-    private let usbScanner = USBConnectionScanner()
-```
-
-- [ ] **Step 2: Add the off-main-actor refresh**
-
-Add to `AppViewModel` (near the other refresh methods, ~line 314):
-
-```swift
-    /// Rescan USB-C connections off the main actor; publish the Sendable snapshot.
-    /// The outer `Task {}` inherits this @MainActor context, so assigning
-    /// `connections` is main-actor-safe. The inner detached task captures only the
-    /// Sendable `scanner` and returns a Sendable `[USBPortStatus]`, so no
-    /// non-Sendable `self` crosses into the @Sendable detached closure.
-    func refreshConnections() {
-        let scanner = usbScanner
-        Task {
-            let snapshot = await Task.detached(priority: .utility) { scanner.scan() }.value
-            self.connections = snapshot
-        }
-    }
-```
-
-- [ ] **Step 3: Drive it from the update loop (throttled)**
-
-In `Sources/Wattly/WattlyApp.swift`, the `startUpdateLoop()` runs every second. USB scanning spawns a subprocess, so throttle it to ~every 5 s. Replace the loop body (lines ~114–119) with:
-
-```swift
-    private func startUpdateLoop() {
-        updateTask = Task {
-            var tick = 0
-            while !Task.isCancelled {
-                updateStatusItemButton()
-                if tick % 5 == 0 { viewModel.refreshConnections() }
-                tick += 1
-                try? await Task.sleep(for: .seconds(1))
-            }
-        }
-    }
-```
-
-- [ ] **Step 4: Build to verify it compiles**
-
-Run: `swift build`
-Expected: builds cleanly with no concurrency warnings.
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add Sources/Wattly/AppViewModel.swift Sources/Wattly/WattlyApp.swift
-git commit -m "feat(app): publish USB-C connections from AppViewModel"
-```
+- [ ] **Step 1: Failing tests** — stub reader (returns HPM/PowerSource/identity dicts by className) + stub profiler; assert a fully-populated `USBPortStatus`: thunderbolt cable → dataSpeed, eMarker vendorName resolved via VendorDatabase, headline, a charging diagnostic, and a trust signal; a disconnected port → `cable == nil`, headline "Nothing connected"; ports sorted.
+- [ ] **Step 2: Run fail** → **Step 3: implement reader** → **Step 4: implement scanner** → **Step 5: Run pass** → **Step 6: run full `swift test --filter USBKit`**.
+- [ ] **Step 7: Commit** `feat(usbkit): IORegistry reader + connection scanner correlation`.
 
 ---
 
-### Task 8: Connections tab UI
+### Task 12: Extend CapabilitySummarizer for the rich card
 
-The user-facing panel: a new sidebar tab rendering one card per port. Verified by building and viewing the window.
+Rework the baseline summarizer (Task 2) into the detail lines the card shows, and add the two missing edge-case tests the Task 2 review flagged.
 
-**Files:**
-- Create: `Sources/Wattly/Views/ConnectionsView.swift`
-- Modify: `Sources/Wattly/Views/MainWindowView.swift` (add `.connections` case: enum, icon, group, detail switch)
+**Files:** Modify `Sources/USBKit/CapabilitySummarizer.swift`; Test `Tests/USBKitTests/CapabilitySummarizerTests.swift`.
 
-**Interfaces:**
-- Consumes: `AppViewModel.connections`, `USBPortStatus`, `CapabilitySummarizer` (Tasks 1–7).
+- Add manufacturer line when `cable.eMarker?.vendorName` present ("Made by …"); add "Cable rated for {A} A at up to {V} V (~{W} W)" when e-marker ratings present; keep existing speed/power/e-marker lines.
+- Remove the unused `import Foundation` (Task 2 minor).
+- Add tests for: `maxPowerWatts: nil` (data-only line) and `isOptical: true` (optical feature line), plus a manufacturer-line case.
 
-- [ ] **Step 1: Register the tab in `MainWindowView`**
-
-In `Sources/Wattly/Views/MainWindowView.swift`:
-
-Add a case to the `SidebarItem` enum (after `.diagnostics`, line ~23):
-
-```swift
-        case connections = "Connections"
-```
-
-Add its icon in the `icon` computed property (uses an SF Symbol directly, since `icon` returns `Image` and Lucide has no cable glyph):
-
-```swift
-            case .connections: return Image(systemName: "cable.connector")
-```
-
-Add it to a sidebar group in the `group` property — put it with the `.system` diagnostics-style group:
-
-```swift
-            case .general, .diagnostics, .connections: return .system
-```
-
-Add a case to the `detail` switch (after `.diagnostics`, line ~174):
-
-```swift
-        case .connections:
-            ConnectionsView(viewModel: viewModel)
-```
-
-- [ ] **Step 2: Create the view**
-
-Create `Sources/Wattly/Views/ConnectionsView.swift`:
-
-```swift
-import SwiftUI
-import USBKit
-
-/// Lists each USB-C port and, in plain English, what the connected cable can do.
-struct ConnectionsView: View {
-    @ObservedObject var viewModel: AppViewModel
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                if viewModel.connections.isEmpty {
-                    Text("Cable details aren't available on this Mac.")
-                        .foregroundStyle(.secondary)
-                        .padding()
-                } else {
-                    ForEach(viewModel.connections) { port in
-                        PortCard(port: port)
-                    }
-                }
-            }
-            .padding()
-        }
-        .navigationTitle("Connections")
-    }
-}
-
-private struct PortCard: View {
-    let port: USBPortStatus
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Image(systemName: "cable.connector")
-                    .foregroundStyle(.secondary)
-                Text(port.name)
-                    .font(.headline)
-                Spacer()
-                Text(port.connectionActive ? "Connected" : "Nothing connected")
-                    .font(.caption)
-                    .foregroundStyle(port.connectionActive ? .green : .secondary)
-            }
-
-            if let cable = port.cable {
-                ForEach(CapabilitySummarizer.summarize(cable), id: \.self) { line in
-                    Text(line)
-                        .font(.callout)
-                        .foregroundStyle(.primary)
-                }
-                HStack(spacing: 12) {
-                    if let watts = cable.maxPowerWatts {
-                        Label("\(watts) W", systemImage: "bolt.fill")
-                    }
-                    Label(cable.dataSpeed.displayName, systemImage: "speedometer")
-                    if cable.hasEMarker {
-                        Label("E-marked", systemImage: "checkmark.seal")
-                    }
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
-        }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
-    }
-}
-```
-
-- [ ] **Step 3: Build the app**
-
-Run: `swift build`
-Expected: builds cleanly.
-
-- [ ] **Step 4: Manual verification**
-
-Run the app (`swift run WattlyApp`, or the project's usual run/build script), open the main window, and select the **Connections** tab. Confirm: one card per USB-C port; empty ports read "Nothing connected"; a plugged-in cable shows the English summary plus the power / speed / e-marker chips, matching what `swift run wattly connections` printed in Task 6.
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add Sources/Wattly/Views/ConnectionsView.swift Sources/Wattly/Views/MainWindowView.swift
-git commit -m "feat(app): add Connections tab UI"
-```
+- [ ] **Step 1: Failing tests** (new cases). **Step 2: fail** → **Step 3: implement** → **Step 4: pass**.
+- [ ] **Step 5: Commit** `feat(usbkit): extend capability summarizer (ratings, manufacturer, edge cases)`.
 
 ---
 
-## Notes for the implementer
+### Task 13: CLI feasibility command (`wattly connections`)
 
-- The captured reference fixtures (`Tests/USBKitTests/Fixtures/hpm.txt`, `powersource.txt`, `thunderbolt.json`, `usb.json`) are ground truth from a real Apple Silicon Mac. If a real-hardware run in Task 6 disagrees with a parser assumption, trust the hardware and adjust the parser + its unit test together.
-- **`IOServiceMatching` subclass matching:** the concrete class is `AppleHPMInterfaceType10`, but the reader matches the base `"AppleHPMInterface"`. `IOServiceMatching` matches a provider class *and its subclasses* (this is why `ioreg -c AppleHPMInterface` finds the `Type10` nodes), so the base name is correct and portable across Macs whose concrete type differs. **Verify in Task 6:** if `swift run wattly connections` reports no ports on this Mac (where we know 14 HPM nodes exist), the subclass match failed — fall back to matching the concrete `"AppleHPMInterfaceType10"` string and note it.
-- `system_profiler` can take ~1 s; that's why Task 7 throttles scanning and runs it off the main actor.
-- `SPUSBDataType` (`usb.json`) is captured for the later device-identity iteration; this plan leaves `USBPortStatus.device` as `nil`. Do not wire it up here (YAGNI).
+Exercise the real readers on hardware.
+
+**Files:** Modify `Package.swift` (`wattly` target dep `+ "USBKit"`); Modify `Sources/WattlyCLI/main.swift`.
+
+- Add `import USBKit`; `case "connections": runConnections()`; usage line.
+- `runConnections()` prints, per port: headline, cable speed/power/e-marker/vendor, charger levels, diagnostics, and the device tree (indented). If `scan()` empty → "Cable details unavailable on this Mac."
+
+- [ ] **Step 1: Implement** the command (no unit test — this is the hardware harness). **Step 2: Build+run** `swift run wattly connections`; verify against reality (plug a known cable/charger; compare wattage, speed, vendor, diagnostics). If a parser is wrong, fix it + its unit test (loop back to the relevant task).
+- [ ] **Step 3: Commit** `feat(cli): 'wattly connections' feasibility command`.
+
+---
+
+### Task 14: AppViewModel integration
+
+**Files:** Modify `Sources/Wattly/AppViewModel.swift`, `Sources/Wattly/WattlyApp.swift`.
+
+- `import USBKit`; `@Published var connections: [USBPortStatus] = []`; `private let usbScanner = USBConnectionScanner()` — but the scanner needs `adapterWatts`; construct it per-scan with current `batteryStatus?.adapterWatts`.
+- `func refreshConnections()`:
+```swift
+func refreshConnections() {
+    let watts = batteryStatus?.adapterWatts.map { Int($0.rounded()) }
+    Task {
+        let snapshot = await Task.detached(priority: .utility) {
+            USBConnectionScanner(adapterWatts: watts).scan()
+        }.value
+        self.connections = snapshot
+    }
+}
+```
+- In `WattlyApp.startUpdateLoop()`, call `viewModel.refreshConnections()` every ~5th tick (throttle), as in the original plan.
+
+- [ ] **Step 1: Implement**. **Step 2: `swift build`** clean (no concurrency warnings). **Step 3: Commit** `feat(app): publish USB-C connections from AppViewModel`.
+
+---
+
+### Task 15: Connections tab UI
+
+**Files:** Create `Sources/Wattly/Views/ConnectionsView.swift`; Modify `Sources/Wattly/Views/MainWindowView.swift`.
+
+- Register `.connections` in `SidebarItem` (icon `Image(systemName: "cable.connector")`, `.system` group, detail `ConnectionsView(viewModel:)`).
+- `ConnectionsView`: `ScrollView` of `PortCard`s; empty snapshot → "Cable details aren't available on this Mac."; a `@AppStorage("usbShowTechnicalDetails")` toggle at top.
+- `PortCard` renders: headline (bold) + status; `Diagnostic` rows (colour by severity, SF Symbols); orange trust banner when a `.warning` trust signal exists; cable detail lines (`CapabilitySummarizer.summarize`); charger power levels (each `PowerProfile`, active highlighted); recursive device-tree list; and, when the toggle is on, a technical section (VID/PID hex, raw VDO hex, transports).
+
+- [ ] **Step 1: Implement** the view + registration. **Step 2: `swift build`** clean. **Step 3: Manual** — run app, open Connections tab, compare to `wattly connections` output; verify empty/technical-toggle/diagnostic rendering. **Step 4: Commit** `feat(app): Connections tab UI`.
+
+---
+
+### Task 16: Onboarding — menu-bar vs Dock choice
+
+**Files:** Modify `Sources/Wattly/Views/SetupWizardView.swift` (+ `AppViewModel` storage if needed).
+
+- Add a step (or augment the welcome step) offering "Menu bar (recommended)" vs "Dock app", backed by an existing/new `@AppStorage` that toggles `NSApp.setActivationPolicy(.accessory/.regular)`. Reuse the wizard's existing step chrome — do not build a parallel flow.
+
+- [ ] **Step 1: Implement**. **Step 2: `swift build`** clean. **Step 3: Manual** — first-run wizard shows the choice; switching updates Dock/menu-bar presence. **Step 4: Commit** `feat(app): onboarding menu-bar vs dock choice`.
+
+---
+
+## Self-review notes
+- Spec coverage: headline (T10/T15), VDO decode (T4), vendor identity+name (T5/T6), trust signals (T9), charging diagnostics (T10), charger levels (T7/T15), device tree (T8/T15), technical toggle (T15), onboarding (T16), graceful degradation (parsers + T15 empty state). All mapped.
+- Types are consistent across tasks (`CableEMarker`, `ChargerInfo`, `Diagnostic`, `TrustSignal`, `PortIdentity`, `HPMPort`, `PortPower`, `DecodedCableVDO`).
+- The VDO bit layout is intentionally not hard-coded in prose — the oracle fixture is the executable spec; the implementer iterates to green (Task 4).
+- Device-tree→port correlation is a documented Phase-1 simplification (attach whole tree to each connected port); precise per-port USB correlation is deferred.
