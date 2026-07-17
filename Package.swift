@@ -10,6 +10,7 @@ let package = Package(
     products: [
         .library(name: "SMCKit", targets: ["SMCKit"]),
         .library(name: "BatteryKit", targets: ["BatteryKit"]),
+        .library(name: "USBKit", targets: ["USBKit"]),
         .library(name: "WattlyKit", targets: ["WattlyKit"]),
         // SPM product is "WattlyApp" to avoid a case-insensitive filesystem
         // collision with the "wattly" CLI binary. The shipped .app bundle is
@@ -56,10 +57,18 @@ let package = Package(
             path: "Sources/BatteryKit"
         ),
 
+        // USB-C cable & port capability reading (IORegistry + system_profiler).
+        // Fully unprivileged — no root, no helper.
+        .target(
+            name: "USBKit",
+            dependencies: ["CIOKit"],
+            path: "Sources/USBKit"
+        ),
+
         // Core logic: hardware detection, control service, XPC protocol + client
         .target(
             name: "WattlyKit",
-            dependencies: ["SMCKit", "BatteryKit", "CIOKit"],
+            dependencies: ["SMCKit", "BatteryKit", "CIOKit", "USBKit"],
             path: "Sources/WattlyKit"
         ),
 
@@ -125,6 +134,14 @@ let package = Package(
             name: "BatteryKitTests",
             dependencies: ["BatteryKit", "SMCKit"],
             path: "Tests/BatteryKitTests"
+        ),
+
+        // Unit tests for USB-C capability parsing & summarizing (fixture-driven).
+        .testTarget(
+            name: "USBKitTests",
+            dependencies: ["USBKit"],
+            path: "Tests/USBKitTests",
+            resources: [.process("Fixtures")]
         ),
     ]
 )
