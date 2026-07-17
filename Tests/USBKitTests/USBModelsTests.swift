@@ -38,8 +38,8 @@ final class USBModelsTests: XCTestCase {
     }
 
     func testConnectedDeviceTreeNests() {
-        let child = ConnectedDevice(name: "USB2.0 Hub", manufacturer: nil, vendorID: nil, speed: "high_speed", children: [])
-        let parent = ConnectedDevice(name: "USB2.1 Hub", manufacturer: "GenesysLogic", vendorID: 0x05E3, speed: "high_speed", children: [child])
+        let child = ConnectedDevice(name: "USB2.0 Hub", manufacturer: nil, vendorID: nil, negotiatedSpeed: "high_speed", children: [])
+        let parent = ConnectedDevice(name: "USB2.1 Hub", manufacturer: "GenesysLogic", vendorID: 0x05E3, negotiatedSpeed: "high_speed", children: [child])
         XCTAssertEqual(parent.children.first?.name, "USB2.0 Hub")
     }
 }

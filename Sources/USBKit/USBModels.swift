@@ -118,10 +118,10 @@ public struct ConnectedDevice: Sendable {
     public let children: [ConnectedDevice]
 
     public init(name: String, vendor: String? = nil, manufacturer: String? = nil,
-                vendorID: Int? = nil, speed: String? = nil, children: [ConnectedDevice] = []) {
+                vendorID: Int? = nil, negotiatedSpeed: String? = nil, children: [ConnectedDevice] = []) {
         self.name = name
         self.vendor = vendor
-        self.negotiatedSpeed = speed
+        self.negotiatedSpeed = negotiatedSpeed
         self.manufacturer = manufacturer
         self.vendorID = vendorID
         self.children = children
