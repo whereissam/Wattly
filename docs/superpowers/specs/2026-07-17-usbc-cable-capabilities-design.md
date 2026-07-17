@@ -16,6 +16,14 @@ charge-only one?"* without the user reading spec sheets.
 brand/model cable-identity database, SQLite vendor-ID matching, and a full Thunderbolt
 topology tree. Those belong to a possible later iteration, not this one.
 
+**Deferred to a future iteration:** connected-device identity (the `ConnectedDevice`
+type below). `SPUSBDataType` gives no clean physical-port number, so correlating a USB
+device back to the port it's plugged into is unreliable. The `ConnectedDevice` type is
+still defined so it can be populated later without a model change, but in this iteration
+`USBPortStatus.device` is always `nil` and the UI shows cable capability only (plus a
+"Connected / Nothing connected" status). The `SPUSBDataType` fixture is captured for
+that future work.
+
 ## Non-negotiable constraints
 
 - **Unprivileged only.** All reads go through the IORegistry and `system_profiler`.
