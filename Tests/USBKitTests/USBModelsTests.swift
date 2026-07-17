@@ -23,4 +23,23 @@ final class USBModelsTests: XCTestCase {
                                    cable: nil, device: nil)
         XCTAssertEqual(status.id, 3)
     }
+
+    func testExtendedDataSpeedDisplayNames() {
+        XCTAssertEqual(DataSpeed.usb4Gen3_40.displayName, "USB4 Gen 3 (40 Gbps)")
+        XCTAssertEqual(DataSpeed.usb4Gen4_80.displayName, "USB4 Gen 4 (80 Gbps)")
+        XCTAssertEqual(DataSpeed.thunderbolt120.displayName, "Thunderbolt 5 (up to 120 Gbps)")
+    }
+
+    func testDiagnosticAndTrustSignalConstruct() {
+        let d = Diagnostic(kind: .charging, severity: .good, title: "Charging well at 96W", detail: "")
+        XCTAssertEqual(d.severity, .good)
+        let t = TrustSignal(severity: .warning, title: "Unregistered vendor", detail: "VID 0x0138 is not in the USB-IF list.")
+        XCTAssertEqual(t.severity, .warning)
+    }
+
+    func testConnectedDeviceTreeNests() {
+        let child = ConnectedDevice(name: "USB2.0 Hub", manufacturer: nil, vendorID: nil, speed: "high_speed", children: [])
+        let parent = ConnectedDevice(name: "USB2.1 Hub", manufacturer: "GenesysLogic", vendorID: 0x05E3, speed: "high_speed", children: [child])
+        XCTAssertEqual(parent.children.first?.name, "USB2.0 Hub")
+    }
 }
