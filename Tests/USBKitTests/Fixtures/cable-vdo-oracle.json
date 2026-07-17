@@ -1,0 +1,28 @@
+{
+  "_comment": "Cable e-marker VDO decode oracle, sourced from the WhatCable community cable database (whatcable, MIT, Darryl Morley). Each row is a raw 32-bit Passive/Active Cable VDO and its expected human decode. Used to validate CableVDODecoder — the decoder's bit layout must satisfy every row. 'watts' is the USB-PD deliverable ceiling (PD caps at 48V, so 50V*5A reports as 240W, not 250W).",
+  "rows": [
+    { "vdo": "0x00082040", "speed": "usb2",          "currentAmps": 5, "maxVolts": 20, "watts": 100, "type": "passive" },
+    { "vdo": "0x00082042", "speed": "usb10Gbps",     "currentAmps": 5, "maxVolts": 20, "watts": 100, "type": "passive" },
+    { "vdo": "0x00082022", "speed": "usb10Gbps",     "currentAmps": 3, "maxVolts": 20, "watts": 60,  "type": "passive" },
+    { "vdo": "0x00084040", "speed": "usb2",          "currentAmps": 5, "maxVolts": 20, "watts": 100, "type": "passive" },
+    { "vdo": "0x00084841", "speed": "usb5Gbps",      "currentAmps": 5, "maxVolts": 20, "watts": 100, "type": "passive" },
+    { "vdo": "0x00086840", "speed": "usb2",          "currentAmps": 5, "maxVolts": 20, "watts": 100, "type": "passive" },
+    { "vdo": "0x000A2640", "speed": "usb2",          "currentAmps": 5, "maxVolts": 50, "watts": 240, "type": "passive" },
+    { "vdo": "0x000A2642", "speed": "usb10Gbps",     "currentAmps": 5, "maxVolts": 50, "watts": 240, "type": "passive" },
+    { "vdo": "0x000A2643", "speed": "usb4Gen3_40",   "currentAmps": 5, "maxVolts": 50, "watts": 240, "type": "passive" },
+    { "vdo": "0x000A2644", "speed": "usb4Gen4_80",   "currentAmps": 5, "maxVolts": 50, "watts": 240, "type": "passive" },
+    { "vdo": "0x000A4642", "speed": "usb10Gbps",     "currentAmps": 5, "maxVolts": 50, "watts": 240, "type": "passive" },
+    { "vdo": "0x000A4643", "speed": "usb4Gen3_40",   "currentAmps": 5, "maxVolts": 50, "watts": 240, "type": "passive" },
+    { "vdo": "0x000A4644", "speed": "usb4Gen4_80",   "currentAmps": 5, "maxVolts": 50, "watts": 240, "type": "passive" },
+    { "vdo": "0x00402FB2", "speed": "usb10Gbps",     "currentAmps": 3, "maxVolts": 50, "watts": 144, "type": "passive" },
+    { "vdo": "0x60082A40", "speed": "usb2",          "currentAmps": 5, "maxVolts": 30, "watts": 150, "type": "passive" },
+    { "vdo": "0x110A2643", "speed": "usb4Gen3_40",   "currentAmps": 5, "maxVolts": 50, "watts": 240, "type": "passive" },
+    { "vdo": "0x110A2644", "speed": "usb4Gen4_80",   "currentAmps": 5, "maxVolts": 50, "watts": 240, "type": "passive" },
+    { "vdo": "0x11082052", "speed": "usb10Gbps",     "currentAmps": 5, "maxVolts": 20, "watts": 100, "type": "passive" },
+    { "vdo": "0x11084041", "speed": "usb5Gbps",      "currentAmps": 5, "maxVolts": 20, "watts": 100, "type": "passive" },
+    { "vdo": "0x11000000", "speed": "usb2",          "currentAmps": 3, "maxVolts": 20, "watts": 60,  "type": "passive" },
+    { "vdo": "0xA1084050", "speed": "usb2",          "currentAmps": 5, "maxVolts": 20, "watts": 100, "type": "passive" },
+    { "vdo": "0x426A5E5C", "speed": "usb4Gen4_80",   "currentAmps": 5, "maxVolts": 50, "watts": 240, "type": "active" },
+    { "vdo": "0x21085858", "speed": "usb2",          "currentAmps": 5, "maxVolts": 20, "watts": 100, "type": "active" }
+  ]
+}

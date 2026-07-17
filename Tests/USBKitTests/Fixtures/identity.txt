@@ -1,0 +1,46 @@
++-o SOP  <class IOPortTransportComponentCCUSBPDSOP, id 0x100227cdf, registered, matched, active, busy 0 (7 ms), retain 8>
+    {
+      "ParentPortTypeDescription" = "USB-C"
+      "Metadata" = {"Product ID"=63049,"Vendor ID"=1256,"VDO Count"=4,"bcdDevice"=0,"VDOs"=(<e804006c>,<00000000>,<000049f6>,<09000000>)}
+      "AddressDescription" = "SOP"
+      "Address Description" = "SOP"
+      "Description" = "Port-USB-C@3/CC/SOP"
+      "ParentBuiltInPortNumber" = 3
+      "Specification Revision" = 3
+      "ComponentName" = "SOP"
+      "Product ID" = 63049
+      "ParentTransportType" = 1
+      "Address" = 1
+      "ParentPortType" = 2
+      "ParentTransportTypeDescription" = "Port-USB-C@3/CC"
+      "ParentPortNumber" = 3
+      "ParentBuiltInPortType" = 2
+      "ParentBuiltInPortTypeDescription" = "USB-C"
+      "Vendor ID" = 1256
+    }
+    
+
++-o SOP'  <class IOPortTransportComponentCCUSBPDSOPp, id 0x100227ced, registered, matched, active, busy 0 (5 ms), retain 8>
+    {
+      "ParentPortTypeDescription" = "USB-C"
+      "Metadata" = {"VDOs"=(<012c0018>,<0f360000>,<00000000>,<42200800>),"Product Type Description"="Passive Cable","Vendor ID"=11265,"Product ID"=0,"VDO Count"=4,"bcdDevice"=0,"Product Type"=3}
+      "AddressDescription" = "SOP'"
+      "Address Description" = "SOP'"
+      "Description" = "Port-USB-C@3/CC/SOP'"
+      "ParentBuiltInPortNumber" = 3
+      "Specification Revision" = 3
+      "ComponentName" = "SOP'"
+      "Product ID" = 0
+      "ParentTransportType" = 1
+      "Address" = 2
+      "ParentPortType" = 2
+      "ParentTransportTypeDescription" = "Port-USB-C@3/CC"
+      "ParentPortNumber" = 3
+      "ParentBuiltInPortType" = 2
+      "ParentBuiltInPortTypeDescription" = "USB-C"
+      "Product Type" = 3
+      "Vendor ID" = 11265
+      "Product Type Description" = "Passive Cable"
+    }
+    
+
