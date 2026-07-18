@@ -62,7 +62,8 @@ let package = Package(
         .target(
             name: "USBKit",
             dependencies: ["CIOKit"],
-            path: "Sources/USBKit"
+            path: "Sources/USBKit",
+            resources: [.process("Resources")]
         ),
 
         // Core logic: hardware detection, control service, XPC protocol + client
