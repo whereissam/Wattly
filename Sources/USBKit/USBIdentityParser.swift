@@ -65,13 +65,12 @@ public enum USBIdentityParser {
                 // Discover Identity ACK order is: ID Header VDO, Cert Stat
                 // VDO, Product VDO, then the Product Type (Cable) VDO(s) —
                 // so the type-specific Cable VDO with the actual speed/
-                // current/voltage ratings is the *last* element, not the
-                // first (the first is the ID Header VDO, which only carries
-                // vendor/product identity). Confirmed against
+                // current/voltage ratings is normally the *last* element,
+                // not the first (the first is the ID Header VDO, which only
+                // carries vendor/product identity). Confirmed against
                 // Fixtures/identity.txt.
-                if let vdos = metadata?["VDOs"] as? [Any], let last = vdos.last,
-                   let value = uint32(fromRegistryVDO: last) {
-                    cableVDO[port] = value
+                if let vdos = metadata?["VDOs"] as? [Any] {
+                    cableVDO[port] = cableVDOValue(fromRegistryVDOs: vdos, vendorID: vid)
                 }
             } else if description.hasSuffix("SOP") {
                 deviceVID[port] = vid
@@ -104,6 +103,32 @@ public enum USBIdentityParser {
         let afterAt = description[description.index(after: atIndex)...]
         let digits = afterAt.prefix(while: { $0.isNumber })
         return digits.isEmpty ? nil : Int(digits)
+    }
+
+    /// Picks the ratings-bearing Cable VDO out of a cable node's
+    /// `Metadata.VDOs` array, scanning from the *end* backward.
+    ///
+    /// The array is skipped over two kinds of non-candidates rather than
+    /// trusting position alone:
+    /// - a placeholder/unused element, which reads as all-zero, and
+    /// - the ID Header VDO, identifiable because its low 16 bits equal the
+    ///   node's own `Vendor ID` (that field is present in every Discover
+    ///   Identity ACK, always first, and is never the Cable VDO).
+    ///
+    /// If every element is zero or ID-header-shaped — including the legal
+    /// case of a cable whose ACK carries only the ID Header VDO — this
+    /// returns `nil` rather than fabricating a value from an unrelated VDO.
+    private static func cableVDOValue(fromRegistryVDOs vdos: [Any], vendorID: Int?) -> UInt32? {
+        let vendorLow16: UInt32? = {
+            guard let vendorID, vendorID >= 0, vendorID <= 0xFFFF else { return nil }
+            return UInt32(vendorID)
+        }()
+        for element in vdos.reversed() {
+            guard let value = uint32(fromRegistryVDO: element), value != 0 else { continue }
+            if let vendorLow16, (value & 0xFFFF) == vendorLow16 { continue }
+            return value
+        }
+        return nil
     }
 
     /// Converts a registry VDO element into a `UInt32`. Registry VDOs arrive
