@@ -52,10 +52,10 @@ public enum TrustSignalEngine {
     private static func powerRatingDetail(ratedWatts: Int?, ratedMaxVolts: Int?) -> String {
         var parts: [String] = []
         if let ratedWatts, ratedWatts > maxSpecWatts {
-            parts.append("\(ratedWatts) W exceeds the \(maxSpecWatts) W USB-PD maximum")
+            parts.append("\(ratedWatts) W, which exceeds the \(maxSpecWatts) W USB-PD maximum")
         }
         if let ratedMaxVolts, ratedMaxVolts > maxSpecVolts {
-            parts.append("\(ratedMaxVolts) V exceeds the \(maxSpecVolts) V USB-PD maximum")
+            parts.append("\(ratedMaxVolts) V, which exceeds the \(maxSpecVolts) V USB-PD maximum")
         }
         return "This cable's e-marker reports " + parts.joined(separator: " and ") + "."
     }

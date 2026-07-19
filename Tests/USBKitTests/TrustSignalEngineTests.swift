@@ -91,4 +91,15 @@ final class TrustSignalEngineTests: XCTestCase {
         XCTAssertTrue(signals.contains { $0.title == "Vendor not in the USB-IF list" })
         XCTAssertTrue(signals.contains { $0.title == "Power rating outside USB-PD range" })
     }
+
+    // Blank identity and out-of-range power rating are also independent facts
+    // (unlike blank-identity vs. unregistered-vendor, which describe the same
+    // fact), so both fire together.
+    func testBlankIdentityAndExcessiveWattsBothFire() {
+        let eMarker = marker(vendorID: 0, productID: 0, vendorName: nil, ratedWatts: 250)
+        let signals = TrustSignalEngine.signals(for: eMarker)
+        XCTAssertEqual(signals.count, 2)
+        XCTAssertTrue(signals.contains { $0.title == "Blank e-marker identity" })
+        XCTAssertTrue(signals.contains { $0.title == "Power rating outside USB-PD range" })
+    }
 }
