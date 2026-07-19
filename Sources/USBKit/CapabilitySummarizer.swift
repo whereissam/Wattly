@@ -1,5 +1,3 @@
-import Foundation
-
 /// Turns a `CableCapability` into plain-English sentences for display.
 /// Pure and deterministic — no I/O.
 public enum CapabilitySummarizer {
@@ -32,6 +30,18 @@ public enum CapabilitySummarizer {
             if !features.isEmpty {
                 lines.append("It supports \(joinEnglish(features)).")
             }
+        }
+
+        // Sentence 3: who made the cable, when the e-marker reports it.
+        if let vendorName = cable.eMarker?.vendorName {
+            lines.append("Made by \(vendorName)")
+        }
+
+        // Sentence 4: e-marker rated limits, when fully known.
+        if let amps = cable.eMarker?.ratedCurrentAmps,
+           let volts = cable.eMarker?.ratedMaxVolts,
+           let watts = cable.eMarker?.ratedWatts {
+            lines.append("Cable rated for \(amps) A at up to \(volts) V (~\(watts) W)")
         }
 
         return lines
