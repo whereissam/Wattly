@@ -84,13 +84,16 @@ final class USBConnectionScannerTests: XCTestCase {
 
     private func makeScanner(adapterWatts: Int? = 95) -> USBConnectionScanner {
         let reader = StubReader(nodesByClassName: [
+            // Deliberately out of port-number order (3, 1, 2) so the scanner's
+            // final sort-by-portNumber is actually exercised rather than just
+            // reflecting input order.
             "AppleHPMInterface": [
+                hpmNode(port: 3, connectionActive: false, activeCable: false, superSpeedActive: false,
+                        transports: []),
                 hpmNode(port: 1, connectionActive: true, activeCable: true, superSpeedActive: true,
                         transports: ["CC", "USB2", "USB3", "CIO"]),
                 hpmNode(port: 2, connectionActive: true, activeCable: true, superSpeedActive: false,
                         transports: ["CC", "USB2"]),
-                hpmNode(port: 3, connectionActive: false, activeCable: false, superSpeedActive: false,
-                        transports: []),
             ],
             "IOPortFeaturePowerSource": [
                 powerSourceNode(port: 1),
@@ -158,6 +161,23 @@ final class USBConnectionScannerTests: XCTestCase {
         XCTAssertEqual(port2?.cable?.supportsThunderbolt, false)
     }
 
+    /// Regression test: port 2 has no `IOPortFeaturePowerSource` node (no
+    /// charger attached — e.g. a data-only mouse/hub cable), while port 1
+    /// elsewhere in the *same* scan has a charger drawing `adapterWatts`.
+    /// The scanner must not fall back to the global `adapterWatts` for a
+    /// port with no power evidence of its own — that would fabricate a
+    /// charging verdict ("Charging well at 95W" / "Charging · 95W charger")
+    /// on a port nothing is charging through.
+    func testUnpoweredPortHasNoChargingDiagnosticOrChargingHeadline() {
+        let statuses = makeScanner().scan()
+        let port2 = statuses.first { $0.portNumber == 2 }
+        XCTAssertNil(port2?.charger)
+        XCTAssertTrue(port2?.diagnostics.isEmpty ?? false, "expected no charging diagnostic on an unpowered port")
+        XCTAssertFalse(port2?.diagnostics.contains { $0.kind == .charging } ?? true)
+        XCTAssertNotEqual(port2?.headline, "Charging \u{00B7} 95W charger")
+        XCTAssertFalse(port2?.headline.contains("Charging") ?? true, "headline must not claim a charger is present")
+    }
+
     func testDisconnectedPortHasNoCableAndNothingConnectedHeadline() {
         let statuses = makeScanner().scan()
         let port3 = statuses.first { $0.portNumber == 3 }
@@ -171,5 +191,32 @@ final class USBConnectionScannerTests: XCTestCase {
         let profiler = StubProfiler(jsonByDataType: [:])
         let scanner = USBConnectionScanner(reader: reader, profiler: profiler, vendors: VendorDatabase())
         XCTAssertTrue(scanner.scan().isEmpty)
+    }
+
+    /// Orphaned power/identity entries (keyed to a port number that has no
+    /// corresponding `AppleHPMInterface` node — e.g. a stale or mismatched
+    /// registry read) must not crash and must not fabricate a phantom port
+    /// in the output. Only HPM nodes create ports; power/identity are purely
+    /// lookup tables keyed off of them.
+    func testOrphanedPowerAndIdentityEntriesDoNotCreatePhantomPorts() {
+        let reader = StubReader(nodesByClassName: [
+            "AppleHPMInterface": [
+                hpmNode(port: 1, connectionActive: true, activeCable: false, superSpeedActive: false,
+                        transports: ["CC", "USB2"]),
+            ],
+            "IOPortFeaturePowerSource": [
+                powerSourceNode(port: 99),
+            ],
+            "IOPortTransportComponentCC": [
+                cableIdentityNode(port: 42, vendorID: 0x2C01, vdo: nil, productType: "Passive Cable"),
+            ],
+        ])
+        let profiler = StubProfiler(jsonByDataType: [:])
+        let scanner = USBConnectionScanner(reader: reader, profiler: profiler, vendors: VendorDatabase())
+
+        let statuses = scanner.scan()
+        XCTAssertEqual(statuses.map(\.portNumber), [1])
+        XCTAssertNil(statuses.first?.charger)
+        XCTAssertNil(statuses.first?.cable?.eMarker)
     }
 }

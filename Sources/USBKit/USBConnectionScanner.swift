@@ -88,15 +88,24 @@ public struct USBConnectionScanner: Sendable {
         let power = powerByPort[hpm.portNumber]
         let identity = identityByPort[hpm.portNumber]
 
-        let eMarker = makeEMarker(identity: identity)
-        let cable = makeCable(hpm: hpm, power: power, eMarker: eMarker,
+        // Decoded once and threaded through, rather than re-decoding the same
+        // VDO for the e-marker ratings and again for the cable's data speed.
+        let decodedVDO = identity?.cableVDO.map(CableVDODecoder.decode)
+        let eMarker = makeEMarker(identity: identity, decoded: decodedVDO)
+        let cable = makeCable(hpm: hpm, power: power, decoded: decodedVDO, eMarker: eMarker,
                                speedByReceptacle: speedByReceptacle)
         let device = identity?.deviceVID.map { vid in
             ConnectedDevice(name: vendors.name(forVID: vid) ?? "USB Device",
                              vendor: vendors.name(forVID: vid), vendorID: vid)
         }
 
-        let chargerMaxWatts = power?.maxPowerWatts ?? adapterWatts
+        // `chargerMaxWatts`/`drawWatts` must come from THIS port's own power
+        // evidence only — falling back to the global adapter wattage here
+        // would fabricate a charger reading on a data-only port (e.g. a
+        // mouse/hub) that happens to share a scan with a charging port
+        // elsewhere. No PowerSource node for this port ⇒ no charger verdict.
+        let chargerMaxWatts = power?.maxPowerWatts
+        let drawWatts = power != nil ? adapterWatts : nil
         let charger = power.map { p in
             ChargerInfo(systemReportedWatts: adapterWatts, profiles: p.profiles,
                         activeProfileIndex: activeProfileIndex(profiles: p.profiles, drawnWatts: adapterWatts))
@@ -105,7 +114,7 @@ public struct USBConnectionScanner: Sendable {
         let diagnostics = ChargingDiagnostics.diagnostics(
             cableWatts: eMarker?.ratedWatts,
             chargerMaxWatts: chargerMaxWatts,
-            drawWatts: adapterWatts,
+            drawWatts: drawWatts,
             batteryFull: false
         )
         let trustSignals = TrustSignalEngine.signals(for: eMarker)
@@ -126,10 +135,9 @@ public struct USBConnectionScanner: Sendable {
         )
     }
 
-    private func makeEMarker(identity: PortIdentity?) -> CableEMarker? {
+    private func makeEMarker(identity: PortIdentity?, decoded: DecodedCableVDO?) -> CableEMarker? {
         guard let identity, let vendorID = identity.cableVID else { return nil }
         let productID = identity.cablePID ?? 0
-        let decoded = identity.cableVDO.map(CableVDODecoder.decode)
         return CableEMarker(
             vendorID: vendorID,
             productID: productID,
@@ -146,6 +154,7 @@ public struct USBConnectionScanner: Sendable {
     private func makeCable(
         hpm: HPMPort,
         power: PortPower?,
+        decoded: DecodedCableVDO?,
         eMarker: CableEMarker?,
         speedByReceptacle: [Int: String]
     ) -> CableCapability {
@@ -168,8 +177,8 @@ public struct USBConnectionScanner: Sendable {
 
         // The decoded e-marker Cable VDO is the most authoritative source
         // when present — it overrides both of the above.
-        if let vdo = eMarker?.rawVDO {
-            dataSpeed = CableVDODecoder.decode(vdo).dataSpeed
+        if let decoded {
+            dataSpeed = decoded.dataSpeed
         }
 
         return CableCapability(
