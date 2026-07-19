@@ -7,7 +7,9 @@ public protocol SystemProfiling: Sendable {
 }
 
 /// Runs the real `/usr/sbin/system_profiler` binary. Degrades gracefully: any failure
-/// (missing binary, non-zero exit, timeout, empty output) yields `nil` rather than throwing.
+/// (missing binary, non-zero exit, empty output) yields `nil` rather than throwing.
+/// No timeout is enforced — the call blocks until `system_profiler` exits, so callers
+/// must invoke it off the main thread.
 public struct SystemProfilerRunner: SystemProfiling {
     public init() {}
 
