@@ -170,4 +170,36 @@ final class CapabilitySummarizerTests: XCTestCase {
             "Cable rated for 5 A at up to 20 V (~100 W)",
         ])
     }
+
+    func testPartialRatingsOmitRatingsLine() {
+        // Only one of the three rated fields is known (plausible with real VDO
+        // decoding, e.g. amperage decodable but voltage/wattage not). The
+        // ratings line requires all three, so it should be silently omitted
+        // while the manufacturer line — which only depends on vendorName —
+        // still renders. Locks in that the all-or-nothing guard is intentional.
+        let cable = CableCapability(
+            maxPowerWatts: 100,
+            pdProfiles: [],
+            dataSpeed: .usb10Gbps,
+            supportsThunderbolt: false,
+            supportsDisplayPort: false,
+            hasEMarker: true,
+            isOptical: false,
+            eMarker: CableEMarker(
+                vendorID: 0x05AC,
+                productID: 0,
+                vendorName: "Apple",
+                productType: "Active Cable",
+                rawVDO: nil,
+                ratedCurrentAmps: 5,
+                ratedMaxVolts: nil,
+                ratedWatts: nil,
+                isActive: true
+            )
+        )
+        XCTAssertEqual(CapabilitySummarizer.summarize(cable), [
+            "This cable can charge at up to 100 W and move data at 10 Gbps.",
+            "Made by Apple",
+        ])
+    }
 }
