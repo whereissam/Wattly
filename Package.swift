@@ -76,7 +76,7 @@ let package = Package(
         // Main menu bar app (SwiftUI)
         .executableTarget(
             name: "WattlyApp",
-            dependencies: ["WattlyKit"],
+            dependencies: ["WattlyKit", "USBKit"],
             path: "Sources/Wattly",
             resources: [.process("Resources")]
         ),
