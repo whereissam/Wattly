@@ -1,4 +1,5 @@
 import Foundation
+import USBKit
 import WattlyKit
 
 // MARK: - Helpers
@@ -31,6 +32,8 @@ if args.count <= 1 || args[1] == "status" {
         runDischarge(args: Array(args.dropFirst(2)))
     case "schedule":
         runSchedule(args: Array(args.dropFirst(2)))
+    case "connections":
+        runConnections()
     case "help", "--help", "-h":
         printUsage()
         exit(0)
@@ -66,6 +69,7 @@ func printUsage() {
                       list             List all schedules
                       enable <name>    Enable a schedule by name
                       disable <name>   Disable a schedule by name
+      connections   Show USB-C port/cable/charger/device tree details
       help          Show this help message
     """)
 }
@@ -465,4 +469,99 @@ func runSchedule(args: [String]) {
         print("Usage: wattly schedule list | enable <name> | disable <name>")
         exit(1)
     }
+}
+
+// MARK: - Connections (USB-C feasibility harness)
+
+func runConnections() {
+    let scanner = USBConnectionScanner()
+    let statuses = scanner.scan()
+
+    printSection("USB-C Connections")
+
+    guard !statuses.isEmpty else {
+        print("Cable details unavailable on this Mac.")
+        print("")
+        exit(0)
+    }
+
+    for status in statuses {
+        print("")
+        print("  Port \(status.portNumber): \(status.name)")
+        printRow("Status:", status.headline)
+
+        if let cable = status.cable {
+            let lines = CapabilitySummarizer.summarize(cable)
+            if !lines.isEmpty {
+                print("    Cable:")
+                for line in lines {
+                    print("      - \(line)")
+                }
+            }
+        }
+
+        if let charger = status.charger {
+            print("    Charger:")
+            if let watts = charger.systemReportedWatts {
+                print("      Reported draw: \(watts) W")
+            }
+            if charger.profiles.isEmpty {
+                print("      Profiles: (none reported)")
+            } else {
+                for (index, profile) in charger.profiles.enumerated() {
+                    let volts = Double(profile.voltageMillivolts) / 1000.0
+                    let amps = Double(profile.currentMilliamps) / 1000.0
+                    let marker = index == charger.activeProfileIndex ? " (active)" : ""
+                    print("      - \(formatVolts(volts))V \(formatAmps(amps))A (\(profile.watts)W)\(marker)")
+                }
+            }
+        }
+
+        if !status.diagnostics.isEmpty {
+            print("    Diagnostics:")
+            for diagnostic in status.diagnostics {
+                print("      [\(diagnostic.severity)] \(diagnostic.title) — \(diagnostic.detail)")
+            }
+        }
+
+        if !status.trustSignals.isEmpty {
+            print("    Trust signals:")
+            for signal in status.trustSignals {
+                print("      [\(signal.severity)] \(signal.title) — \(signal.detail)")
+            }
+        }
+
+        if !status.deviceTree.isEmpty {
+            print("    Device tree:")
+            printDeviceTree(status.deviceTree, indent: 6)
+        }
+    }
+
+    print("")
+    exit(0)
+}
+
+func printDeviceTree(_ devices: [ConnectedDevice], indent: Int) {
+    let pad = String(repeating: " ", count: indent)
+    for device in devices {
+        var line = "\(pad)- \(device.name)"
+        if let vendor = device.vendor { line += " (\(vendor))" }
+        if let speed = device.negotiatedSpeed { line += " @ \(speed)" }
+        print(line)
+        if !device.children.isEmpty {
+            printDeviceTree(device.children, indent: indent + 2)
+        }
+    }
+}
+
+private func formatVolts(_ volts: Double) -> String {
+    volts.truncatingRemainder(dividingBy: 1) == 0
+        ? String(format: "%.0f", volts)
+        : String(format: "%.1f", volts)
+}
+
+private func formatAmps(_ amps: Double) -> String {
+    amps.truncatingRemainder(dividingBy: 1) == 0
+        ? String(format: "%.0f", amps)
+        : String(format: "%.2f", amps)
 }

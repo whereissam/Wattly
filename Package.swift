@@ -105,7 +105,7 @@ let package = Package(
         // CLI prototype for feasibility testing
         .executableTarget(
             name: "wattly",
-            dependencies: ["WattlyKit"],
+            dependencies: ["WattlyKit", "USBKit"],
             path: "Sources/WattlyCLI"
         ),
 
