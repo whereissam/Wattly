@@ -111,9 +111,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Icon Updates
 
     private func startUpdateLoop() {
+        viewModel.refreshConnections()
         updateTask = Task {
+            var tick = 0
             while !Task.isCancelled {
                 updateStatusItemButton()
+                tick += 1
+                // USB-C port scanning does blocking IOKit + system_profiler work,
+                // so it's throttled to roughly every 5th tick rather than every second.
+                if tick % 5 == 0 {
+                    viewModel.refreshConnections()
+                }
                 try? await Task.sleep(for: .seconds(1))
             }
         }

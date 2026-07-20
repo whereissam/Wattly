@@ -2,6 +2,7 @@ import SwiftUI
 import os
 import WattlyKit
 import BatteryKit
+import USBKit
 import Security
 import ServiceManagement
 import WidgetKit
@@ -70,6 +71,9 @@ final class AppViewModel: ObservableObject {
 
     // Stress score
     @Published var todayStressScore: DailyStressScore?
+
+    // USB-C connections
+    @Published var connections: [USBPortStatus] = []
 
     // MARK: - Reason Engine
 
@@ -315,6 +319,21 @@ final class AppViewModel: ObservableObject {
         batteryStatus = try? reader.readStatus()
         if let percent = batteryStatus?.currentPercent { recordBatteryLevel(percent) }
         logger.debug("refreshBattery — percent=\(self.batteryStatus?.currentPercent ?? -1), isCharging=\(self.batteryStatus?.isCharging ?? false)")
+    }
+
+    // MARK: - USB-C Connections
+
+    /// Scan USB-C ports for cable/charger/device capability off the main
+    /// thread (IOKit + system_profiler are blocking), then publish the
+    /// snapshot back on the main actor.
+    func refreshConnections() {
+        let watts = batteryStatus?.adapterWatts.map { Int($0.rounded()) }
+        Task {
+            let snapshot = await Task.detached(priority: .utility) {
+                USBConnectionScanner(adapterWatts: watts).scan()
+            }.value
+            self.connections = snapshot
+        }
     }
 
     // MARK: - Power Monitoring
