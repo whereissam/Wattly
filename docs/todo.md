@@ -1312,21 +1312,21 @@
 
 * [x] **Base `USBKit` target + core models** — `USBPortStatus`, `CableCapability`, `PowerProfile`, `DataSpeed`, `ConnectedDevice`; Sendable; wired into `Package.swift` (commit `19bfaa4`)
 * [x] **Plain-English capability summarizer (baseline)** — `CapabilitySummarizer` (commit `cf464f3`); to be extended for headline + diagnostic lines
-* [ ] **Cable VDO decoder** — decode the e-marker Passive/Active Cable VDO bitfield → data speed, current (3A/5A), max voltage, PD watt ceiling (48V cap), passive/active. Validated against `Tests/USBKitTests/Fixtures/cable-vdo-oracle.json` (~23 real cables from the WhatCable database)
-* [ ] **Vendor-ID → name lookup** — bundle the USB-IF `usb.ids` vendor list; `VendorDatabase.name(forVID:)`; "Unregistered" when absent
-* [ ] **Cable/device identity parser** — `IOPortTransportComponentCCUSBPDSOP` (device) + `…SOPp` (cable e-marker) → VID, PID, product-type, raw VDOs
-* [ ] **Trust-signal engine** — flag unregistered VID, zeroed VID/PID, out-of-spec speed/power (informational, not alarming)
-* [ ] **HPM + PowerSource registry parsers** — `AppleHPMInterface` (transports, e-marker, orientation) + `IOPortFeaturePowerSource` (PD profiles) keyed by built-in port
-* [ ] **USB device tree parser** — `system_profiler -json SPUSBDataType` → nested devices (name, manufacturer, speed) under each port
-* [ ] **Charging-diagnostics engine** — determine the bottleneck (cable / charger / Mac) using PD profiles + Wattly's existing adapter watts; "Charging well at 96W" / "Cable is limiting charging speed" / "Charging at 30W (charger can do 96W)"
-* [ ] **Headline generator** — one-line port verdict ("USB-C with video · 90W charger", "Thunderbolt / USB4", "Nothing connected", "Slow USB device or charge-only cable")
-* [ ] **`IORegistryReader` + `USBConnectionScanner`** — real IOKit reader; correlate HPM + PowerSource + identity + device tree → rich `USBPortStatus`; derive `DataSpeed`
-* [ ] **CLI feasibility command** — `wattly connections` exercises the real readers on hardware (the reader glue can't be unit-tested)
+* [x] **Cable VDO decoder** — decode the e-marker Passive/Active Cable VDO bitfield → data speed, current (3A/5A), max voltage, PD watt ceiling (48V cap), passive/active. Validated against `Tests/USBKitTests/Fixtures/cable-vdo-oracle.json` (~23 real cables from the WhatCable database)
+* [x] **Vendor-ID → name lookup** — bundle the USB-IF `usb.ids` vendor list; `VendorDatabase.name(forVID:)`; "Unregistered" when absent
+* [x] **Cable/device identity parser** — `IOPortTransportComponentCCUSBPDSOP` (device) + `…SOPp` (cable e-marker) → VID, PID, product-type, raw VDOs
+* [x] **Trust-signal engine** — flag unregistered VID, zeroed VID/PID, out-of-spec speed/power (informational, not alarming)
+* [x] **HPM + PowerSource registry parsers** — `AppleHPMInterface` (transports, e-marker, orientation) + `IOPortFeaturePowerSource` (PD profiles) keyed by built-in port
+* [x] **USB device tree parser** — `system_profiler -json SPUSBDataType` → nested devices (name, manufacturer, speed) under each port
+* [x] **Charging-diagnostics engine** — determine the bottleneck (cable / charger / Mac) using PD profiles + Wattly's existing adapter watts; "Charging well at 96W" / "Cable is limiting charging speed" / "Charging at 30W (charger can do 96W)"
+* [x] **Headline generator** — one-line port verdict ("USB-C with video · 90W charger", "Thunderbolt / USB4", "Nothing connected", "Slow USB device or charge-only cable")
+* [x] **`IORegistryReader` + `USBConnectionScanner`** — real IOKit reader; correlate HPM + PowerSource + identity + device tree → rich `USBPortStatus`; derive `DataSpeed`
+* [x] **CLI feasibility command** — `wattly connections` exercises the real readers on hardware (the reader glue can't be unit-tested)
 
 **App / UI**
 
-* [ ] **`AppViewModel` integration** — publish `[USBPortStatus]`; scan off the main actor, throttled; refresh on wake
-* [ ] **Connections tab UI** — one card per port: headline, capability lines, diagnostic cards, charger power levels, connected-device tree, cable trust banner; "Show technical details" toggle; graceful "not available on this Mac" (Intel/older)
+* [x] **`AppViewModel` integration** — publish `[USBPortStatus]`; scan off the main actor, throttled; refresh on wake
+* [x] **Connections tab UI** — one card per port: headline, capability lines, diagnostic cards, charger power levels, connected-device tree, cable trust banner; "Show technical details" toggle; graceful "not available on this Mac" (Intel/older)
 * [ ] **Onboarding** — extend the existing `SetupWizardView` with the menu-bar-vs-dock choice (don't duplicate the wizard)
 
 ## Step 35+: USB-C Cable — deferred Pro phases (backlog)

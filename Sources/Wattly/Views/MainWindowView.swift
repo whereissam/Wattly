@@ -19,6 +19,7 @@ struct MainWindowView: View {
         case schedule = "Schedule"
         case menuBar = "Menu Bar"
         case notifications = "Notifications"
+        case connections = "Connections"
         case general = "General"
         case diagnostics = "Diagnostics"
 
@@ -38,6 +39,8 @@ struct MainWindowView: View {
             case .schedule: return Image(lucide: Lucide.calendarClock)
             case .menuBar: return Image(lucide: Lucide.panelTop)
             case .notifications: return Image(lucide: Lucide.bell)
+            // No Lucide cable glyph is bundled; SF Symbols covers this one.
+            case .connections: return Image(systemName: "cable.connector")
             case .general: return Image(lucide: Lucide.settings)
             case .diagnostics: return Image(lucide: Lucide.activity)
             }
@@ -49,7 +52,7 @@ struct MainWindowView: View {
             case .chargeControl, .fans, .power, .safety, .alerts, .insights, .benchmark, .calibration: return .batteryCare
             case .schedule: return .automations
             case .menuBar, .notifications: return .appearance
-            case .general, .diagnostics: return .system
+            case .connections, .general, .diagnostics: return .system
             }
         }
     }
@@ -169,6 +172,8 @@ struct MainWindowView: View {
             MenuBarSettingsView(viewModel: viewModel)
         case .notifications:
             NotificationsSettingsView(viewModel: viewModel)
+        case .connections:
+            ConnectionsView(viewModel: viewModel)
         case .general:
             GeneralSettingsView(viewModel: viewModel)
         case .diagnostics:
