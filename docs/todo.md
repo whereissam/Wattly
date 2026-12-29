@@ -1354,5 +1354,5 @@
 * [x] **Dashboard** — two-column grid at the default window size, aligned stat tiles, no duplicate Battery Level card; "Time Remaining" no longer says "Fully charged" at 95%
 * [x] **Controls** — native menu picker; steppers for numeric ranges; segmented control for 2–4 choices; section header icons larger than row icons, no icon tiles; remaining fixed-size text follows the Text Size setting
 * [x] **Helper install errors** — plain-language messages (e.g. unsigned build) instead of "CFErrorDomainLaunchd error 4" (`HelperInstallErrorTests`)
-* [ ] **Charge Status says "Discharging to 80%" with no helper installed** — control state claims discharging while amperage is 0 and nothing is enforcing; needs a look at how `controlState` is derived when the helper is absent
+* [x] **Charge Status said "Discharging to 80%" with no helper installed** — `ChargeLimitController` set inhibit/discharge state before the helper write and ignored its failure; and `HelperClient` calls to a missing helper never returned (XPC error handler dropped the error). State is now set only after the helper confirms; helper calls fail promptly (`ChargeLimitControllerTests`)
 * [x] **App icon redesign** — new vector icon (battery holding at a dotted 80% limit line); `logo.svg`, `logo.png`, `Sources/Wattly/Resources/AppIcon.icns` (all sizes 16–1024 rendered from the SVG)
