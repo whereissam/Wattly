@@ -208,7 +208,8 @@ struct SetupWizardView: View {
                         .scaledFont(.subheadline)
                 } icon: {
                     Image(systemName: "bolt.batteryblock.fill")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 22)
                 }
 
                 Label {
@@ -216,7 +217,8 @@ struct SetupWizardView: View {
                         .scaledFont(.subheadline)
                 } icon: {
                     Image(lucide: Lucide.bell)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 22)
                 }
 
                 Label {
@@ -224,7 +226,8 @@ struct SetupWizardView: View {
                         .scaledFont(.subheadline)
                 } icon: {
                     Image(lucide: Lucide.trash2)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 22)
                 }
             }
             .frame(maxWidth: 380, alignment: .leading)
