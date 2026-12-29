@@ -38,7 +38,7 @@ struct MenuBarSettingsView: View {
             Image(systemName: style.previewIcon)
                 .font(.system(size: 20))
                 .frame(height: 24)
-            Text(style.rawValue)
+            Text(localized: style.rawValue)
                 .scaledFont(size: 9, weight: .medium)
                 .lineLimit(1)
         }

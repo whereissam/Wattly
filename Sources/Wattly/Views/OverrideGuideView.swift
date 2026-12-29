@@ -78,9 +78,9 @@ struct OverrideGuideView: View {
                 .frame(width: 14)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(cause.title)
+                Text(localized: cause.title)
                     .scaledFont(size: 11, weight: .medium)
-                Text(cause.fixInstruction)
+                Text(localized: cause.fixInstruction)
                     .scaledFont(size: 10)
                     .foregroundStyle(.secondary)
             }

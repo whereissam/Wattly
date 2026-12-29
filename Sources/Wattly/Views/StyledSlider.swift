@@ -43,7 +43,7 @@ struct StyledSlider: View {
                     .padding(.vertical, 5)
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
             } else {
-                Text(displayText)
+                Text(localized: displayText)
                     .scaledFont(.subheadline, weight: .medium)
                     .monospacedDigit()
                     .frame(width: 52)

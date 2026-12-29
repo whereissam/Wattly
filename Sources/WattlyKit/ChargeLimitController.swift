@@ -757,7 +757,7 @@ public struct ChargeControlState: Sendable {
         case .monitoring where limitPercent >= 100:
             return "Monitoring (no limit set)"
         case .monitoring where isDischarging:
-            return "Discharging to \(limitPercent)%"
+            return String(localized: "Discharging to \(limitPercent)%")
         case .monitoring where isInhibiting && sailingModeEnabled:
             return "Sailing at \(sailingUpperLimit)% (range \(sailingLowerLimit)–\(sailingUpperLimit)%)"
         case .monitoring where isInhibiting:

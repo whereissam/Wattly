@@ -86,7 +86,7 @@ struct CompactPopover: View {
                 HStack(spacing: 6) {
                     Image(systemName: "arrow.triangle.2.circlepath")
                         .foregroundStyle(.orange)
-                    Text(calState.phaseDescription)
+                    Text(localized: calState.phaseDescription)
                         .scaledFont(.caption, weight: .medium)
                         .foregroundStyle(.orange)
                 }
@@ -103,7 +103,7 @@ struct CompactPopover: View {
         HStack(spacing: 6) {
             Image(systemName: icon)
                 .foregroundStyle(tint)
-            Text(text)
+            Text(localized: text)
                 .scaledFont(.caption)
                 .foregroundStyle(tint)
         }
@@ -134,7 +134,7 @@ struct CompactPopover: View {
                 }
 
                 // Status line
-                Text(statusHeadline)
+                Text(localized: statusHeadline)
                     .scaledFont(.caption)
                     .foregroundStyle(.secondary)
 
@@ -196,7 +196,7 @@ struct CompactPopover: View {
                     HStack(spacing: 4) {
                         Image(systemName: mode.iconName)
                             .scaledFont(.caption2, weight: .semibold)
-                        Text(mode.displayName)
+                        Text(localized: mode.displayName)
                             .scaledFont(.caption, weight: .medium)
                             .lineLimit(1)
                     }
@@ -247,7 +247,7 @@ struct CompactPopover: View {
             HStack(spacing: 4) {
                 Image(systemName: icon)
                     .scaledFont(.caption2)
-                Text(label)
+                Text(localized: label)
                     .scaledFont(.caption, weight: .medium)
                     .lineLimit(1)
             }
@@ -374,7 +374,7 @@ struct CompactPopover: View {
         HStack(spacing: 4) {
             Image(systemName: icon)
                 .scaledFont(.caption2, weight: .semibold)
-            Text(text)
+            Text(localized: text)
                 .scaledFont(.caption, weight: .medium)
         }
         .foregroundStyle(.primary)
@@ -401,7 +401,7 @@ struct CompactPopover: View {
         HStack(spacing: 4) {
             Image(systemName: icon)
                 .scaledFont(.caption2, weight: .semibold)
-            Text(text)
+            Text(localized: text)
                 .scaledFont(.caption, weight: .medium)
         }
         .foregroundStyle(color)
@@ -470,7 +470,7 @@ struct CompactPopover: View {
             }
         } else if viewModel.chargeControlEnabled, let state = viewModel.controlState {
             HStack(spacing: 4) {
-                Text(state.statusDescription)
+                Text(localized: state.statusDescription)
                     .scaledFont(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -520,7 +520,7 @@ struct CompactPopover: View {
                         Image(systemName: "lightbulb.fill")
                             .scaledFont(.caption)
                             .foregroundStyle(.yellow)
-                        Text(suggestion)
+                        Text(localized: suggestion)
                             .scaledFont(.caption)
                             .foregroundStyle(.yellow)
                     }
@@ -644,7 +644,7 @@ struct CompactPopover: View {
                 Text("Battery Stress")
                     .scaledFont(.subheadline)
                 Spacer()
-                Text(stress.level.displayName)
+                Text(localized: stress.level.displayName)
                     .scaledFont(.subheadline, weight: .medium)
                     .foregroundStyle(stressColor(stress.level))
             }
@@ -662,7 +662,7 @@ struct CompactPopover: View {
                     Image(systemName: "lightbulb.fill")
                         .scaledFont(size: 9)
                         .foregroundStyle(.yellow)
-                    Text(suggestion)
+                    Text(localized: suggestion)
                         .scaledFont(size: 9)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
@@ -678,7 +678,7 @@ struct CompactPopover: View {
                 .scaledFont(.caption)
                 .foregroundStyle(color ?? .secondary)
                 .frame(width: 16)
-            Text(label)
+            Text(localized: label)
                 .scaledFont(.subheadline)
             Spacer()
             VStack(alignment: .trailing, spacing: 1) {
@@ -686,7 +686,7 @@ struct CompactPopover: View {
                     .scaledFont(.subheadline, weight: .medium, monospacedDigit: true)
                     .foregroundStyle(color ?? .primary)
                 if let detail {
-                    Text(detail)
+                    Text(localized: detail)
                         .scaledFont(size: 10)
                         .foregroundStyle(.tertiary)
                 }

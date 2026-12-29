@@ -110,7 +110,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 6) {
                 if viewModel.batteryStatus?.isACConnected == true {
                     if let name = viewModel.batteryStatus?.adapterName, !name.isEmpty {
-                        Text(name)
+                        Text(localized: name)
                             .scaledFont(.callout, weight: .medium)
                     }
                     if let watts = viewModel.batteryStatus?.adapterWatts {
@@ -172,7 +172,7 @@ struct DashboardView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     primaryValue("--")
-                    Text(timeRemainingCaption)
+                    Text(localized: timeRemainingCaption)
                         .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -222,7 +222,7 @@ struct DashboardView: View {
                 if let temp = viewModel.batteryStatus?.temperature, temp > 0 {
                     primaryValue(String(format: "%.1f\u{00B0}C", temp))
 
-                    Text(temperatureLabel(temp))
+                    Text(localized: temperatureLabel(temp))
                         .scaledFont(.caption)
                         .foregroundStyle(tempColor)
                 } else {
@@ -355,11 +355,11 @@ struct DashboardView: View {
     private var chargeStatusCard: some View {
         MetricCard(title: "Charge Status", icon: Image(systemName: "bolt.batteryblock"), iconColor: statusColor) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(chargeStatusLabel)
+                Text(localized: chargeStatusLabel)
                     .scaledFont(size: 20, weight: .medium, design: .rounded)
 
                 if let state = viewModel.controlState {
-                    Text(state.statusDescription)
+                    Text(localized: state.statusDescription)
                         .scaledFont(.caption)
                         .foregroundStyle(.secondary)
 
@@ -418,7 +418,7 @@ struct DashboardView: View {
                     title: viewModel.batteryStatus?.isACConnected == true ? "On power adapter" : "On battery",
                     tint: nil
                 )
-                Text(heroSummary)
+                Text(localized: heroSummary)
                     .scaledFont(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -453,12 +453,12 @@ struct DashboardView: View {
             DashboardStatusPill(title: chargeStatusLabel, tint: nil)
 
             if viewModel.chargeControlEnabled {
-                DashboardStatusPill(title: "Limit \(viewModel.chargeLimitPercent)%", tint: nil)
+                DashboardStatusPill(title: String(localized: "Limit \(viewModel.chargeLimitPercent)%"), tint: nil)
             }
 
             if let adapterWatts = viewModel.batteryStatus?.adapterWatts,
                viewModel.batteryStatus?.isACConnected == true {
-                DashboardStatusPill(title: String(format: "%.0f W adapter", adapterWatts), tint: nil)
+                DashboardStatusPill(title: String(localized: "\(Int(adapterWatts.rounded())) W adapter"), tint: nil)
             }
         }
     }
@@ -491,7 +491,7 @@ struct DashboardView: View {
 
     private func statTile(title: String, value: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title)
+            Text(localized: title)
                 .scaledFont(.caption, weight: .medium)
                 .foregroundStyle(.secondary)
             Text(value)
@@ -546,7 +546,7 @@ struct DashboardView: View {
 
     private func specRow(_ label: String, _ value: String) -> some View {
         HStack {
-            Text(label)
+            Text(localized: label)
                 .scaledFont(.caption)
                 .foregroundStyle(.secondary)
             Spacer()
@@ -615,7 +615,7 @@ private struct DashboardStatusPill: View {
                     .frame(width: 6, height: 6)
             }
 
-            Text(title)
+            Text(localized: title)
                 .scaledFont(.caption, weight: .medium)
         }
         .foregroundStyle(.primary.opacity(0.8))

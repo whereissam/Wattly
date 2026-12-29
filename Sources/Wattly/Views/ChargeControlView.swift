@@ -38,10 +38,10 @@ struct ChargeControlView: View {
                             .foregroundStyle(.secondary)
                             .textCase(.uppercase)
 
-                        Text(activeStrategyTitle)
+                        Text(localized: activeStrategyTitle)
                             .scaledFont(size: 26, weight: .semibold, design: .rounded)
 
-                        Text(activeStrategySubtitle)
+                        Text(localized: activeStrategySubtitle)
                             .scaledFont(.callout, weight: .medium)
                             .foregroundStyle(.primary.opacity(0.72))
                     }
@@ -108,14 +108,14 @@ struct ChargeControlView: View {
                 HStack(spacing: 10) {
                     inlineInfoPill(
                         icon: "arrow.left.and.right",
-                        text: "Holding at \(viewModel.chargeLimitPercent)%",
+                        text: String(localized: "Holding at \(viewModel.chargeLimitPercent)%"),
                         tint: .secondary
                     )
 
                     if viewModel.sailingModeEnabled {
                         inlineInfoPill(
                             icon: "sailboat",
-                            text: "Range \(max(viewModel.chargeLimitPercent - viewModel.sailingSpread, viewModel.hardFloor))-\(viewModel.chargeLimitPercent)%",
+                            text: String(localized: "Range \(max(viewModel.chargeLimitPercent - viewModel.sailingSpread, viewModel.hardFloor))-\(viewModel.chargeLimitPercent)%"),
                             tint: .secondary
                         )
                     }
@@ -138,7 +138,7 @@ struct ChargeControlView: View {
                 if viewModel.managedPolicy.isManaged {
                     HStack(spacing: 6) {
                         LockBadge()
-                        Text(policyDescription)
+                        Text(localized: policyDescription)
                             .scaledFont(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -167,7 +167,7 @@ struct ChargeControlView: View {
                 if viewModel.isDischargeDisabledByPolicy {
                     statusPanel(text: "Disabled by your organization", tint: .secondary)
                 } else if viewModel.controlState?.isDischarging == true {
-                    statusPanel(text: "Discharging to \(viewModel.chargeLimitPercent)% right now.", tint: .secondary)
+                    statusPanel(text: String(localized: "Discharging to \(viewModel.chargeLimitPercent)% right now."), tint: .secondary)
                 } else {
                     Text("When enabled, Wattly can actively drain excess charge instead of waiting for natural use.")
                         .scaledFont(.caption)
@@ -351,10 +351,10 @@ struct ChargeControlView: View {
 
     private func strategyStat(title: String, value: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title)
+            Text(localized: title)
                 .scaledFont(.caption2, weight: .semibold)
                 .foregroundStyle(.secondary)
-            Text(value)
+            Text(localized: value)
                 .scaledFont(.callout, weight: .semibold, monospacedDigit: true)
                 .foregroundStyle(tint == .secondary ? .primary : tint)
         }
@@ -368,7 +368,7 @@ struct ChargeControlView: View {
 
     private func statusPanel(text: String, tint: Color) -> some View {
         HStack(spacing: 8) {
-            Text(text)
+            Text(localized: text)
                 .scaledFont(.caption, weight: .medium)
                 .foregroundStyle(tint == .secondary ? .secondary : tint)
         }
@@ -385,7 +385,7 @@ struct ChargeControlView: View {
         HStack(spacing: 6) {
             Image(systemName: icon)
                 .scaledFont(.caption2, weight: .semibold)
-            Text(text)
+            Text(localized: text)
                 .scaledFont(.caption, weight: .medium)
         }
         .foregroundStyle(tint)

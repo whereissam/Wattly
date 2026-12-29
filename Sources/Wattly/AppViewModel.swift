@@ -503,7 +503,7 @@ final class AppViewModel: ObservableObject {
         // Discharge started/stopped
         if current.isDischarging && !wasDischarging {
             TimelineStore.shared.record(kind: .dischargingStarted,
-                title: "Discharging to \(current.limitPercent)%")
+                title: String(localized: "Discharging to \(current.limitPercent)%"))
         }
         if !current.isDischarging && wasDischarging {
             TimelineStore.shared.record(kind: .dischargingStopped,

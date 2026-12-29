@@ -99,7 +99,7 @@ struct PowerTelemetryView: View {
                         .scaledFont(.caption, weight: .semibold)
                         .foregroundStyle(.secondary)
                         .textCase(.uppercase)
-                    Text(pressure.displayName)
+                    Text(localized: pressure.displayName)
                         .scaledFont(size: 28, weight: .semibold, design: .rounded)
                         .foregroundStyle(pressure.tint)
                 }
@@ -107,7 +107,7 @@ struct PowerTelemetryView: View {
                 Circle().fill(pressure.tint).frame(width: 14, height: 14)
                     .padding(.top, 6)
             }
-            Text(pressure.explanation)
+            Text(localized: pressure.explanation)
                 .scaledFont(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -169,7 +169,7 @@ struct PowerTelemetryView: View {
 
     private func metric(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label)
+            Text(localized: label)
                 .scaledFont(.caption2, weight: .semibold)
                 .foregroundStyle(.secondary)
                 .textCase(.uppercase)

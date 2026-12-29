@@ -104,7 +104,7 @@ struct BenchmarkView: View {
         VStack(spacing: 3) {
             Text(value)
                 .scaledFont(.callout, weight: .semibold, monospacedDigit: true)
-            Text(label)
+            Text(localized: label)
                 .scaledFont(.caption2)
                 .foregroundStyle(.secondary)
         }
@@ -140,7 +140,7 @@ struct BenchmarkView: View {
                 .scaledFont(size: 5)
                 .foregroundStyle(.tertiary)
                 .padding(.top, 6)
-            Text(text)
+            Text(localized: text)
                 .scaledFont(.caption)
                 .foregroundStyle(.secondary)
         }

@@ -17,7 +17,7 @@ struct MetricCard<Content: View>: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 18)
 
-                Text(title)
+                Text(localized: title)
                     .scaledFont(.subheadline, weight: .semibold)
                     .foregroundStyle(.secondary)
 

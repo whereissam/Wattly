@@ -147,7 +147,7 @@ struct CalibrationDetailView: View {
             Image(systemName: icon)
                 .font(.system(size: 18))
                 .foregroundStyle(isComplete ? .green : (isActive ? color : .secondary))
-            Text(label)
+            Text(localized: label)
                 .scaledFont(size: 9)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(isActive ? .primary : .secondary)
@@ -193,7 +193,7 @@ struct CalibrationDetailView: View {
             Image(systemName: met ? "checkmark.circle.fill" : "xmark.circle")
                 .scaledFont(.caption)
                 .foregroundStyle(met ? .green : .secondary)
-            Text(label)
+            Text(localized: label)
                 .scaledFont(.caption)
                 .foregroundStyle(met ? .primary : .secondary)
         }

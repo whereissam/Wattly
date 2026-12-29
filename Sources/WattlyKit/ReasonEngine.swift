@@ -47,7 +47,7 @@ public enum ChargeReason: Sendable, Codable, Equatable {
         case .manualPause:
             return "Charging manually paused"
         case .dischargingToLimit(let target):
-            return "Discharging to \(target)%"
+            return String(localized: "Discharging to \(target)%")
         case .temperatureNormal(let temp):
             return String(format: "Battery temperature: %.1f\u{00B0}C (normal)", temp)
         case .chargingTowardLimit(let current, let limit):

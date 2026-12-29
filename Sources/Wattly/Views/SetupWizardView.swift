@@ -335,7 +335,7 @@ struct SetupWizardView: View {
 
     private func notificationBullet(icon: String, color: Color, text: String) -> some View {
         Label {
-            Text(text)
+            Text(localized: text)
                 .scaledFont(.subheadline)
         } icon: {
             Image(systemName: icon)
@@ -479,7 +479,7 @@ struct SetupWizardView: View {
                 Image(systemName: icon)
                     .scaledFont(.caption)
                     .foregroundStyle(color)
-                Text(title)
+                Text(localized: title)
                     .scaledFont(.caption, weight: .semibold)
                     .foregroundStyle(color)
             }
@@ -489,7 +489,7 @@ struct SetupWizardView: View {
                     Text("\u{2022}")
                         .scaledFont(.caption2)
                         .foregroundStyle(.tertiary)
-                    Text(item)
+                    Text(localized: item)
                         .scaledFont(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -508,7 +508,7 @@ struct SetupWizardView: View {
                     Image(systemName: icon)
                         .foregroundStyle(iconColor)
                         .scaledFont(.title3)
-                    Text(title)
+                    Text(localized: title)
                         .scaledFont(.subheadline, weight: .semibold)
                         .foregroundStyle(.primary)
                     Spacer()
@@ -521,7 +521,7 @@ struct SetupWizardView: View {
                         Circle()
                             .fill(.secondary.opacity(0.5))
                             .frame(width: 4, height: 4)
-                        Text(item)
+                        Text(localized: item)
                             .scaledFont(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -580,7 +580,7 @@ struct SetupWizardView: View {
 
     private func summaryRow(label: String, value: String, color: Color) -> some View {
         HStack {
-            Text(label)
+            Text(localized: label)
                 .scaledFont(.subheadline)
                 .foregroundStyle(.secondary)
             Spacer()
@@ -603,7 +603,7 @@ struct SetupWizardView: View {
 
             Spacer()
 
-            Button(currentStep.nextLabel) {
+            Button(LocalizedStringKey(currentStep.nextLabel)) {
                 if currentStep == .allSet {
                     completeWizard()
                 } else {

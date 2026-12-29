@@ -24,7 +24,7 @@ struct SectionRow<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 8) {
             SectionLeadingIcon(icon: icon, size: 13)
-            Text(title)
+            Text(localized: title)
                 .scaledFont(.body)
             if let tooltip {
                 TooltipButton(tooltip)
@@ -78,7 +78,7 @@ struct StatusPill: View {
     var color: Color = .primary
 
     var body: some View {
-        Text(text)
+        Text(localized: text)
             .scaledFont(.caption, weight: .medium)
             .foregroundStyle(color)
             .frame(maxWidth: .infinity)
@@ -126,7 +126,7 @@ struct TooltipButton: View {
         .popover(isPresented: $showPopover) {
             // Fixed width + vertical fixedSize so the popover grows to fit the
             // whole text instead of truncating it to one line.
-            Text(text)
+            Text(localized: text)
                 .scaledFont(.callout)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -151,7 +151,7 @@ struct SectionHeader: View {
     var body: some View {
         HStack(spacing: 6) {
             SectionLeadingIcon(icon: icon, size: 15, color: .primary)
-            Text(title)
+            Text(localized: title)
                 .scaledFont(size: 14, weight: .semibold)
                 .foregroundStyle(.primary)
         }

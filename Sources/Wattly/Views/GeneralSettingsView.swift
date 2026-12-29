@@ -62,7 +62,7 @@ struct GeneralSettingsView: View {
 
     private func quickActionButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
+            Text(localized: title)
                 .scaledFont(.caption, weight: .medium)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
@@ -265,7 +265,7 @@ struct GeneralSettingsView: View {
 
     private func debugRow(_ label: String, _ value: String, _ color: Color) -> some View {
         HStack {
-            Text(label)
+            Text(localized: label)
                 .scaledFont(.body)
             Spacer()
             Text(value)
@@ -311,7 +311,7 @@ struct GeneralSettingsView: View {
                             Text("Support")
                                 .scaledFont(.body)
                             Spacer()
-                            Text(hw.support.rawValue)
+                            Text(localized: hw.support.rawValue)
                                 .scaledFont(.body)
                                 .foregroundStyle(hw.support == .full ? .green : .orange)
                         }

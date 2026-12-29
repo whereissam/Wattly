@@ -51,7 +51,7 @@ struct AlertsView: View {
 
     private func liveStat(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label)
+            Text(localized: label)
                 .scaledFont(.caption2, weight: .semibold)
                 .foregroundStyle(.secondary)
                 .textCase(.uppercase)
@@ -71,7 +71,7 @@ struct AlertsView: View {
                 Spacer()
                 Menu {
                     ForEach(AlertMetric.allCases, id: \.self) { metric in
-                        Button(metric.displayName) { controller.addRule(metric: metric) }
+                        Button(LocalizedStringKey(metric.displayName)) { controller.addRule(metric: metric) }
                     }
                 } label: {
                     Label("Add rule", systemImage: "plus")
@@ -101,7 +101,7 @@ struct AlertsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(rule.wrappedValue.name)
                         .scaledFont(.callout, weight: .semibold)
-                    Text(rule.wrappedValue.metric.displayName)
+                    Text(localized: rule.wrappedValue.metric.displayName)
                         .scaledFont(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -176,7 +176,7 @@ struct AlertsView: View {
         format: @escaping (Double) -> String
     ) -> some View {
         HStack(spacing: 12) {
-            Text(title)
+            Text(localized: title)
                 .scaledFont(.caption)
                 .foregroundStyle(.secondary)
             Slider(value: value, in: range, step: step)

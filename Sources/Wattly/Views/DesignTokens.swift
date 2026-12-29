@@ -121,11 +121,11 @@ struct CardHeader: View {
                 .frame(width: 24)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(title)
+                Text(localized: title)
                     .scaledFont(.headline, weight: .medium)
                     .foregroundStyle(.primary.opacity(0.8))
                 if let subtitle {
-                    Text(subtitle)
+                    Text(localized: subtitle)
                         .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }

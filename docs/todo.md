@@ -1355,4 +1355,10 @@
 * [x] **Controls** — native menu picker; steppers for numeric ranges; segmented control for 2–4 choices; section header icons larger than row icons, no icon tiles; remaining fixed-size text follows the Text Size setting
 * [x] **Helper install errors** — plain-language messages (e.g. unsigned build) instead of "CFErrorDomainLaunchd error 4" (`HelperInstallErrorTests`)
 * [ ] **Charge Status says "Discharging to 80%" with no helper installed** — control state claims discharging while amperage is 0 and nothing is enforcing; needs a look at how `controlState` is derived when the helper is absent
-* [ ] **App icon redesign** — current logo to be redrawn (in progress, separate PR)
+* [ ] **App icon redesign** — 3 options drawn (A: battery with 80% limit line, B: ring + bolt, C: light battery); waiting for the user's pick
+
+## Step 38: Traditional Chinese (zh-TW) localization (2026-12-29, `feat/zh-hant`)
+
+* [x] **String Catalog** — `Sources/Wattly/Resources/Localizable.xcstrings` with 694 zh-Hant strings (Taiwan wording); `defaultLocalization: en` in Package.swift, `developmentLanguage: en` in project.yml
+* [x] **Shared components localize their text** — `Text(localized:)` for titles passed as `String` (cards, rows, sidebar, pickers, Power Flow); interpolated strings use `String(localized:)`
+* [ ] **Not yet localized** — notification bodies, App Intents/Shortcuts phrases, the widget, the `wattly` CLI, and the Connections tab's USB-C technical terms; check the remaining screens in zh-Hant on a real run

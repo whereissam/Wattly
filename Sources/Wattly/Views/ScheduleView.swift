@@ -135,7 +135,7 @@ struct ScheduleView: View {
                     .foregroundStyle(.secondary)
                 HStack(spacing: 2) {
                     ForEach(Weekday.allCases) { day in
-                        Text(day.initial)
+                        Text(localized: day.initial)
                             .scaledFont(size: 8, weight: entry.days.contains(day) ? .bold : .regular)
                             .foregroundStyle(entry.days.contains(day) ? .primary : .quaternary)
                     }
@@ -273,7 +273,7 @@ private struct ScheduleEditSheet: View {
                     if days.contains(day) { days.remove(day) }
                     else { days.insert(day) }
                 } label: {
-                    Text(day.initial)
+                    Text(localized: day.initial)
                         .scaledFont(.caption, weight: .medium)
                         .frame(width: 28, height: 28)
                 }

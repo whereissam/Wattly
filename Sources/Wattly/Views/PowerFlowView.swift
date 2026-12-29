@@ -26,7 +26,7 @@ struct PowerFlowView: View {
         VStack(alignment: .leading, spacing: 10) {
             diagram
                 .frame(height: diagramHeight)
-            Text(summary)
+            Text(localized: summary)
                 .scaledFont(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -183,10 +183,10 @@ struct PowerFlowView: View {
                     Circle().strokeBorder((info.active ? info.color : Color.secondary).opacity(0.3), lineWidth: 1)
                 )
             VStack(spacing: 1) {
-                Text(info.title)
+                Text(localized: info.title)
                     .scaledFont(.caption2, weight: .medium)
                     .foregroundStyle(.secondary)
-                Text(info.value)
+                Text(localized: info.value)
                     .scaledFont(.caption, weight: .semibold, monospacedDigit: true)
                     .foregroundStyle(info.active ? .primary : .secondary)
             }
@@ -214,7 +214,7 @@ struct PowerFlowView: View {
             if data.adapterWatts > 0.05 {
                 value = watts(data.adapterWatts)
             } else if let rated = data.adapterRatedWatts {
-                value = String(format: "%.0f W max", rated)
+                value = String(localized: "\(Int(rated.rounded())) W max")
             } else {
                 value = "Unplugged"
             }
@@ -254,11 +254,11 @@ struct PowerFlowView: View {
             if data.adapterRatedWatts == nil { return "Nothing is drawing power right now." }
             return "The adapter is powering your Mac. The battery is resting — not charging or draining."
         case .discharging:
-            return "Running on battery, using \(watts(data.batteryWatts))."
+            return String(localized: "Running on battery, using \(watts(data.batteryWatts)).")
         case .charging:
-            return "The adapter is powering your Mac and charging the battery at \(watts(data.batteryWatts))."
+            return String(localized: "The adapter is powering your Mac and charging the battery at \(watts(data.batteryWatts)).")
         case .supplementing:
-            return "The adapter can't keep up, so the battery is adding \(watts(data.batteryWatts))."
+            return String(localized: "The adapter can't keep up, so the battery is adding \(watts(data.batteryWatts)).")
         }
     }
 }

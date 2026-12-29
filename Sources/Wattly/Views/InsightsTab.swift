@@ -292,7 +292,7 @@ struct InsightsTab: View {
 
     private func summaryRow(label: String, value: String, color: Color) -> some View {
         HStack {
-            Text(label)
+            Text(localized: label)
                 .scaledFont(.caption)
                 .foregroundStyle(.secondary)
             Spacer()

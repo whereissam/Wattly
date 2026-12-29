@@ -212,7 +212,7 @@ struct FanControlView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Thermal safety guard forced fans back to system control")
                     .scaledFont(.callout, weight: .semibold)
-                Text(reason)
+                Text(localized: reason)
                     .scaledFont(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -315,7 +315,7 @@ struct FanControlView: View {
     }
 
     private func badge(title: String, tint: Color) -> some View {
-        Text(title)
+        Text(localized: title)
             .scaledFont(.caption, weight: .semibold)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)

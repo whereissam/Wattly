@@ -14,7 +14,7 @@ struct PillSegmentedPicker<SelectionValue: Hashable>: View {
                         selection = option
                     }
                 } label: {
-                    Text(label(option))
+                    Text(localized: label(option))
                         .scaledFont(.caption, weight: selection == option ? .semibold : .regular)
                         .foregroundStyle(selection == option ? .primary : .secondary)
                         .padding(.horizontal, 12)
@@ -45,7 +45,7 @@ struct StyledPicker<SelectionValue: Hashable>: View {
     var body: some View {
         Picker(label(selection), selection: $selection) {
             ForEach(options, id: \.self) { option in
-                Text(label(option)).tag(option)
+                Text(localized: label(option)).tag(option)
             }
         }
         .pickerStyle(.menu)
@@ -64,7 +64,7 @@ struct ValueStepper<Value: Strideable & Comparable>: View where Value.Stride: Si
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(label(value))
+            Text(localized: label(value))
                 .scaledFont(.body, weight: .medium, monospacedDigit: true)
                 .frame(minWidth: 40, alignment: .trailing)
             Stepper("", value: $value, in: range, step: step)

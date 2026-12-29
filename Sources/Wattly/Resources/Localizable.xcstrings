@@ -1,0 +1,6946 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "\nHealth trend: %+.1f%% over 30 days": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\n健康度趨勢：30 天內 %+.1f%%"
+          }
+        }
+      }
+    },
+    "%lld W adapter": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld W 轉接器"
+          }
+        }
+      }
+    },
+    "%lld W max": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最高 %lld W"
+          }
+        }
+      }
+    },
+    "%lld days ago": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天前"
+          }
+        }
+      }
+    },
+    "(empty)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（空）"
+          }
+        }
+      }
+    },
+    "(none)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（無）"
+          }
+        }
+      }
+    },
+    "(not active)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（未啟用）"
+          }
+        }
+      }
+    },
+    "(unavailable)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（無法使用）"
+          }
+        }
+      }
+    },
+    "+%lld in 30 days": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 天內 +%lld"
+          }
+        }
+      }
+    },
+    "+%lld more": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還有 %lld 項"
+          }
+        }
+      }
+    },
+    "-- health": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-- 健康度"
+          }
+        }
+      }
+    },
+    "6 AM": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上午 6 點"
+          }
+        }
+      }
+    },
+    "6 PM": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下午 6 點"
+          }
+        }
+      }
+    },
+    "7 AM": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上午 7 點"
+          }
+        }
+      }
+    },
+    "8 AM": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上午 8 點"
+          }
+        }
+      }
+    },
+    "9 AM": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上午 9 點"
+          }
+        }
+      }
+    },
+    "9 PM": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "晚上 9 點"
+          }
+        }
+      }
+    },
+    "A periodic summary of your battery's health change, cycles, average stress, and charge sessions.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定期摘要電池健康度變化、循環次數、平均負荷與充電紀錄。"
+          }
+        }
+      }
+    },
+    "A system process is managing power — this usually resolves itself": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有系統程序正在管理電源，通常會自行解除"
+          }
+        }
+      }
+    },
+    "AC adapter must be connected": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "必須接上電源轉接器"
+          }
+        }
+      }
+    },
+    "AC connected but not charging while below limit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已接上電源，低於上限但未充電"
+          }
+        }
+      }
+    },
+    "AC connected, below limit, but not charging": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已接上電源、低於上限，但未充電"
+          }
+        }
+      }
+    },
+    "AC is connected but charging hasn't started. Some monitors and hubs can't deliver enough power. Try a different adapter.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已接上電源但尚未開始充電。部分螢幕與集線器無法提供足夠電力，請改用其他轉接器。"
+          }
+        }
+      }
+    },
+    "AC power connected": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已接上電源"
+          }
+        }
+      }
+    },
+    "AC power disconnected during charging phase": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電階段中電源被拔除"
+          }
+        }
+      }
+    },
+    "Active": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用中"
+          }
+        }
+      }
+    },
+    "Actively drain back to the limit while plugged in.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接上電源時主動放電回到上限。"
+          }
+        }
+      }
+    },
+    "Adapter": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉接器"
+          }
+        }
+      }
+    },
+    "Adapter (DC-in)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉接器（DC 輸入）"
+          }
+        }
+      }
+    },
+    "Adapter Can't Charge": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉接器無法充電"
+          }
+        }
+      }
+    },
+    "Adapter power is covering current load": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉接器電力足以供應目前負載"
+          }
+        }
+      }
+    },
+    "Adapter power is covering system load without active charging.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉接器正在供應系統用電，電池未充電。"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增"
+          }
+        }
+      }
+    },
+    "Add point": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增節點"
+          }
+        }
+      }
+    },
+    "Add rule": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增規則"
+          }
+        }
+      }
+    },
+    "Adjustable now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在可調整"
+          }
+        }
+      }
+    },
+    "Alerts": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "警示"
+          }
+        }
+      }
+    },
+    "All": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部"
+          }
+        }
+      }
+    },
+    "Already installed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安裝"
+          }
+        }
+      }
+    },
+    "Animated diagram of power flowing between AC, system, and battery in the popover.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在彈出視窗中以動畫顯示電源、系統與電池之間的電力流向。"
+          }
+        }
+      }
+    },
+    "Another battery app is running": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一個電池 App 正在執行"
+          }
+        }
+      }
+    },
+    "Another session is controlling charging": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一個工作階段正在控制充電"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外觀"
+          }
+        }
+      }
+    },
+    "Apply curve": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套用曲線"
+          }
+        }
+      }
+    },
+    "Audit Log": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稽核紀錄"
+          }
+        }
+      }
+    },
+    "Authorization was canceled. Click Install Helper to try again.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消授權。請按「安裝輔助程式」再試一次。"
+          }
+        }
+      }
+    },
+    "Auto": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動"
+          }
+        }
+      }
+    },
+    "Automatic Discharge": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動放電"
+          }
+        }
+      }
+    },
+    "Automatically pause charging when battery temperature is too high.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池溫度過高時自動暫停充電。"
+          }
+        }
+      }
+    },
+    "Automations": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動化"
+          }
+        }
+      }
+    },
+    "Available cores": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可用核心"
+          }
+        }
+      }
+    },
+    "Avg charging temp %.1f°C — try improving airflow": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均充電溫度 %.1f°C，建議改善散熱"
+          }
+        }
+      }
+    },
+    "Avg draw": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均耗電"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回"
+          }
+        }
+      }
+    },
+    "Based on observed data. Actual degradation varies.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依據實際觀察資料估算，實際衰退程度可能不同。"
+          }
+        }
+      }
+    },
+    "Battery": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池"
+          }
+        }
+      }
+    },
+    "Battery Age": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池年齡"
+          }
+        }
+      }
+    },
+    "Battery Benchmark": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池續航測試"
+          }
+        }
+      }
+    },
+    "Battery Bolt": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池閃電"
+          }
+        }
+      }
+    },
+    "Battery Calibration": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池校正"
+          }
+        }
+      }
+    },
+    "Battery Care": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池保養"
+          }
+        }
+      }
+    },
+    "Battery Cycles": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池循環次數"
+          }
+        }
+      }
+    },
+    "Battery Health": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池健康度"
+          }
+        }
+      }
+    },
+    "Battery Health Below 80%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池健康度低於 80%"
+          }
+        }
+      }
+    },
+    "Battery Level": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電量"
+          }
+        }
+      }
+    },
+    "Battery Mode": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池模式"
+          }
+        }
+      }
+    },
+    "Battery Overcharged": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池過度充電"
+          }
+        }
+      }
+    },
+    "Battery Settings": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池設定"
+          }
+        }
+      }
+    },
+    "Battery Specs": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池規格"
+          }
+        }
+      }
+    },
+    "Battery Status": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池狀態"
+          }
+        }
+      }
+    },
+    "Battery Stress": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池負荷"
+          }
+        }
+      }
+    },
+    "Battery Temperature": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池溫度"
+          }
+        }
+      }
+    },
+    "Battery Temperature High": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池溫度過高"
+          }
+        }
+      }
+    },
+    "Battery Trend Sparkline": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電量趨勢小圖"
+          }
+        }
+      }
+    },
+    "Battery calibration started. This will take several hours.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開始電池校正，需要數小時。"
+          }
+        }
+      }
+    },
+    "Battery charge limiter for macOS": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 電池充電上限工具"
+          }
+        }
+      }
+    },
+    "Battery floats between %lld%% and %lld%%.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電量維持在 %lld%% 到 %lld%% 之間。"
+          }
+        }
+      }
+    },
+    "Battery gauge has been recalibrated successfully.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電量計已成功重新校正。"
+          }
+        }
+      }
+    },
+    "Battery health dropped %.1f%% in the last 90 days.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "過去 90 天電池健康度下降 %.1f%%。"
+          }
+        }
+      }
+    },
+    "Battery health is %.1f%%. Consider a service appointment.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池健康度為 %.1f%%，建議預約維修。"
+          }
+        }
+      }
+    },
+    "Battery health is too low (< 70%)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池健康度過低（< 70%）"
+          }
+        }
+      }
+    },
+    "Battery is draining back to your limit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池正在放電回到你設定的上限"
+          }
+        }
+      }
+    },
+    "Battery is sailing": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池正在航行模式"
+          }
+        }
+      }
+    },
+    "Battery protection is active": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池保護已啟用"
+          }
+        }
+      }
+    },
+    "Battery spent %.0fh above 90%% today — consider lowering your charge limit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池今天有 %.0f 小時高於 90%%，建議調低充電上限"
+          }
+        }
+      }
+    },
+    "Battery status unavailable.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法取得電池狀態。"
+          }
+        }
+      }
+    },
+    "Battery temperature": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池溫度"
+          }
+        }
+      }
+    },
+    "Battery temperature is %.1f°C. Consider improving airflow.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池溫度為 %.1f°C，建議改善散熱。"
+          }
+        }
+      }
+    },
+    "Battery temperature is too high": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池溫度過高"
+          }
+        }
+      }
+    },
+    "Battery temperature too high (%.1f°C)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池溫度過高（%.1f°C）"
+          }
+        }
+      }
+    },
+    "Battery will never be drained below this level.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池電量不會低於此值。"
+          }
+        }
+      }
+    },
+    "Benchmark": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "續航測試"
+          }
+        }
+      }
+    },
+    "Bundle ID": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundle ID"
+          }
+        }
+      }
+    },
+    "By morning": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "早上前"
+          }
+        }
+      }
+    },
+    "CPU speed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU 速度"
+          }
+        }
+      }
+    },
+    "CPU throttling": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU 降頻"
+          }
+        }
+      }
+    },
+    "Cable": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線材"
+          }
+        }
+      }
+    },
+    "Cable PID": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線材 PID"
+          }
+        }
+      }
+    },
+    "Cable VDO": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線材 VDO"
+          }
+        }
+      }
+    },
+    "Cable VID": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線材 VID"
+          }
+        }
+      }
+    },
+    "Cable details aren't available on this Mac.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台 Mac 無法取得線材資訊。"
+          }
+        }
+      }
+    },
+    "Cable product type": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線材類型"
+          }
+        }
+      }
+    },
+    "Cable termination": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線材端點"
+          }
+        }
+      }
+    },
+    "Calculating...": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計算中…"
+          }
+        }
+      }
+    },
+    "Calibration": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校正"
+          }
+        }
+      }
+    },
+    "Calibration Aborted": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校正已中止"
+          }
+        }
+      }
+    },
+    "Calibration Complete": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校正完成"
+          }
+        }
+      }
+    },
+    "Calibration Mode": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校正模式"
+          }
+        }
+      }
+    },
+    "Calibration cancelled": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消校正"
+          }
+        }
+      }
+    },
+    "Calibration cancelled.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消校正。"
+          }
+        }
+      }
+    },
+    "Calibration complete": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校正完成"
+          }
+        }
+      }
+    },
+    "Calibration complete! Battery gauge has been recalibrated.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校正完成！電量計已重新校正。"
+          }
+        }
+      }
+    },
+    "Calibration disabled by your organization": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的組織已停用校正"
+          }
+        }
+      }
+    },
+    "Calibration phase changes": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校正階段變更"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
+    "Cancel Calibration": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消校正"
+          }
+        }
+      }
+    },
+    "Cannot start calibration. Ensure charge control is enabled and AC is connected.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開始校正。請確認已啟用充電控制並接上電源。"
+          }
+        }
+      }
+    },
+    "Capacity": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "容量"
+          }
+        }
+      }
+    },
+    "Charge": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電"
+          }
+        }
+      }
+    },
+    "Charge\nto 100%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充到\n100%"
+          }
+        }
+      }
+    },
+    "Charge Control": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電控制"
+          }
+        }
+      }
+    },
+    "Charge Control Override Detected": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偵測到充電控制被覆寫"
+          }
+        }
+      }
+    },
+    "Charge Control Restored": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電控制已恢復"
+          }
+        }
+      }
+    },
+    "Charge Limit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電上限"
+          }
+        }
+      }
+    },
+    "Charge Limit Percent": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電上限百分比"
+          }
+        }
+      }
+    },
+    "Charge Schedules": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電排程"
+          }
+        }
+      }
+    },
+    "Charge Status": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電狀態"
+          }
+        }
+      }
+    },
+    "Charge by Morning": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "早上前充滿"
+          }
+        }
+      }
+    },
+    "Charge by morning": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "早上前充滿"
+          }
+        }
+      }
+    },
+    "Charge control active": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電控制運作中"
+          }
+        }
+      }
+    },
+    "Charge control disabled": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電控制已停用"
+          }
+        }
+      }
+    },
+    "Charge control disabled.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電控制已停用。"
+          }
+        }
+      }
+    },
+    "Charge control enabled": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電控制已啟用"
+          }
+        }
+      }
+    },
+    "Charge control enabled.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電控制已啟用。"
+          }
+        }
+      }
+    },
+    "Charge control is not enabled.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未啟用充電控制。"
+          }
+        }
+      }
+    },
+    "Charge control started": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電控制已開始"
+          }
+        }
+      }
+    },
+    "Charge control stopped": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電控制已停止"
+          }
+        }
+      }
+    },
+    "Charge limit is holding steady to reduce unnecessary wear.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "維持在充電上限，減少不必要的損耗。"
+          }
+        }
+      }
+    },
+    "Charge limit reached": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已達充電上限"
+          }
+        }
+      }
+    },
+    "Charge limit set to %lld%%.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電上限已設為 %lld%%。"
+          }
+        }
+      }
+    },
+    "Charge strategy": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電策略"
+          }
+        }
+      }
+    },
+    "Charge to\n100%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充到\n100%"
+          }
+        }
+      }
+    },
+    "Charge to 100% by 8 AM daily, starting as late as possible.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天早上 8 點前充到 100%，並盡量晚開始充電。"
+          }
+        }
+      }
+    },
+    "Charge to 100% by tomorrow morning (8 AM), then revert to your normal limit.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天早上 8 點前充到 100%，之後恢復平常的上限。"
+          }
+        }
+      }
+    },
+    "Charge to 100% now. Reverts to your normal limit when you unplug.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即充到 100%，拔除電源後恢復平常的上限。"
+          }
+        }
+      }
+    },
+    "Charge to 100% until you unplug, then revert to your normal limit.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充到 100% 直到拔除電源，之後恢復平常的上限。"
+          }
+        }
+      }
+    },
+    "Charge to 100%, then automatically return to your preferred limit.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充到 100%，之後自動回到你偏好的上限。"
+          }
+        }
+      }
+    },
+    "Charge to Full Now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即充滿"
+          }
+        }
+      }
+    },
+    "Charge to full by tomorrow morning": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天早上前充滿"
+          }
+        }
+      }
+    },
+    "Charge to full now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即充滿"
+          }
+        }
+      }
+    },
+    "Charger power levels": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電器功率檔位"
+          }
+        }
+      }
+    },
+    "Charging": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電中"
+          }
+        }
+      }
+    },
+    "Charging Reset": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電重設"
+          }
+        }
+      }
+    },
+    "Charging is active": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在充電"
+          }
+        }
+      }
+    },
+    "Charging is paused while battery temperature stays elevated.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池溫度偏高期間暫停充電。"
+          }
+        }
+      }
+    },
+    "Charging paused (heat protection)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停充電（高溫保護）"
+          }
+        }
+      }
+    },
+    "Charging paused for temperature protection": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "因溫度保護暫停充電"
+          }
+        }
+      }
+    },
+    "Charging paused until 6:00 AM": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停充電至上午 6:00"
+          }
+        }
+      }
+    },
+    "Charging paused until 6:00 AM.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停充電至上午 6:00。"
+          }
+        }
+      }
+    },
+    "Charging paused — battery temperature %.1f°C exceeds threshold.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停充電：電池溫度 %.1f°C 超過門檻。"
+          }
+        }
+      }
+    },
+    "Charging paused — temperature too high.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停充電：溫度過高。"
+          }
+        }
+      }
+    },
+    "Charging paused — user limit reached.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停充電：達到你設定的上限。"
+          }
+        }
+      }
+    },
+    "Charging resumed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢復充電"
+          }
+        }
+      }
+    },
+    "Charging to 100%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在充到 100%"
+          }
+        }
+      }
+    },
+    "Charging to 100% — reverts on unplug": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在充到 100%，拔除電源後恢復"
+          }
+        }
+      }
+    },
+    "Charging to 100%% from %lld%%. Will revert to %lld%% on unplug.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正從 %lld%% 充到 100%%，拔除電源後恢復為 %lld%%。"
+          }
+        }
+      }
+    },
+    "Charging will remain paused even after quitting. Apple Silicon only.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束 App 後仍會維持暫停充電。僅限 Apple 晶片。"
+          }
+        }
+      }
+    },
+    "Check": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查"
+          }
+        }
+      }
+    },
+    "Check Again": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次檢查"
+          }
+        }
+      }
+    },
+    "Check what battery mode Wattly is currently in.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看 Wattly 目前的電池模式。"
+          }
+        }
+      }
+    },
+    "Chip": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "晶片"
+          }
+        }
+      }
+    },
+    "Choose Your Setup": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇你的設定方式"
+          }
+        }
+      }
+    },
+    "Circle": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圓形"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除"
+          }
+        }
+      }
+    },
+    "Collecting data…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在收集資料…"
+          }
+        }
+      }
+    },
+    "Compare runs over weeks and months to see how your battery ages. Everything stays on your Mac.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比較數週、數月的測試結果，了解電池老化情形。所有資料都只存在你的 Mac 上。"
+          }
+        }
+      }
+    },
+    "Confidence degraded": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可信度下降"
+          }
+        }
+      }
+    },
+    "Configure everything yourself": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自行設定所有項目"
+          }
+        }
+      }
+    },
+    "Connect AC power first to start an override.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先接上電源再開始臨時覆寫。"
+          }
+        }
+      }
+    },
+    "Connect AC power to start.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接上電源以開始。"
+          }
+        }
+      }
+    },
+    "Connect to battery power (unplug the charger) to run a benchmark.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請改用電池供電（拔除充電器）再執行續航測試。"
+          }
+        }
+      }
+    },
+    "Connected devices": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接的裝置"
+          }
+        }
+      }
+    },
+    "Connected to a %.0fW source but charging hasn't started. Some monitors and hubs can't deliver enough power. Try a different adapter.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接 %.0fW 電源但尚未開始充電。部分螢幕與集線器無法提供足夠電力，請改用其他轉接器。"
+          }
+        }
+      }
+    },
+    "Connection": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連線"
+          }
+        }
+      }
+    },
+    "Connections": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接埠"
+          }
+        }
+      }
+    },
+    "Consider recalibrating": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議重新校正"
+          }
+        }
+      }
+    },
+    "Control LED Color": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制指示燈顏色"
+          }
+        }
+      }
+    },
+    "Controlled": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受控"
+          }
+        }
+      }
+    },
+    "Cooldown %lld min": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冷卻 %lld 分鐘"
+          }
+        }
+      }
+    },
+    "Critical": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "危急"
+          }
+        }
+      }
+    },
+    "Current": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電流"
+          }
+        }
+      }
+    },
+    "Current limit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前上限"
+          }
+        }
+      }
+    },
+    "Currently Active": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前啟用"
+          }
+        }
+      }
+    },
+    "Curve": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "曲線"
+          }
+        }
+      }
+    },
+    "Curve needs at least two points at different temperatures.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "曲線至少需要兩個不同溫度的節點。"
+          }
+        }
+      }
+    },
+    "Custom": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂"
+          }
+        }
+      }
+    },
+    "Cycle Count": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "循環次數"
+          }
+        }
+      }
+    },
+    "Cycles": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "循環次數"
+          }
+        }
+      }
+    },
+    "Cycles in last 30d": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近 30 天循環次數"
+          }
+        }
+      }
+    },
+    "Dashboard": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "總覽"
+          }
+        }
+      }
+    },
+    "Data speed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資料傳輸速度"
+          }
+        }
+      }
+    },
+    "Date": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期"
+          }
+        }
+      }
+    },
+    "Debug Info": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "除錯資訊"
+          }
+        }
+      }
+    },
+    "Default": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預設"
+          }
+        }
+      }
+    },
+    "Denied — enable in System Settings → Notifications": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已拒絕：請到「系統設定」→「通知」開啟"
+          }
+        }
+      }
+    },
+    "Design": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設計容量"
+          }
+        }
+      }
+    },
+    "Design: %lld mAh": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設計容量：%lld mAh"
+          }
+        }
+      }
+    },
+    "Deterministic — does exactly what you set": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可預測：完全依照你的設定"
+          }
+        }
+      }
+    },
+    "Device VID": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置 VID"
+          }
+        }
+      }
+    },
+    "Diagnostics": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診斷"
+          }
+        }
+      }
+    },
+    "Disabled": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停用"
+          }
+        }
+      }
+    },
+    "Disabled by your organization": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已由你的組織停用"
+          }
+        }
+      }
+    },
+    "Discharge": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放電"
+          }
+        }
+      }
+    },
+    "Discharge\nto 10%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放電到\n10%"
+          }
+        }
+      }
+    },
+    "Discharge\nto 80%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放電到\n80%"
+          }
+        }
+      }
+    },
+    "Discharge Protection": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放電保護"
+          }
+        }
+      }
+    },
+    "Discharge started to %lld%%.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開始放電至 %lld%%。"
+          }
+        }
+      }
+    },
+    "Discharge stopped": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停止放電"
+          }
+        }
+      }
+    },
+    "Discharge stopped.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停止放電。"
+          }
+        }
+      }
+    },
+    "Discharging to %lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放電至 %lld%%"
+          }
+        }
+      }
+    },
+    "Discharging to %lld%% right now.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前正在放電至 %lld%%。"
+          }
+        }
+      }
+    },
+    "Display": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示"
+          }
+        }
+      }
+    },
+    "E-marker chip": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-marker 晶片"
+          }
+        }
+      }
+    },
+    "Edit Schedule": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯排程"
+          }
+        }
+      }
+    },
+    "Elapsed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已經過"
+          }
+        }
+      }
+    },
+    "Enable Notifications": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟通知"
+          }
+        }
+      }
+    },
+    "Enable alerts": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用警示"
+          }
+        }
+      }
+    },
+    "Enable charge control first to make the slider active.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先啟用充電控制才能調整滑桿。"
+          }
+        }
+      }
+    },
+    "Enable charge control in Experimental Features (above).": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在上方「實驗性功能」中啟用充電控制。"
+          }
+        }
+      }
+    },
+    "Enable charge control in Settings.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在設定中啟用充電控制。"
+          }
+        }
+      }
+    },
+    "Enable or disable Wattly charge control.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用或停用 Wattly 充電控制。"
+          }
+        }
+      }
+    },
+    "Enable or disable a named charge schedule.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用或停用指定的充電排程。"
+          }
+        }
+      }
+    },
+    "Enable or disable heat protection with optional temperature threshold.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用或停用高溫保護，可指定溫度門檻。"
+          }
+        }
+      }
+    },
+    "Enable or disable sailing mode with optional spread parameter.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用或停用航行模式，可指定浮動範圍。"
+          }
+        }
+      }
+    },
+    "Enabled": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已啟用"
+          }
+        }
+      }
+    },
+    "End": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束"
+          }
+        }
+      }
+    },
+    "Est. monthly loss": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預估每月損耗"
+          }
+        }
+      }
+    },
+    "Est. yearly loss": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預估每年損耗"
+          }
+        }
+      }
+    },
+    "Export Battery Data...": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出電池資料…"
+          }
+        }
+      }
+    },
+    "Export Diagnostics...": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出診斷資料…"
+          }
+        }
+      }
+    },
+    "Extra Large": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "特大"
+          }
+        }
+      }
+    },
+    "Failed to install helper (unknown error).": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法安裝輔助程式（未知錯誤）。"
+          }
+        }
+      }
+    },
+    "Fair": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "普通"
+          }
+        }
+      }
+    },
+    "Fan %lld": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "風扇 %lld"
+          }
+        }
+      }
+    },
+    "Fan mode": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "風扇模式"
+          }
+        }
+      }
+    },
+    "Fans": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "風扇"
+          }
+        }
+      }
+    },
+    "Fire above": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高於時觸發"
+          }
+        }
+      }
+    },
+    "Fire at": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "觸發於"
+          }
+        }
+      }
+    },
+    "Fire below": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低於時觸發"
+          }
+        }
+      }
+    },
+    "Float inside a range instead of pinning a single hard stop.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在一個範圍內浮動，而不是固定停在單一數值。"
+          }
+        }
+      }
+    },
+    "Floor": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下限"
+          }
+        }
+      }
+    },
+    "Force discharge is not supported on this hardware.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此硬體不支援強制放電。"
+          }
+        }
+      }
+    },
+    "Frequency": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "頻率"
+          }
+        }
+      }
+    },
+    "Fri": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五"
+          }
+        }
+      }
+    },
+    "From": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從"
+          }
+        }
+      }
+    },
+    "Full": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整"
+          }
+        }
+      }
+    },
+    "Full Power": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全力模式"
+          }
+        }
+      }
+    },
+    "Full charge control support": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整支援充電控制"
+          }
+        }
+      }
+    },
+    "Full charge, auto-revert": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充滿後自動恢復"
+          }
+        }
+      }
+    },
+    "Full control from day one": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從第一天就完全掌控"
+          }
+        }
+      }
+    },
+    "Full control restored": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢復完整控制"
+          }
+        }
+      }
+    },
+    "Full now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即充滿"
+          }
+        }
+      }
+    },
+    "Full speed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全速"
+          }
+        }
+      }
+    },
+    "Full visibility into what's happening": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清楚掌握所有狀況"
+          }
+        }
+      }
+    },
+    "Fully charged": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已充滿"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一般"
+          }
+        }
+      }
+    },
+    "Get Battery Mode": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取得電池模式"
+          }
+        }
+      }
+    },
+    "Get Battery Status": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取得電池狀態"
+          }
+        }
+      }
+    },
+    "Get Health Report": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取得健康報告"
+          }
+        }
+      }
+    },
+    "Get Power Flow": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取得電力流向"
+          }
+        }
+      }
+    },
+    "Get Started": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始使用"
+          }
+        }
+      }
+    },
+    "Get a detailed battery health report including capacity, cycles, and trends.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取得詳細的電池健康報告，包含容量、循環次數與趨勢。"
+          }
+        }
+      }
+    },
+    "Get current battery status from Wattly.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從 Wattly 取得目前的電池狀態。"
+          }
+        }
+      }
+    },
+    "Get current power flow data showing AC, system, and battery watts.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取得目前電源、系統與電池的功率資料。"
+          }
+        }
+      }
+    },
+    "Get notified when charge limits are reached, heat protection activates, and calibration progresses.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在達到充電上限、啟動高溫保護及校正進度變化時收到通知。"
+          }
+        }
+      }
+    },
+    "Green when limit reached, orange while charging.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "達到上限時亮綠燈，充電中亮橘燈。"
+          }
+        }
+      }
+    },
+    "HW %lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬體 %lld%%"
+          }
+        }
+      }
+    },
+    "Hard floor prevents battery from draining below the set level.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定下限，避免電池電量低於此值。"
+          }
+        }
+      }
+    },
+    "Hardware": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬體"
+          }
+        }
+      }
+    },
+    "Hardware Battery Percentage": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬體電量百分比"
+          }
+        }
+      }
+    },
+    "Health": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "健康度"
+          }
+        }
+      }
+    },
+    "Health Report": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "健康報告"
+          }
+        }
+      }
+    },
+    "Health Trend": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "健康度趨勢"
+          }
+        }
+      }
+    },
+    "Health change (30d)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "健康度變化（30 天）"
+          }
+        }
+      }
+    },
+    "Health change (90d)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "健康度變化（90 天）"
+          }
+        }
+      }
+    },
+    "Heat Protection": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高溫保護"
+          }
+        }
+      }
+    },
+    "Heat Protection Active": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高溫保護啟用中"
+          }
+        }
+      }
+    },
+    "Heat Protection Cleared": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高溫保護已解除"
+          }
+        }
+      }
+    },
+    "Heat protection activated": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已啟動高溫保護"
+          }
+        }
+      }
+    },
+    "Heat protection active": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高溫保護啟用中"
+          }
+        }
+      }
+    },
+    "Heat protection active — charging paused": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高溫保護啟用中：已暫停充電"
+          }
+        }
+      }
+    },
+    "Heat protection cleared": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高溫保護已解除"
+          }
+        }
+      }
+    },
+    "Heat protection deactivated.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已解除高溫保護。"
+          }
+        }
+      }
+    },
+    "Heat protection disabled.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停用高溫保護。"
+          }
+        }
+      }
+    },
+    "Heat protection enabled at %lld°C.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已啟用高溫保護，門檻 %lld°C。"
+          }
+        }
+      }
+    },
+    "Heat protection on": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高溫保護開啟"
+          }
+        }
+      }
+    },
+    "Heat protection triggered": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已觸發高溫保護"
+          }
+        }
+      }
+    },
+    "Helper": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輔助程式"
+          }
+        }
+      }
+    },
+    "Helper Daemon": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輔助程式"
+          }
+        }
+      }
+    },
+    "Helper Info": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輔助程式資訊"
+          }
+        }
+      }
+    },
+    "Helper Version Mismatch": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輔助程式版本不符"
+          }
+        }
+      }
+    },
+    "Helper daemon installed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安裝輔助程式"
+          }
+        }
+      }
+    },
+    "Helper not connected — install in Settings.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輔助程式未連線，請到設定中安裝。"
+          }
+        }
+      }
+    },
+    "Helper not connected. Install it in General settings to enforce limits.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輔助程式未連線。請到「一般」設定中安裝，才能套用上限。"
+          }
+        }
+      }
+    },
+    "Helper update available — reinstall to enable new features.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輔助程式有更新，重新安裝以啟用新功能。"
+          }
+        }
+      }
+    },
+    "Hide details": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏詳細資訊"
+          }
+        }
+      }
+    },
+    "High": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高"
+          }
+        }
+      }
+    },
+    "High Cycle Count": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "循環次數偏高"
+          }
+        }
+      }
+    },
+    "Hold for\n2 hours": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "維持\n2 小時"
+          }
+        }
+      }
+    },
+    "Holding at %lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "維持在 %lld%%"
+          }
+        }
+      }
+    },
+    "Hot": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "過熱"
+          }
+        }
+      }
+    },
+    "Hottest aggregated sensor": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最高溫的感測器"
+          }
+        }
+      }
+    },
+    "Hour": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小時"
+          }
+        }
+      }
+    },
+    "How is this different from macOS?": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和 macOS 內建功能有何不同？"
+          }
+        }
+      }
+    },
+    "How it works": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "運作方式"
+          }
+        }
+      }
+    },
+    "Icon Style": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圖示樣式"
+          }
+        }
+      }
+    },
+    "Immediate effect": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即生效"
+          }
+        }
+      }
+    },
+    "Inhibit charging when Mac goes to sleep. Prevents overnight charging to 100%.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 睡眠時停止充電，避免整晚充到 100%。"
+          }
+        }
+      }
+    },
+    "Input": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入"
+          }
+        }
+      }
+    },
+    "Insights": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "洞察"
+          }
+        }
+      }
+    },
+    "Insights will appear after a few days of battery monitoring.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "監測電池幾天後就會顯示洞察。"
+          }
+        }
+      }
+    },
+    "Install Background Helper": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝背景輔助程式"
+          }
+        }
+      }
+    },
+    "Install Helper": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝輔助程式"
+          }
+        }
+      }
+    },
+    "Install the helper daemon first (below).": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先安裝下方的輔助程式。"
+          }
+        }
+      }
+    },
+    "Installed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安裝"
+          }
+        }
+      }
+    },
+    "It stops automatically at 10%, or when you press Stop, then projects how long a full charge would last.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電量到 10% 或按下「停止」時自動結束，並推算充滿電可以用多久。"
+          }
+        }
+      }
+    },
+    "Item Spacing": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "項目間距"
+          }
+        }
+      }
+    },
+    "Keep charging state on quit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束時保留充電狀態"
+          }
+        }
+      }
+    },
+    "Keep using your Mac normally on battery power. The benchmark stops if you plug in or the Mac sleeps.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請以電池供電正常使用 Mac。接上電源或 Mac 進入睡眠時測試會停止。"
+          }
+        }
+      }
+    },
+    "Keep your Mac plugged in throughout calibration.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校正期間請保持 Mac 接上電源。"
+          }
+        }
+      }
+    },
+    "Keeps Mac awake while charging toward the limit. Auto-releases after 4 hours.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電至上限期間讓 Mac 保持喚醒，4 小時後自動解除。"
+          }
+        }
+      }
+    },
+    "Large": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大"
+          }
+        }
+      }
+    },
+    "Last 24h avg: %.1f W": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近 24 小時平均：%.1f W"
+          }
+        }
+      }
+    },
+    "Last Calibration": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次校正"
+          }
+        }
+      }
+    },
+    "Last Calibration: %@ (%lldd ago)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次校正：%@（%lld 天前）"
+          }
+        }
+      }
+    },
+    "Last Calibration: –": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次校正：–"
+          }
+        }
+      }
+    },
+    "Launch at Login": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登入時開啟"
+          }
+        }
+      }
+    },
+    "Layout": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版面"
+          }
+        }
+      }
+    },
+    "Leaf": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "葉子"
+          }
+        }
+      }
+    },
+    "Learns from your usage patterns": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依你的使用習慣學習"
+          }
+        }
+      }
+    },
+    "Limit %lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限 %lld%%"
+          }
+        }
+      }
+    },
+    "Limit Percent": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限百分比"
+          }
+        }
+      }
+    },
+    "Limit Reached": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已達上限"
+          }
+        }
+      }
+    },
+    "Limit: %lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限：%lld%%"
+          }
+        }
+      }
+    },
+    "Low": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低"
+          }
+        }
+      }
+    },
+    "MagSafe LED": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MagSafe 指示燈"
+          }
+        }
+      }
+    },
+    "Managed by your organization": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由你的組織管理"
+          }
+        }
+      }
+    },
+    "Managed configuration is active": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已套用受管理的設定"
+          }
+        }
+      }
+    },
+    "Manual": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手動"
+          }
+        }
+      }
+    },
+    "Manual configuration": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手動設定"
+          }
+        }
+      }
+    },
+    "Manual target": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手動目標"
+          }
+        }
+      }
+    },
+    "Manufactured": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "製造日期"
+          }
+        }
+      }
+    },
+    "Manufacturer: Unregistered — its vendor ID isn't in the USB-IF list.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "製造商：未登記（廠商 ID 不在 USB-IF 清單中）。"
+          }
+        }
+      }
+    },
+    "Max Capacity": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大容量"
+          }
+        }
+      }
+    },
+    "Maximum Capacity": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大容量"
+          }
+        }
+      }
+    },
+    "Maximum battery lifespan": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最長電池壽命"
+          }
+        }
+      }
+    },
+    "May charge to 100% unexpectedly": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可能意外充到 100%"
+          }
+        }
+      }
+    },
+    "Measures how long your battery lasts by observing a real discharge, then projects full-charge runtime so you can track battery aging.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透過實際放電測量電池續航，並推算充滿電的使用時間，方便追蹤電池老化。"
+          }
+        }
+      }
+    },
+    "Medium": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中"
+          }
+        }
+      }
+    },
+    "Menu Bar": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選單列"
+          }
+        }
+      }
+    },
+    "Mode": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模式"
+          }
+        }
+      }
+    },
+    "Model": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "機型"
+          }
+        }
+      }
+    },
+    "Mon": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一"
+          }
+        }
+      }
+    },
+    "Monitoring (no limit set)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "監測中（未設定上限）"
+          }
+        }
+      }
+    },
+    "Monthly": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月"
+          }
+        }
+      }
+    },
+    "More info": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多資訊"
+          }
+        }
+      }
+    },
+    "Multiple charge cycles today — consider keeping your Mac plugged in": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天充放電多次，建議讓 Mac 保持接上電源"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名稱"
+          }
+        }
+      }
+    },
+    "Never": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從未"
+          }
+        }
+      }
+    },
+    "New Schedule": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增排程"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一步"
+          }
+        }
+      }
+    },
+    "No": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "否"
+          }
+        }
+      }
+    },
+    "No CPU speed data": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有 CPU 速度資料"
+          }
+        }
+      }
+    },
+    "No SMC key values available.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有可用的 SMC 數值。"
+          }
+        }
+      }
+    },
+    "No activity yet": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚無活動"
+          }
+        }
+      }
+    },
+    "No alerts fired yet.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未觸發任何警示。"
+          }
+        }
+      }
+    },
+    "No audit log entries.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有稽核紀錄。"
+          }
+        }
+      }
+    },
+    "No battery temperature data": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有電池溫度資料"
+          }
+        }
+      }
+    },
+    "No calibration recorded": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有校正紀錄"
+          }
+        }
+      }
+    },
+    "No control over target %": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法控制目標百分比"
+          }
+        }
+      }
+    },
+    "No controllable fans": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有可控制的風扇"
+          }
+        }
+      }
+    },
+    "No rules. Add one to start watching.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有規則。新增一條規則開始監控。"
+          }
+        }
+      }
+    },
+    "No schedules configured. Add one to automate charging.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未設定排程。新增排程以自動充電。"
+          }
+        }
+      }
+    },
+    "Nominal": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正常"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正常"
+          }
+        }
+      }
+    },
+    "Not Connected": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未連線"
+          }
+        }
+      }
+    },
+    "Not Installed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未安裝"
+          }
+        }
+      }
+    },
+    "Not enough data yet": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資料還不夠"
+          }
+        }
+      }
+    },
+    "Not measurable while on the power adapter": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用電源轉接器時無法測量"
+          }
+        }
+      }
+    },
+    "Not running from app bundle — build first, then launch from .app.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是從 App 套件執行：請先建置，再從 .app 開啟。"
+          }
+        }
+      }
+    },
+    "Not running from app bundle. Build and launch from .app to install.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是從 App 套件執行。請建置並從 .app 開啟後再安裝。"
+          }
+        }
+      }
+    },
+    "Nothing connected.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有連接任何裝置。"
+          }
+        }
+      }
+    },
+    "Nothing is drawing power right now.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前沒有耗電。"
+          }
+        }
+      }
+    },
+    "Notifications": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知"
+          }
+        }
+      }
+    },
+    "Notifications enabled": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟通知"
+          }
+        }
+      }
+    },
+    "Notifications enabled.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟通知。"
+          }
+        }
+      }
+    },
+    "Notifications on": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知開啟"
+          }
+        }
+      }
+    },
+    "Notify when cleared": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解除時通知"
+          }
+        }
+      }
+    },
+    "Now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在"
+          }
+        }
+      }
+    },
+    "Occasional alerts for high cycle count, low health, or elevated temperature.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在循環次數過高、健康度偏低或溫度偏高時偶爾提醒。"
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
+          }
+        }
+      }
+    },
+    "On AC Power": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用電源"
+          }
+        }
+      }
+    },
+    "On Battery": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用電池"
+          }
+        }
+      }
+    },
+    "On adapter": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用轉接器"
+          }
+        }
+      }
+    },
+    "On battery": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用電池"
+          }
+        }
+      }
+    },
+    "On power adapter": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用電源轉接器"
+          }
+        }
+      }
+    },
+    "On power adapter, not charging": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用電源轉接器，未充電"
+          }
+        }
+      }
+    },
+    "One-time": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單次"
+          }
+        }
+      }
+    },
+    "One-time (auto-delete after 24h)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單次（24 小時後自動刪除）"
+          }
+        }
+      }
+    },
+    "Open Wattly": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 Wattly"
+          }
+        }
+      }
+    },
+    "Optical cable": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光纖線材"
+          }
+        }
+      }
+    },
+    "Optimized Battery Charging is enabled": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟最佳化電池充電"
+          }
+        }
+      }
+    },
+    "Other": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他"
+          }
+        }
+      }
+    },
+    "Outside limit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超出上限"
+          }
+        }
+      }
+    },
+    "Override": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "臨時覆寫"
+          }
+        }
+      }
+    },
+    "Override Active": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "臨時覆寫中"
+          }
+        }
+      }
+    },
+    "Override active for %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "臨時覆寫中，剩餘 %@"
+          }
+        }
+      }
+    },
+    "Partial": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分"
+          }
+        }
+      }
+    },
+    "Partial support — some features experimental": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分支援：部分功能為實驗性"
+          }
+        }
+      }
+    },
+    "Past Benchmarks": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "過去的測試"
+          }
+        }
+      }
+    },
+    "Pause Charging Tonight": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今晚暫停充電"
+          }
+        }
+      }
+    },
+    "Pause Tonight": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今晚暫停"
+          }
+        }
+      }
+    },
+    "Pause charging tonight": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今晚暫停充電"
+          }
+        }
+      }
+    },
+    "Pause charging until 6 AM tomorrow morning.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停充電至明天上午 6 點。"
+          }
+        }
+      }
+    },
+    "Pause tonight": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今晚暫停"
+          }
+        }
+      }
+    },
+    "Paused (Heat)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停（高溫）"
+          }
+        }
+      }
+    },
+    "Paused (system sleeping)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停（系統睡眠中）"
+          }
+        }
+      }
+    },
+    "Phase 1: Charging to 100%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 1 階段：充電至 100%"
+          }
+        }
+      }
+    },
+    "Phase 1: Charging to 100%.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 1 階段：充電至 100%。"
+          }
+        }
+      }
+    },
+    "Phase 2: Discharging to 10%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 2 階段：放電至 10%"
+          }
+        }
+      }
+    },
+    "Phase 2: Discharging to 10%. Keep Mac plugged in and awake.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 2 階段：放電至 10%。請保持 Mac 接上電源並維持喚醒。"
+          }
+        }
+      }
+    },
+    "Phase 3: Recharging to 100%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 3 階段：重新充電至 100%"
+          }
+        }
+      }
+    },
+    "Phase 3: Recharging to 100%.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 3 階段：重新充電至 100%。"
+          }
+        }
+      }
+    },
+    "Pick a starting configuration. You can always adjust settings later.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇一個起始設定，之後隨時可以調整。"
+          }
+        }
+      }
+    },
+    "Plug orientation": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "插頭方向"
+          }
+        }
+      }
+    },
+    "Port %lld": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接埠 %lld"
+          }
+        }
+      }
+    },
+    "Port max power": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接埠最大功率"
+          }
+        }
+      }
+    },
+    "Port name": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接埠名稱"
+          }
+        }
+      }
+    },
+    "Power": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電力"
+          }
+        }
+      }
+    },
+    "Power & Thermal": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電力與溫度"
+          }
+        }
+      }
+    },
+    "Power Adapter": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源轉接器"
+          }
+        }
+      }
+    },
+    "Power Consumption": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "耗電量"
+          }
+        }
+      }
+    },
+    "Power Flow": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電力流向"
+          }
+        }
+      }
+    },
+    "Power Flow Diagram": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電力流向圖"
+          }
+        }
+      }
+    },
+    "Power flow": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電力流向"
+          }
+        }
+      }
+    },
+    "Power is flowing in now, with headroom available for top-off.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在供電，還有餘裕可以補充電量。"
+          }
+        }
+      }
+    },
+    "Power rails": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "供電線路"
+          }
+        }
+      }
+    },
+    "Presets": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預設組合"
+          }
+        }
+      }
+    },
+    "Prevent sleep until limit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "達到上限前防止睡眠"
+          }
+        }
+      }
+    },
+    "Projected": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推算"
+          }
+        }
+      }
+    },
+    "Protect": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保護"
+          }
+        }
+      }
+    },
+    "Quick Actions": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速動作"
+          }
+        }
+      }
+    },
+    "Quick Add": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速新增"
+          }
+        }
+      }
+    },
+    "Quick action: Charge by morning": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速動作：早上前充滿"
+          }
+        }
+      }
+    },
+    "Quick action: Pause tonight": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速動作：今晚暫停"
+          }
+        }
+      }
+    },
+    "Quiet": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安靜"
+          }
+        }
+      }
+    },
+    "Quit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束"
+          }
+        }
+      }
+    },
+    "Range %lld-%lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範圍 %lld–%lld%%"
+          }
+        }
+      }
+    },
+    "Rapid Health Decline": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "健康度快速下降"
+          }
+        }
+      }
+    },
+    "Read directly from the SMC. Adapter and input rails read ~0 on battery — they measure charger delivery, not consumption.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接從 SMC 讀取。使用電池時轉接器與輸入線路會顯示約 0，因為它們測量的是充電器供電量，而非耗電量。"
+          }
+        }
+      }
+    },
+    "Read-Only": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "唯讀"
+          }
+        }
+      }
+    },
+    "Read-only": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "唯讀"
+          }
+        }
+      }
+    },
+    "Read-only — battery monitoring only": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "唯讀：僅監測電池"
+          }
+        }
+      }
+    },
+    "Reading fan state…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在讀取風扇狀態…"
+          }
+        }
+      }
+    },
+    "Reading power & thermal state…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在讀取電力與溫度狀態…"
+          }
+        }
+      }
+    },
+    "Reads and writes SMC keys to control charging behavior": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀寫 SMC 數值以控制充電行為"
+          }
+        }
+      }
+    },
+    "Ready By": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成時間"
+          }
+        }
+      }
+    },
+    "Ready by": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成時間"
+          }
+        }
+      }
+    },
+    "Ready by 8:00": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8:00 前完成"
+          }
+        }
+      }
+    },
+    "Ready by 8:00 AM at 100%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上午 8:00 前充到 100%"
+          }
+        }
+      }
+    },
+    "Ready by 8:00 AM tomorrow": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天上午 8:00 前完成"
+          }
+        }
+      }
+    },
+    "Ready to calibrate": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以開始校正"
+          }
+        }
+      }
+    },
+    "Recent Charge Sessions": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近的充電紀錄"
+          }
+        }
+      }
+    },
+    "Recent activity": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近活動"
+          }
+        }
+      }
+    },
+    "Recent alerts": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近警示"
+          }
+        }
+      }
+    },
+    "Recharge": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新充電"
+          }
+        }
+      }
+    },
+    "Recommended": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議"
+          }
+        }
+      }
+    },
+    "Recommended Settings": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議設定"
+          }
+        }
+      }
+    },
+    "Refresh": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新整理"
+          }
+        }
+      }
+    },
+    "Reinstall Helper": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新安裝輔助程式"
+          }
+        }
+      }
+    },
+    "Remaining": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩餘"
+          }
+        }
+      }
+    },
+    "Remove point": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除節點"
+          }
+        }
+      }
+    },
+    "Requirements": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需求"
+          }
+        }
+      }
+    },
+    "Reset Charging?": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要重設充電嗎？"
+          }
+        }
+      }
+    },
+    "Reset Settings": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重設設定"
+          }
+        }
+      }
+    },
+    "Reset charging to default when app quits.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束 App 時將充電重設為預設值。"
+          }
+        }
+      }
+    },
+    "Reset on Quit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束時重設"
+          }
+        }
+      }
+    },
+    "Reset to Default": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重設為預設值"
+          }
+        }
+      }
+    },
+    "Resets all SMC charging keys to factory defaults.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將所有 SMC 充電數值重設為出廠預設。"
+          }
+        }
+      }
+    },
+    "Resting": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "靜置中"
+          }
+        }
+      }
+    },
+    "Returning to your limit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在回到你的上限"
+          }
+        }
+      }
+    },
+    "Reveals the raw values behind each verdict: vendor/product IDs, the cable's e-marker VDO, and the port's transports.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示每項判斷背後的原始數值：廠商與產品 ID、線材的 e-marker VDO，以及連接埠支援的傳輸方式。"
+          }
+        }
+      }
+    },
+    "Rules": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則"
+          }
+        }
+      }
+    },
+    "Run Setup Again": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新執行設定"
+          }
+        }
+      }
+    },
+    "Run in Terminal:": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在終端機執行："
+          }
+        }
+      }
+    },
+    "Running on battery power": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在使用電池供電"
+          }
+        }
+      }
+    },
+    "Running on battery, using %@.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用電池中，耗電 %@。"
+          }
+        }
+      }
+    },
+    "Runs a full charge-discharge-recharge cycle to recalibrate the battery gauge.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行完整的充電、放電、再充電循環，以重新校正電量計。"
+          }
+        }
+      }
+    },
+    "SMC Keys": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMC 數值"
+          }
+        }
+      }
+    },
+    "SMC unavailable": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法使用 SMC"
+          }
+        }
+      }
+    },
+    "Safety": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全"
+          }
+        }
+      }
+    },
+    "Safety guard active": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全保護啟用中"
+          }
+        }
+      }
+    },
+    "Sailing Mode": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "航行模式"
+          }
+        }
+      }
+    },
+    "Sailing Mode deactivated.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已關閉航行模式。"
+          }
+        }
+      }
+    },
+    "Sailing Mode is off. The charge limit acts as a direct cap.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "航行模式已關閉，充電上限即為固定上限。"
+          }
+        }
+      }
+    },
+    "Sailing mode disabled.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停用航行模式。"
+          }
+        }
+      }
+    },
+    "Sailing mode enabled": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已啟用航行模式"
+          }
+        }
+      }
+    },
+    "Sailing mode enabled with %lld%% spread.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已啟用航行模式，浮動範圍 %lld%%。"
+          }
+        }
+      }
+    },
+    "Sat": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "六"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存"
+          }
+        }
+      }
+    },
+    "Schedule": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排程"
+          }
+        }
+      }
+    },
+    "Schedule '%@' disabled.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停用排程「%@」。"
+          }
+        }
+      }
+    },
+    "Schedule '%@' enabled.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已啟用排程「%@」。"
+          }
+        }
+      }
+    },
+    "Schedule '%@' not found. Available: %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到排程「%@」。可用的排程：%@"
+          }
+        }
+      }
+    },
+    "Schedule Name": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排程名稱"
+          }
+        }
+      }
+    },
+    "Schedule Time": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排程時間"
+          }
+        }
+      }
+    },
+    "Schedule set: charge to 100%% by %lld:00.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已設定排程：%lld:00 前充到 100%%。"
+          }
+        }
+      }
+    },
+    "Scheduled: charge to 100%% by 8:00 AM. Will revert to %lld%% after.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已排程：上午 8:00 前充到 100%%，之後恢復為 %lld%%。"
+          }
+        }
+      }
+    },
+    "Scheduler": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排程器"
+          }
+        }
+      }
+    },
+    "Serious": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "嚴重"
+          }
+        }
+      }
+    },
+    "Set Battery Mode": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定電池模式"
+          }
+        }
+      }
+    },
+    "Set Charge Limit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定充電上限"
+          }
+        }
+      }
+    },
+    "Set Charge Schedule": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定充電排程"
+          }
+        }
+      }
+    },
+    "Set Discharge": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定放電"
+          }
+        }
+      }
+    },
+    "Set Heat Protection": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定高溫保護"
+          }
+        }
+      }
+    },
+    "Set Sailing Mode": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定航行模式"
+          }
+        }
+      }
+    },
+    "Set Schedule Active": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定排程啟用狀態"
+          }
+        }
+      }
+    },
+    "Set Wattly to charge to 100% by a specific time.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓 Wattly 在指定時間前充到 100%。"
+          }
+        }
+      }
+    },
+    "Set the Wattly battery charge limit percentage.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定 Wattly 的電池充電上限百分比。"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定"
+          }
+        }
+      }
+    },
+    "Show Battery Percentage": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示電量百分比"
+          }
+        }
+      }
+    },
+    "Show Power (Watts)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示功率（瓦）"
+          }
+        }
+      }
+    },
+    "Show details": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示詳細資訊"
+          }
+        }
+      }
+    },
+    "Show technical details": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示技術細節"
+          }
+        }
+      }
+    },
+    "Shows a tiny line chart of recent battery level in the menu bar.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在選單列顯示近期電量的小型折線圖。"
+          }
+        }
+      }
+    },
+    "Shows raw battery percentage from hardware alongside macOS-smoothed value.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同時顯示硬體原始電量與 macOS 平滑後的數值。"
+          }
+        }
+      }
+    },
+    "Skipped": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已略過"
+          }
+        }
+      }
+    },
+    "Sleep Behavior": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "睡眠行為"
+          }
+        }
+      }
+    },
+    "Sleep prevention active.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已防止睡眠。"
+          }
+        }
+      }
+    },
+    "Small": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小"
+          }
+        }
+      }
+    },
+    "Smart Alerts": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智慧警示"
+          }
+        }
+      }
+    },
+    "Smart alerts for battery health": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池健康智慧警示"
+          }
+        }
+      }
+    },
+    "Smart battery alerts active.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智慧電池警示已啟用。"
+          }
+        }
+      }
+    },
+    "Smart battery charge management for your Mac. Wattly helps extend your battery lifespan by controlling charge limits, monitoring temperature, and optimizing charging behavior.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為你的 Mac 提供智慧充電管理。Wattly 透過控制充電上限、監測溫度與最佳化充電行為，幫助延長電池壽命。"
+          }
+        }
+      }
+    },
+    "Some settings are managed by your organization": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分設定由你的組織管理"
+          }
+        }
+      }
+    },
+    "Spread": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浮動範圍"
+          }
+        }
+      }
+    },
+    "Spread Percent": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浮動百分比"
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始"
+          }
+        }
+      }
+    },
+    "Start Battery Calibration": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始電池校正"
+          }
+        }
+      }
+    },
+    "Start Benchmark": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始測試"
+          }
+        }
+      }
+    },
+    "Start Calibration": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始校正"
+          }
+        }
+      }
+    },
+    "Start an automated battery calibration cycle.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始自動電池校正循環。"
+          }
+        }
+      }
+    },
+    "Start or stop active discharge to the charge limit.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始或停止主動放電至充電上限。"
+          }
+        }
+      }
+    },
+    "Start with defaults": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用預設值開始"
+          }
+        }
+      }
+    },
+    "Stay informed about important battery events.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掌握重要的電池事件。"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        }
+      }
+    },
+    "Stop charging when sleeping": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "睡眠時停止充電"
+          }
+        }
+      }
+    },
+    "Summary": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "摘要"
+          }
+        }
+      }
+    },
+    "Sun": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日"
+          }
+        }
+      }
+    },
+    "Support": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支援程度"
+          }
+        }
+      }
+    },
+    "Switch Wattly to a battery mode: Protect, Travel, or Full Power.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 Wattly 切換為電池模式：保護、旅行或全力。"
+          }
+        }
+      }
+    },
+    "Switched to %@ mode — %@.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已切換為%@模式：%@。"
+          }
+        }
+      }
+    },
+    "System": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統"
+          }
+        }
+      }
+    },
+    "System control": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統控制"
+          }
+        }
+      }
+    },
+    "System draw": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統耗電"
+          }
+        }
+      }
+    },
+    "System power assertion active": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統電源宣告作用中"
+          }
+        }
+      }
+    },
+    "System thermal state is critical": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統溫度已達危急"
+          }
+        }
+      }
+    },
+    "System thermal state is too high": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統溫度過高"
+          }
+        }
+      }
+    },
+    "Take Control": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取得控制"
+          }
+        }
+      }
+    },
+    "Target": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標"
+          }
+        }
+      }
+    },
+    "Target percent": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標百分比"
+          }
+        }
+      }
+    },
+    "Technical details": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "技術細節"
+          }
+        }
+      }
+    },
+    "Temperature": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫度"
+          }
+        }
+      }
+    },
+    "Temperature Threshold": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫度門檻"
+          }
+        }
+      }
+    },
+    "Temperature returned to normal — charging resumed.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫度已恢復正常，已繼續充電。"
+          }
+        }
+      }
+    },
+    "Temperature → RPM curve": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫度 → 轉速曲線"
+          }
+        }
+      }
+    },
+    "Temporary Override": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "臨時覆寫"
+          }
+        }
+      }
+    },
+    "Temporary full charge": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "臨時充滿"
+          }
+        }
+      }
+    },
+    "Temporary override is active": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "臨時覆寫中"
+          }
+        }
+      }
+    },
+    "Text Size": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字大小"
+          }
+        }
+      }
+    },
+    "The CPU is running at full speed — no throttling recorded.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU 全速運作，沒有降頻紀錄。"
+          }
+        }
+      }
+    },
+    "The CPU is running below full clock speed due to thermal or power limits.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU 因溫度或電力限制而降頻運作。"
+          }
+        }
+      }
+    },
+    "The Mac is currently running from battery reserve.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 目前使用電池電力運作。"
+          }
+        }
+      }
+    },
+    "The adapter can't keep up, so the battery is adding %@.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉接器電力不足，電池正在補充 %@。"
+          }
+        }
+      }
+    },
+    "The adapter is powering your Mac and charging the battery at %@.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉接器正在供電給 Mac，並以 %@ 為電池充電。"
+          }
+        }
+      }
+    },
+    "The adapter is powering your Mac. The battery is resting — not charging or draining.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉接器正在供電給 Mac，電池靜置中：沒有充電也沒有放電。"
+          }
+        }
+      }
+    },
+    "The maximum charge level Wattly should hold.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly 要維持的最高電量。"
+          }
+        }
+      }
+    },
+    "The system has plenty of thermal headroom.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統散熱餘裕充足。"
+          }
+        }
+      }
+    },
+    "The system is hot and may be reducing performance to cool down.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統溫度高，可能會降低效能來降溫。"
+          }
+        }
+      }
+    },
+    "The system is very hot and is actively throttling to protect hardware.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統溫度非常高，正在降頻以保護硬體。"
+          }
+        }
+      }
+    },
+    "The thermal safety guard still overrides manual speeds if temperatures exceed the ceiling.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫度超過上限時，溫度安全保護仍會覆寫手動轉速。"
+          }
+        }
+      }
+    },
+    "Thermal": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫度"
+          }
+        }
+      }
+    },
+    "Thermal pressure": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "熱壓力"
+          }
+        }
+      }
+    },
+    "Thermal safety guard forced fans back to system control": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫度安全保護已將風扇交回系統控制"
+          }
+        }
+      }
+    },
+    "Thermal state could not be determined.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法判斷溫度狀態。"
+          }
+        }
+      }
+    },
+    "Thermals are slightly elevated but well within limits.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫度略高，但仍在安全範圍內。"
+          }
+        }
+      }
+    },
+    "This Mac has no fans that Wattly can control (for example, a fanless MacBook Air). Temperature and charge features still work.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台 Mac 沒有 Wattly 能控制的風扇（例如無風扇的 MacBook Air）。溫度與充電功能仍可使用。"
+          }
+        }
+      }
+    },
+    "This cable's capabilities couldn't be read.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取此線材的規格。"
+          }
+        }
+      }
+    },
+    "This charger didn't report any power levels.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此充電器沒有回報任何功率檔位。"
+          }
+        }
+      }
+    },
+    "This will reset all charging controls (charge limit, inhibit, force discharge) to factory defaults.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這會將所有充電控制（充電上限、停止充電、強制放電）重設為出廠預設。"
+          }
+        }
+      }
+    },
+    "Threshold Celsius": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "門檻（攝氏）"
+          }
+        }
+      }
+    },
+    "Thu": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四"
+          }
+        }
+      }
+    },
+    "Time Remaining": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩餘時間"
+          }
+        }
+      }
+    },
+    "Time Window": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間範圍"
+          }
+        }
+      }
+    },
+    "Time to Full": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充滿所需時間"
+          }
+        }
+      }
+    },
+    "Timed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定時"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天"
+          }
+        }
+      }
+    },
+    "Toggle Charge Control": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換充電控制"
+          }
+        }
+      }
+    },
+    "Top Up": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補充電量"
+          }
+        }
+      }
+    },
+    "Top Up Active": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補充電量中"
+          }
+        }
+      }
+    },
+    "Top Up Battery": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補充電池電量"
+          }
+        }
+      }
+    },
+    "Top-up auto-reverted": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補充電量已自動恢復"
+          }
+        }
+      }
+    },
+    "Top-up cancelled": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消補充電量"
+          }
+        }
+      }
+    },
+    "Top-up started": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開始補充電量"
+          }
+        }
+      }
+    },
+    "Top-up started (Travel mode)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開始補充電量（旅行模式）"
+          }
+        }
+      }
+    },
+    "Transports": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳輸方式"
+          }
+        }
+      }
+    },
+    "Travel": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行"
+          }
+        }
+      }
+    },
+    "Try disabling Optimized Charging in System Settings → Battery": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請試著到「系統設定」→「電池」關閉最佳化充電"
+          }
+        }
+      }
+    },
+    "Tue": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二"
+          }
+        }
+      }
+    },
+    "Turn off in System Settings → Battery → Battery Health": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到「系統設定」→「電池」→「電池健康度」關閉"
+          }
+        }
+      }
+    },
+    "Turn on \"Pause Charging\" in the popover first.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先在彈出視窗中開啟「暫停充電」。"
+          }
+        }
+      }
+    },
+    "USB data only": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅 USB 資料傳輸"
+          }
+        }
+      }
+    },
+    "USB-C Ports": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB-C 連接埠"
+          }
+        }
+      }
+    },
+    "Uninstall Helper & Reset": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解除安裝輔助程式並重設"
+          }
+        }
+      }
+    },
+    "Unknown": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知"
+          }
+        }
+      }
+    },
+    "Unknown override cause": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "覆寫原因不明"
+          }
+        }
+      }
+    },
+    "Unplug and run a benchmark to measure your battery's real-world runtime. Run it the same way each time for comparable results.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拔除電源並執行測試，測量電池的實際續航。每次以相同方式執行，結果才能比較。"
+          }
+        }
+      }
+    },
+    "Unplug and start the benchmark while on battery power.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拔除電源，在使用電池時開始測試。"
+          }
+        }
+      }
+    },
+    "Unplugged": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已拔除電源"
+          }
+        }
+      }
+    },
+    "Unpredictable timing": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間難以預測"
+          }
+        }
+      }
+    },
+    "Unrestricted charging": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不限制充電"
+          }
+        }
+      }
+    },
+    "Unsupported": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支援"
+          }
+        }
+      }
+    },
+    "Unsupported hardware": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支援的硬體"
+          }
+        }
+      }
+    },
+    "Update Interval": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新頻率"
+          }
+        }
+      }
+    },
+    "Use Top Up for an immediate full charge, or pick a timed window.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用「補充電量」立即充滿，或選擇一個時間範圍。"
+          }
+        }
+      }
+    },
+    "Version": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本"
+          }
+        }
+      }
+    },
+    "Voltage": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電壓"
+          }
+        }
+      }
+    },
+    "Warm": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏熱"
+          }
+        }
+      }
+    },
+    "Watch thermal pressure, CPU throttling, and battery temperature; notify when a rule fires.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "監控熱壓力、CPU 降頻與電池溫度，規則觸發時通知你。"
+          }
+        }
+      }
+    },
+    "Wattly battery calibration in progress": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly 電池校正進行中"
+          }
+        }
+      }
+    },
+    "Wattly couldn't open a connection to the System Management Controller, so live power telemetry isn't available on this machine.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly 無法連線到系統管理控制器（SMC），因此這台機器無法提供即時電力數據。"
+          }
+        }
+      }
+    },
+    "Wattly is not running.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly 沒有在執行。"
+          }
+        }
+      }
+    },
+    "Wattly is protecting your battery": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly 正在保護你的電池"
+          }
+        }
+      }
+    },
+    "Wattly is ready to manage your battery.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly 已準備好管理你的電池。"
+          }
+        }
+      }
+    },
+    "Wattly manages charging around your configured battery care rules.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly 依照你設定的電池保養規則管理充電。"
+          }
+        }
+      }
+    },
+    "Wattly needs a background helper to communicate with battery hardware.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly 需要背景輔助程式才能與電池硬體溝通。"
+          }
+        }
+      }
+    },
+    "Wattly needs a privileged background helper to communicate with battery hardware.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly 需要具管理權限的背景輔助程式才能與電池硬體溝通。"
+          }
+        }
+      }
+    },
+    "Wattly reads port, cable, and charger details from the USB-C controller in Apple silicon Macs. Intel and older models don't publish them, so there's nothing to show here.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly 從 Apple 晶片 Mac 的 USB-C 控制器讀取連接埠、線材與充電器資訊。Intel 與較舊機型不提供這些資訊，因此這裡沒有內容。"
+          }
+        }
+      }
+    },
+    "Wattly watches the discharge and measures average power draw and temperature.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly 會監看放電過程，測量平均耗電與溫度。"
+          }
+        }
+      }
+    },
+    "Wattly: charging toward limit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly：正在充電至上限"
+          }
+        }
+      }
+    },
+    "Watts": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "瓦數"
+          }
+        }
+      }
+    },
+    "Wed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三"
+          }
+        }
+      }
+    },
+    "Weekly": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每週"
+          }
+        }
+      }
+    },
+    "Welcome to Wattly": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歡迎使用 Wattly"
+          }
+        }
+      }
+    },
+    "What each port, cable, charger, and device can actually do. Everything is read from your Mac's USB-C controller — nothing is changed.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個連接埠、線材、充電器與裝置實際支援的功能。所有資訊都從 Mac 的 USB-C 控制器讀取，不會做任何更改。"
+          }
+        }
+      }
+    },
+    "When enabled, Wattly can actively drain excess charge instead of waiting for natural use.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用後，Wattly 可以主動消耗多餘電量，不必等待自然使用。"
+          }
+        }
+      }
+    },
+    "Yes": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "是"
+          }
+        }
+      }
+    },
+    "Yesterday": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "昨天"
+          }
+        }
+      }
+    },
+    "You can remove it at any time from General → Uninstall Helper": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你可以隨時在「一般」→「解除安裝輔助程式」中移除"
+          }
+        }
+      }
+    },
+    "You can remove it at any time from Settings → Uninstall Helper.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你可以隨時在「設定」→「解除安裝輔助程式」中移除。"
+          }
+        }
+      }
+    },
+    "You choose the limit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由你決定上限"
+          }
+        }
+      }
+    },
+    "You're All Set!": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定完成！"
+          }
+        }
+      }
+    },
+    "Your Mac is drawing about %lld W right now.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 Mac 目前耗電約 %lld W。"
+          }
+        }
+      }
+    },
+    "Your Mac is hot — charging will resume when it cools down": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 溫度過高，降溫後會繼續充電"
+          }
+        }
+      }
+    },
+    "Your battery spent %.0fh above 90%% today — %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池今天有 %.0f 小時高於 90%%：%@"
+          }
+        }
+      }
+    },
+    "Your first few days with Wattly": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Wattly 的頭幾天"
+          }
+        }
+      }
+    },
+    "Your first week with Wattly": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Wattly 的第一週"
+          }
+        }
+      }
+    },
+    "avg %.0fW": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均 %.0fW"
+          }
+        }
+      }
+    },
+    "charged and holding": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已充電並維持"
+          }
+        }
+      }
+    },
+    "charged to X% and holding": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已充到 X% 並維持"
+          }
+        }
+      }
+    },
+    "consider lowering your limit.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議調低上限。"
+          }
+        }
+      }
+    },
+    "great!": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "很好！"
+          }
+        }
+      }
+    },
+    "health %+.1f%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "健康度 %+.1f%%"
+          }
+        }
+      }
+    },
+    "in use": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用中"
+          }
+        }
+      }
+    },
+    "macOS Optimized Charging": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 最佳化電池充電"
+          }
+        }
+      }
+    },
+    "macOS is overriding charge control": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 正在覆寫充電控制"
+          }
+        }
+      }
+    },
+    "macOS manages fan speed automatically. This is the default, safe state.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 自動管理風扇轉速。這是預設的安全狀態。"
+          }
+        }
+      }
+    },
+    "macOS may be overriding charge control": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 可能正在覆寫充電控制"
+          }
+        }
+      }
+    },
+    "macOS override cleared": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 覆寫已解除"
+          }
+        }
+      }
+    },
+    "macOS override detected": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偵測到 macOS 覆寫"
+          }
+        }
+      }
+    },
+    "macOS will show a \"Background Items Added\" notification — this is expected": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 會顯示「已加入背景項目」通知，這是正常的"
+          }
+        }
+      }
+    },
+    "macOS will show a \"Background Items Added\" notification — this is expected.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 會顯示「已加入背景項目」通知，這是正常的。"
+          }
+        }
+      }
+    },
+    "noon": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中午"
+          }
+        }
+      }
+    },
+    "not measured": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未測量"
+          }
+        }
+      }
+    },
+    "of ~1000 recommended": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "／建議上限約 1000 次"
+          }
+        }
+      }
+    },
+    "projected": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推算"
+          }
+        }
+      }
+    },
+    "reverts on unplug": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拔除電源後恢復"
+          }
+        }
+      }
+    },
+    "target %lld": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標 %lld"
+          }
+        }
+      }
+    },
+    "until empty": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後用完"
+          }
+        }
+      }
+    },
+    "until full": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後充滿"
+          }
+        }
+      }
+    },
+    "until unplug": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直到拔除電源"
+          }
+        }
+      }
+    },
+    "what can this cable/charger/device do?": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這條線材／充電器／裝置能做什麼？"
+          }
+        }
+      }
+    },
+    "~%lldh %lldm remaining": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩餘約 %lld 小時 %lld 分鐘"
+          }
+        }
+      }
+    },
+    "~%lldm remaining": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩餘約 %lld 分鐘"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
