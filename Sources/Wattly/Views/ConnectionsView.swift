@@ -402,7 +402,7 @@ private struct DeviceTreeRows: View {
                         Text(device.name)
                             .scaledFont(.caption, weight: .medium)
                         if let detail = detail(for: device) {
-                            Text(localized: detail)
+                            Text(verbatim: detail)
                                 .scaledFont(.caption2)
                                 .foregroundStyle(.secondary)
                         }

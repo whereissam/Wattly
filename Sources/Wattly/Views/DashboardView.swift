@@ -110,7 +110,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 6) {
                 if viewModel.batteryStatus?.isACConnected == true {
                     if let name = viewModel.batteryStatus?.adapterName, !name.isEmpty {
-                        Text(localized: name)
+                        Text(verbatim: name)
                             .scaledFont(.callout, weight: .medium)
                     }
                     if let watts = viewModel.batteryStatus?.adapterWatts {
