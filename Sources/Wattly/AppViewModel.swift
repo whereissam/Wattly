@@ -1144,12 +1144,14 @@ final class AppViewModel: ObservableObject {
     }
 
     /// Wait for the newly-installed helper daemon to become reachable,
-    /// then start charge control. Retries a few times to allow launchd
-    /// to launch the daemon after registration.
+    /// then start charge control. launchd can take several seconds to
+    /// register the job after SMJobBless, so back off for about 35 s in total;
+    /// a 2.5 s window was too short and left the app unconnected until relaunch.
     private func startChargeControlWhenReady() {
         Task { @MainActor in
-            for _ in 0..<5 {
-                try? await Task.sleep(nanoseconds: 500_000_000)
+            for attempt in 0..<12 {
+                let delay = min(0.5 * Double(attempt + 1), 4.0)
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                 helperClient.disconnect()
                 helperClient.connect()
                 if let version = try? await helperClient.getVersion() {

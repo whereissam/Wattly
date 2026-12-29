@@ -347,18 +347,21 @@ private struct HelperInstallSheet: View {
                     Text("Wattly needs a background helper to communicate with battery hardware.")
                 } icon: {
                     Image(systemName: "battery.100percent")
+                        .frame(width: 22)
                 }
 
                 Label {
                     Text("macOS will show a \"Background Items Added\" notification — this is expected.")
                 } icon: {
                     Image(systemName: "bell")
+                        .frame(width: 22)
                 }
 
                 Label {
                     Text("You can remove it at any time from Settings → Uninstall Helper.")
                 } icon: {
                     Image(systemName: "trash")
+                        .frame(width: 22)
                 }
             }
             .scaledFont(.subheadline)
