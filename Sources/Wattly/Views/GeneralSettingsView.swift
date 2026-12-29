@@ -266,11 +266,11 @@ struct GeneralSettingsView: View {
     private func debugRow(_ label: String, _ value: String, _ color: Color) -> some View {
         HStack {
             Text(label)
-                .scaledFont(.caption)
+                .scaledFont(.body)
             Spacer()
             Text(value)
                 .foregroundStyle(color)
-                .scaledFont(size: 10, design: .monospaced)
+                .scaledFont(size: 12, design: .monospaced)
         }
     }
     #endif
@@ -291,9 +291,9 @@ struct GeneralSettingsView: View {
             }
 
             Text("Wattly")
-                .scaledFont(.headline)
+                .scaledFont(.title3, weight: .semibold)
             Text("Battery charge limiter for macOS")
-                .scaledFont(.caption)
+                .scaledFont(.callout)
                 .foregroundStyle(.secondary)
 
             if let hw = viewModel.hardwareInfo {
@@ -301,18 +301,18 @@ struct GeneralSettingsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text("Hardware")
-                                .scaledFont(.caption)
+                                .scaledFont(.body)
                             Spacer()
                             Text("\(hw.modelIdentifier) (\(hw.chipName))")
-                                .scaledFont(.caption)
+                                .scaledFont(.body)
                                 .foregroundStyle(.secondary)
                         }
                         HStack {
                             Text("Support")
-                                .scaledFont(.caption)
+                                .scaledFont(.body)
                             Spacer()
                             Text(hw.support.rawValue)
-                                .scaledFont(.caption)
+                                .scaledFont(.body)
                                 .foregroundStyle(hw.support == .full ? .green : .orange)
                         }
                     }
