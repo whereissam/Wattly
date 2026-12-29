@@ -1351,4 +1351,5 @@
 * [x] **Third-party notices** — `THIRD_PARTY_NOTICES.md`; source headers now point there instead of the untracked `smctl/LICENSE` (2026-12-29, `chore/open-source-prep`). Covers smctl (MIT), WhatCable cable database (MIT), linux-usb.org `usb.ids` subset (GPL-2.0-or-later / BSD-3-Clause)
 * [x] **Untrack private files** (2026-12-29, `chore/open-source-prep`) — `pitch-deck.html`, `.claude/` (kept locally, gitignored)
 * [x] **Fresh clone builds** — verified: fresh clone + `make test` passes (2026-12-29, `chore/open-source-prep`) — `scripts/build.sh` and a `Makefile` build the Rust SMC static library first; README Quick Start updated
+* [x] **`build.sh --sign` works without a provisioning profile** (2026-12-30, `chore/open-source-prep`) — xcodebuild builds unsigned and `codesign` signs widget, helper and app (no `--deep`, which could overwrite the nested identifiers); any Apple-issued certificate works, README explains how to pick one
 * [x] **CI** — `.github/workflows/ci.yml`, GitHub Actions: cargo build, `swift build`, `swift test` on macOS

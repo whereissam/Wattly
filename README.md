@@ -108,7 +108,12 @@ make app   # same as ./scripts/build.sh --release
 ```
 
 Building with plain `swift build` also works once `./scripts/build-rust.sh` has been run once.
-To sign with your own Apple team, set `DEVELOPMENT_TEAM` when calling `scripts/build.sh --sign`.
+The privileged helper only installs from a signed build. Sign with any Apple-issued certificate you have (a free Apple Development one works; no provisioning profile needed):
+
+```bash
+security find-identity -v -p codesigning   # pick an identity
+./scripts/build.sh --release --sign "Apple Development: Your Name (XXXXXXXXXX)"
+```
 
 1. Drag `Wattly.app` to `/Applications` and launch it.
 2. Click the battery icon in the menu bar.
