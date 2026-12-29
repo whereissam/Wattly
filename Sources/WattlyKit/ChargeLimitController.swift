@@ -291,7 +291,7 @@ public final class ChargeLimitController: @unchecked Sendable {
 
     // MARK: - Core Logic
 
-    private func evaluate(status: BatteryStatus) {
+    func evaluate(status: BatteryStatus) {
         lock.lock()
         let limit = _limitPercent
         let state = _state
@@ -402,40 +402,49 @@ public final class ChargeLimitController: @unchecked Sendable {
         return wasActive
     }
 
-    private func inhibitCharging(reason: InhibitReason = .limitReached) {
-        lock.lock()
-        _inhibitActive = true
-        _lastInhibitReason = reason
-        lock.unlock()
+    // Enforcement state (`_inhibitActive`, `_dischargeActive`) is set only
+    // after the helper confirms the write. Setting it up front made the UI
+    // say "Limit Reached" / "Discharging to 80%" with no helper installed,
+    // when nothing was being enforced.
 
+    private func inhibitCharging(reason: InhibitReason = .limitReached) {
         let keys = hardwareInfo.smcKeys
         let verifyKey = keys.inhibitChargingKey ?? keys.inhibitChargingFallbackKey
         Task {
-            try? await helperClient.setInhibitCharging(enabled: true)
+            do {
+                try await helperClient.setInhibitCharging(enabled: true)
+            } catch {
+                return
+            }
+            lock.withLock {
+                _inhibitActive = true
+                _lastInhibitReason = reason
+            }
             if let key = verifyKey {
                 verifier.scheduleVerification(key: key, expectedValue: 0x01)
             }
+            publishState()
         }
-
-        publishState()
     }
 
     private func resumeCharging(reason: InhibitReason = .belowResume) {
-        lock.lock()
-        _inhibitActive = false
-        _lastInhibitReason = reason
-        lock.unlock()
-
         let keys = hardwareInfo.smcKeys
         let verifyKey = keys.inhibitChargingKey ?? keys.inhibitChargingFallbackKey
         Task {
-            try? await helperClient.setInhibitCharging(enabled: false)
+            do {
+                try await helperClient.setInhibitCharging(enabled: false)
+            } catch {
+                return
+            }
+            lock.withLock {
+                _inhibitActive = false
+                _lastInhibitReason = reason
+            }
             if let key = verifyKey {
                 verifier.scheduleVerification(key: key, expectedValue: 0x00)
             }
+            publishState()
         }
-
-        publishState()
     }
 
     private func resumeChargingIfNeeded() {
@@ -460,18 +469,20 @@ public final class ChargeLimitController: @unchecked Sendable {
     }
 
     private func startDischarge() {
-        lock.lock()
-        _dischargeActive = true
-        _inhibitActive = true
-        _lastInhibitReason = .activeDischarge
-        lock.unlock()
-
         Task {
-            try? await helperClient.setInhibitCharging(enabled: true)
-            try? await helperClient.setForceDischarge(enabled: true)
+            do {
+                try await helperClient.setInhibitCharging(enabled: true)
+            } catch {
+                return
+            }
+            let discharging = (try? await helperClient.setForceDischarge(enabled: true)) != nil
+            lock.withLock {
+                _inhibitActive = true
+                _dischargeActive = discharging
+                if discharging { _lastInhibitReason = .activeDischarge }
+            }
+            publishState()
         }
-
-        publishState()
     }
 
     private func stopDischarge() {
