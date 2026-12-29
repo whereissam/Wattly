@@ -1355,7 +1355,7 @@
 * [x] **Controls** — native menu picker; steppers for numeric ranges; segmented control for 2–4 choices; section header icons larger than row icons, no icon tiles; remaining fixed-size text follows the Text Size setting
 * [x] **Helper install errors** — plain-language messages (e.g. unsigned build) instead of "CFErrorDomainLaunchd error 4" (`HelperInstallErrorTests`)
 * [ ] **Charge Status says "Discharging to 80%" with no helper installed** — control state claims discharging while amperage is 0 and nothing is enforcing; needs a look at how `controlState` is derived when the helper is absent
-* [ ] **App icon redesign** — 3 options drawn (A: battery with 80% limit line, B: ring + bolt, C: light battery); waiting for the user's pick
+* [x] **App icon redesign** — new vector icon (battery holding at a dotted 80% limit line); `logo.svg`, `logo.png`, `Sources/Wattly/Resources/AppIcon.icns` (all sizes 16–1024 rendered from the SVG)
 
 ## Step 38: Traditional Chinese (zh-TW) localization (2026-12-29, `feat/zh-hant`)
 
