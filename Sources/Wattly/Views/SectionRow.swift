@@ -121,11 +121,17 @@ struct TooltipButton: View {
                 .foregroundStyle(.tertiary)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("More info")
+        .accessibilityHint(text)
         .popover(isPresented: $showPopover) {
+            // Fixed width + vertical fixedSize so the popover grows to fit the
+            // whole text instead of truncating it to one line.
             Text(text)
-                .scaledFont(.caption)
+                .scaledFont(.callout)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 260, alignment: .leading)
                 .padding(12)
-                .frame(maxWidth: 250)
         }
     }
 }
