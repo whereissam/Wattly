@@ -1,5 +1,5 @@
 // Ported from smctl (https://github.com/leaperone/smctl), MIT License.
-// Copyright (c) leaperone. See smctl/LICENSE.
+// Copyright (c) leaperone. See THIRD_PARTY_NOTICES.md.
 
 import Foundation
 

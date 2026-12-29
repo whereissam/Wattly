@@ -1342,3 +1342,13 @@
 * [ ] **TUI dashboard + `--monitor` CLI** — full-screen terminal view; streaming/JSON output
 * [ ] **Widget power sparkline** — desktop widget power chart
 * [ ] **Community cable-model database & "Add this cable"** — brand/model match beyond vendor name; report-a-cable flow
+
+## Step 36: Open-source release prep
+
+> Make the repo safe and buildable for the public. Hardware identifiers (Mac serial/UUID in an old ioreg fixture, monitor serial, Thunderbolt domain UUIDs) were already scrubbed from all history and force-pushed on 2026-12-29.
+
+* [x] **LICENSE** — MIT, `LICENSE` (2026-12-29, `chore/open-source-prep`)
+* [x] **Third-party notices** — `THIRD_PARTY_NOTICES.md`; source headers now point there instead of the untracked `smctl/LICENSE` (2026-12-29, `chore/open-source-prep`). Covers smctl (MIT), WhatCable cable database (MIT), linux-usb.org `usb.ids` subset (GPL-2.0-or-later / BSD-3-Clause)
+* [x] **Untrack private files** (2026-12-29, `chore/open-source-prep`) — `pitch-deck.html`, `.claude/` (kept locally, gitignored)
+* [x] **Fresh clone builds** — verified: fresh clone + `make test` passes (2026-12-29, `chore/open-source-prep`) — `scripts/build.sh` and a `Makefile` build the Rust SMC static library first; README Quick Start updated
+* [x] **CI** — `.github/workflows/ci.yml`, GitHub Actions: cargo build, `swift build`, `swift test` on macOS

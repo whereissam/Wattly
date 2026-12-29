@@ -7,6 +7,7 @@ set -euo pipefail
 #   ./scripts/build.sh --release          # Release build
 #   ./scripts/build.sh --release --sign "Apple Development: ..."
 #   ./scripts/build.sh --release --sign "..." --notarize
+#   DEVELOPMENT_TEAM=XXXXXXXXXX ./scripts/build.sh --release --sign "..."   # your own team
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
@@ -55,6 +56,10 @@ OUTPUT_DIR="$PROJECT_DIR/.build/bundle"
 APP_BUNDLE="$OUTPUT_DIR/$APP_NAME.app"
 DMG_PATH="$OUTPUT_DIR/$APP_NAME.dmg"
 
+# The Swift targets link the Rust SMC static library, so build it first.
+echo "==> Building Rust SMC library..."
+"$SCRIPT_DIR/build-rust.sh"
+
 # Ensure Xcode project is up to date
 echo "==> Generating Xcode project..."
 cd "$PROJECT_DIR"
@@ -74,7 +79,7 @@ if [[ -n "$SIGN_IDENTITY" ]]; then
         CODE_SIGN_IDENTITY="Apple Development"
         CODE_SIGNING_REQUIRED=YES
         CODE_SIGN_STYLE=Automatic
-        DEVELOPMENT_TEAM=7G8HX9M7MF
+        DEVELOPMENT_TEAM="${DEVELOPMENT_TEAM:-7G8HX9M7MF}"
     )
 else
     SIGN_ARGS=(CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO)

@@ -94,13 +94,21 @@ Safely influence macOS charging behavior when possible, and otherwise inform use
 
 ## Quick Start
 
-```bash
-# Build
-swift build
+Requirements: macOS 14+, Xcode 16 (Swift 6), and a Rust toolchain (`rustup`, for the SMC static library in `rust/smc`).
 
-# Or build a release .app bundle
-./scripts/build.sh --release
+```bash
+# Build (builds the Rust library first, then the Swift package)
+make build
+
+# Run the tests
+make test
+
+# Or build a release .app bundle + DMG
+make app   # same as ./scripts/build.sh --release
 ```
+
+Building with plain `swift build` also works once `./scripts/build-rust.sh` has been run once.
+To sign with your own Apple team, set `DEVELOPMENT_TEAM` when calling `scripts/build.sh --sign`.
 
 1. Drag `Wattly.app` to `/Applications` and launch it.
 2. Click the battery icon in the menu bar.
@@ -200,4 +208,5 @@ docs/
 
 ## License
 
-TBD
+Wattly is released under the [MIT License](LICENSE). It includes code and data
+from other open-source projects; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
