@@ -23,9 +23,9 @@ struct SectionRow<Trailing: View>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            SectionLeadingIcon(icon: icon)
+            SectionLeadingIcon(icon: icon, size: 13)
             Text(title)
-                .scaledFont(.subheadline, weight: .medium)
+                .scaledFont(.body)
             if let tooltip {
                 TooltipButton(tooltip)
             }
@@ -144,10 +144,10 @@ struct SectionHeader: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            SectionLeadingIcon(icon: icon, size: 14)
+            SectionLeadingIcon(icon: icon, size: 15, color: .primary)
             Text(title)
-                .scaledFont(.subheadline, weight: .semibold)
-                .foregroundStyle(.secondary)
+                .scaledFont(size: 14, weight: .semibold)
+                .foregroundStyle(.primary)
         }
         .padding(.top, 8)
     }
@@ -166,16 +166,14 @@ struct LockBadge: View {
 
 private struct SectionLeadingIcon: View {
     let icon: Image
-    var size: CGFloat = 16
+    var size: CGFloat = 14
+    var color: Color = .secondary
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(.white.opacity(0.06))
-            icon
-                .scaledFont(size: size, weight: .semibold)
-                .foregroundStyle(.secondary)
-        }
-        .frame(width: 28, height: 28)
+        // Plain glyph in a fixed-width slot so row titles line up; no tile behind it.
+        icon
+            .scaledFont(size: size, weight: .medium)
+            .foregroundStyle(color)
+            .frame(width: size + 8, alignment: .center)
     }
 }

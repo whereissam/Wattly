@@ -416,9 +416,6 @@ struct CompactPopover: View {
     private var condensedStatus: some View {
         if let override = viewModel.chargeOverride {
             HStack {
-                Circle()
-                    .fill(.blue)
-                    .frame(width: 6, height: 6)
                 Text(override.mode == .untilUnplug
                      ? "Charging to 100% — reverts on unplug"
                      : "Charging to 100%")
@@ -433,9 +430,6 @@ struct CompactPopover: View {
             }
         } else if let state = viewModel.controlState, state.isDischarging {
             HStack {
-                Circle()
-                    .fill(.orange)
-                    .frame(width: 6, height: 6)
                 Text("\(viewModel.batteryStatus?.currentPercent ?? 0)% → \(state.limitPercent)%")
                     .scaledFont(.caption, monospacedDigit: true)
                     .foregroundStyle(.orange)
@@ -476,9 +470,6 @@ struct CompactPopover: View {
             }
         } else if viewModel.chargeControlEnabled, let state = viewModel.controlState {
             HStack(spacing: 4) {
-                Circle()
-                    .fill(.green)
-                    .frame(width: 6, height: 6)
                 Text(state.statusDescription)
                     .scaledFont(.caption)
                     .foregroundStyle(.secondary)

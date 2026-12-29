@@ -3,7 +3,7 @@ import Foundation
 
 extension Bundle {
     /// In Xcode (non-SPM) builds, `Bundle.module` resolves to `Bundle.main`
-    /// so that PDF resources in Sources/Wattly/Resources/ are found inside the .app bundle.
+    /// so that bundled resources (Wattly PDFs, USBKit usb.ids) are found inside the .app bundle.
     static let module = Bundle.main
 }
 #endif

@@ -92,7 +92,7 @@ struct StyledSlider: View {
                     .frame(height: trackHeight)
 
                 Capsule()
-                    .fill(disabled ? Color(.separatorColor) : tint)
+                    .fill(disabled ? Color(.separatorColor) : Color.accentColor)
                     .frame(width: max(thumbX, 0), height: trackHeight)
 
                 Circle()

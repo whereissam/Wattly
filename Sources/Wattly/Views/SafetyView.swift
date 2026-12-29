@@ -38,12 +38,13 @@ struct SafetyView: View {
                         Text("Temperature Threshold")
                             .scaledFont(.caption, weight: .medium)
                         Spacer()
-                        StyledPicker(
-                            selection: Binding(
+                        ValueStepper(
+                            value: Binding(
                                 get: { viewModel.heatThresholdCelsius },
                                 set: { viewModel.updateHeatThreshold($0) }
                             ),
-                            options: Array(stride(from: 30.0, through: 45.0, by: 1.0)),
+                            range: 30.0...45.0,
+                            step: 1.0,
                             label: { "\(Int($0))\u{00B0}C" }
                         )
                     }

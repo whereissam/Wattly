@@ -39,7 +39,7 @@ struct MenuBarSettingsView: View {
                 .font(.system(size: 20))
                 .frame(height: 24)
             Text(style.rawValue)
-                .font(.system(size: 9, weight: .medium))
+                .scaledFont(size: 9, weight: .medium)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity)
@@ -95,7 +95,7 @@ struct MenuBarSettingsView: View {
                     Divider()
 
                     SectionRow(Image(systemName: "clock"), "Update Interval") {
-                        StyledPicker(
+                        PillSegmentedPicker(
                             selection: $viewModel.menuBarUpdateInterval,
                             options: [1.0, 5.0, 15.0, 30.0],
                             label: { "\(Int($0))s" }

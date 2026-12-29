@@ -130,9 +130,6 @@ struct MainWindowView: View {
 
             if viewModel.chargeControlEnabled {
                 HStack(spacing: 4) {
-                    Circle()
-                        .fill(.green)
-                        .frame(width: 6, height: 6)
                     Text("Charge control active")
                         .scaledFont(.caption2)
                         .foregroundStyle(.secondary)

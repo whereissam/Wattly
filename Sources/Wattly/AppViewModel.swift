@@ -351,7 +351,11 @@ final class AppViewModel: ObservableObject {
                 if case .acDisconnected = event { self.chargeCompletionNotified = false }
                 BatteryHistory.shared.recordSample(from: status)
                 StressScoreEngine.shared.recordSample(status: status)
-                PowerHistory.shared.recordSample(systemWatts: PowerFlowData.from(status).systemWatts)
+                // Only record real measurements; an unmeasured AC draw is not 0 W.
+                let flow = PowerFlowData.from(status)
+                if flow.systemWattsKnown {
+                    PowerHistory.shared.recordSample(systemWatts: flow.systemWatts)
+                }
                 ChargeSessionLog.shared.recordSample(status: status)
                 HealthReport.shared.evaluate()
                 self.todayStressScore = StressScoreEngine.shared.todayScore()
@@ -1129,7 +1133,10 @@ final class AppViewModel: ObservableObject {
         } else {
             helperInstalled = false
             if let err = cfError?.takeRetainedValue() {
-                helperInstallError = CFErrorCopyDescription(err) as String? ?? "Unknown error"
+                helperInstallError = HelperInstallError.message(
+                    code: CFErrorGetCode(err),
+                    appIsTeamSigned: HelperInstallError.currentAppIsTeamSigned()
+                )
             } else {
                 helperInstallError = "Failed to install helper (unknown error)."
             }

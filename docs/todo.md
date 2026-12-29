@@ -1342,3 +1342,17 @@
 * [ ] **TUI dashboard + `--monitor` CLI** — full-screen terminal view; streaming/JSON output
 * [ ] **Widget power sparkline** — desktop widget power chart
 * [ ] **Community cable-model database & "Add this cable"** — brand/model match beyond vendor name; report-a-cable flow
+
+## Step 37: Display polish & correctness pass (2026-12-29, `feat/display-polish`)
+
+* [x] **Xcode app build fixed** — `project.yml` was missing the `USBKit` target since the Connections tab landed, so `scripts/build.sh` failed; usb.ids now bundled into the app
+* [x] **Setup wizard fits the window** — sheet was 620pt tall in a 600pt window, pushing Back/Next off-screen; choice cards are real buttons (VoiceOver/keyboard) with equal heights
+* [x] **Chip name** — shows "Apple M4 Pro" not "Apple M4"; unknown future Apple chips no longer fall back to M1 (full support) but to the cautious M4 path (`HardwareDetectorTests`)
+* [x] **Honest power numbers** — the adapter's *rating* was shown/recorded as the Mac's draw; `PowerFlowData.systemWattsKnown` + optional SMC measurement; history, widgets, Shortcuts and the dashboard show "not measured" instead (`PowerFlowModelTests`)
+* [x] **Power Flow redesign** — node diagram (Adapter / Battery / Mac) with animated flow, full-width, scales with text size, respects Reduce Motion
+* [x] **Calmer visual system** — neutral cards and page background (no tinted glows/blobs), neutral icons, accent color only on controls, color only for warnings; removed decorative dots and trend sparklines
+* [x] **Dashboard** — two-column grid at the default window size, aligned stat tiles, no duplicate Battery Level card; "Time Remaining" no longer says "Fully charged" at 95%
+* [x] **Controls** — native menu picker; steppers for numeric ranges; segmented control for 2–4 choices; section header icons larger than row icons, no icon tiles; remaining fixed-size text follows the Text Size setting
+* [x] **Helper install errors** — plain-language messages (e.g. unsigned build) instead of "CFErrorDomainLaunchd error 4" (`HelperInstallErrorTests`)
+* [ ] **Charge Status says "Discharging to 80%" with no helper installed** — control state claims discharging while amperage is 0 and nothing is enforcing; needs a look at how `controlState` is derived when the helper is absent
+* [ ] **App icon redesign** — current logo to be redrawn (in progress, separate PR)

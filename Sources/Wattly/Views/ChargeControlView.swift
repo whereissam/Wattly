@@ -46,31 +46,19 @@ struct ChargeControlView: View {
                             .foregroundStyle(.primary.opacity(0.72))
                     }
 
-                    Spacer()
-
-                    VStack(alignment: .trailing, spacing: 8) {
-                        strategyBadge(title: "Limit \(viewModel.chargeLimitPercent)%", tint: .green)
-
-                        if viewModel.sailingModeEnabled {
-                            strategyBadge(title: "Sailing ±\(viewModel.sailingSpread)%", tint: .yellow)
-                        }
-
-                        if viewModel.controlState?.isDischarging == true {
-                            strategyBadge(title: "Discharging", tint: .orange)
-                        }
-                    }
+                    Spacer(minLength: 0)
                 }
 
                 HStack(spacing: 10) {
                     strategyStat(
                         title: "Current limit",
                         value: "\(viewModel.chargeLimitPercent)%",
-                        tint: .green
+                        tint: .secondary
                     )
                     strategyStat(
                         title: "Floor",
                         value: "\(viewModel.hardFloor)%",
-                        tint: .blue
+                        tint: .secondary
                     )
                     strategyStat(
                         title: "Override",
@@ -112,7 +100,7 @@ struct ChargeControlView: View {
                     ),
                     range: 20...100,
                     step: 5,
-                    tint: .green,
+                    tint: .accentColor,
                     disabled: !viewModel.experimentalEnabled,
                     suffix: "%"
                 )
@@ -121,14 +109,14 @@ struct ChargeControlView: View {
                     inlineInfoPill(
                         icon: "arrow.left.and.right",
                         text: "Holding at \(viewModel.chargeLimitPercent)%",
-                        tint: .green
+                        tint: .secondary
                     )
 
                     if viewModel.sailingModeEnabled {
                         inlineInfoPill(
                             icon: "sailboat",
                             text: "Range \(max(viewModel.chargeLimitPercent - viewModel.sailingSpread, viewModel.hardFloor))-\(viewModel.chargeLimitPercent)%",
-                            tint: .yellow
+                            tint: .secondary
                         )
                     }
                 }
@@ -143,7 +131,7 @@ struct ChargeControlView: View {
                 } else if let state = viewModel.controlState {
                     statusPanel(
                         text: state.statusDescription,
-                        tint: state.confidence == .degraded ? .yellow : .green
+                        tint: state.confidence == .degraded ? .yellow : .secondary
                     )
                 }
 
@@ -173,13 +161,13 @@ struct ChargeControlView: View {
                         set: { viewModel.updateDischargeEnabled($0) }
                     ),
                     disabled: viewModel.isDischargeDisabledByPolicy,
-                    tint: .orange
+                    tint: .accentColor
                 )
 
                 if viewModel.isDischargeDisabledByPolicy {
                     statusPanel(text: "Disabled by your organization", tint: .secondary)
                 } else if viewModel.controlState?.isDischarging == true {
-                    statusPanel(text: "Discharging to \(viewModel.chargeLimitPercent)% right now.", tint: .orange)
+                    statusPanel(text: "Discharging to \(viewModel.chargeLimitPercent)% right now.", tint: .secondary)
                 } else {
                     Text("When enabled, Wattly can actively drain excess charge instead of waiting for natural use.")
                         .scaledFont(.caption)
@@ -203,7 +191,7 @@ struct ChargeControlView: View {
                         get: { viewModel.sailingModeEnabled },
                         set: { viewModel.updateSailingMode($0) }
                     ),
-                    tint: .blue
+                    tint: .accentColor
                 )
 
                 if viewModel.sailingModeEnabled {
@@ -219,12 +207,12 @@ struct ChargeControlView: View {
 
                         Spacer()
 
-                        StyledPicker(
-                            selection: Binding(
+                        ValueStepper(
+                            value: Binding(
                                 get: { viewModel.sailingSpread },
                                 set: { viewModel.updateSailingSpread($0) }
                             ),
-                            options: Array(stride(from: 2, through: 15, by: 1)),
+                            range: 2...15,
                             label: { "\($0)%" }
                         )
                     }
@@ -361,18 +349,6 @@ struct ChargeControlView: View {
         }
     }
 
-    private func strategyBadge(title: String, tint: Color) -> some View {
-        Text(title)
-            .scaledFont(.caption, weight: .semibold)
-            .foregroundStyle(tint)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                Capsule()
-                    .fill(tint.opacity(0.12))
-            )
-    }
-
     private func strategyStat(title: String, value: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
@@ -386,15 +362,12 @@ struct ChargeControlView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(.white.opacity(0.045))
+                .fill(Color.primary.opacity(0.05))
         )
     }
 
     private func statusPanel(text: String, tint: Color) -> some View {
         HStack(spacing: 8) {
-            Circle()
-                .fill(tint.opacity(0.95))
-                .frame(width: 7, height: 7)
             Text(text)
                 .scaledFont(.caption, weight: .medium)
                 .foregroundStyle(tint == .secondary ? .secondary : tint)
@@ -439,7 +412,7 @@ private struct ControlSwitch: View {
         } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule()
-                    .fill(isOn ? tint : .white.opacity(0.12))
+                    .fill(isOn ? Color.accentColor : Color.primary.opacity(0.12))
                     .frame(width: 46, height: 28)
 
                 Circle()

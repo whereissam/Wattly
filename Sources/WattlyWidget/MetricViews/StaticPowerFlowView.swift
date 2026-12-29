@@ -247,7 +247,8 @@ struct StaticPowerFlowView: View {
     }
 
     private func wattLabel(_ watts: Double, at point: CGPoint, fontSize: CGFloat) -> some View {
-        Text(String(format: "%.1fW", watts))
+        // 0 here means "not measured" (see PowerFlowData.systemWattsKnown).
+        Text(watts > 0.05 ? String(format: "%.1fW", watts) : "—")
             .font(.system(size: fontSize, weight: .bold, design: .rounded))
             .lineLimit(1)
             .position(point)

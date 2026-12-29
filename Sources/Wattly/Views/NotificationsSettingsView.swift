@@ -56,7 +56,7 @@ struct NotificationsSettingsView: View {
 
             if viewModel.healthReportEnabled {
                 SectionRow(Image(systemName: "clock"), "Frequency") {
-                    StyledPicker(
+                    PillSegmentedPicker(
                         selection: $viewModel.healthReportInterval,
                         options: ["weekly", "monthly"],
                         label: { $0 == "weekly" ? "Weekly" : "Monthly" }

@@ -132,7 +132,7 @@ struct InsightsTab: View {
                     AxisValueLabel {
                         if let v = value.as(Double.self) {
                             Text(String(format: "%.1f%%", v))
-                                .font(.system(size: 9, design: .monospaced))
+                                .scaledFont(size: 9, design: .monospaced)
                         }
                     }
                 }
@@ -175,7 +175,7 @@ struct InsightsTab: View {
                     AxisValueLabel {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
-                                .font(.system(size: 9, design: .monospaced))
+                                .scaledFont(size: 9, design: .monospaced)
                         }
                     }
                 }
@@ -219,7 +219,7 @@ struct InsightsTab: View {
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [6, 3]))
                         .annotation(position: .top, alignment: .trailing) {
                             Text("Design: \(designCap) mAh")
-                                .font(.system(size: 8, design: .monospaced))
+                                .scaledFont(size: 8, design: .monospaced)
                                 .foregroundStyle(.orange)
                                 .padding(.horizontal, 4)
                         }
@@ -233,7 +233,7 @@ struct InsightsTab: View {
                     AxisValueLabel {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
-                                .font(.system(size: 9, design: .monospaced))
+                                .scaledFont(size: 9, design: .monospaced)
                         }
                     }
                 }

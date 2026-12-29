@@ -34,45 +34,49 @@ struct PillSegmentedPicker<SelectionValue: Hashable>: View {
     }
 }
 
-/// Modern dropdown picker using Menu with a styled capsule button.
+/// Dropdown picker. Uses the native macOS pop-up button so the menu, checkmark,
+/// keyboard handling and VoiceOver all behave like the rest of the system
+/// (the previous hand-drawn Menu mismatched font sizes and checkmark alignment).
 struct StyledPicker<SelectionValue: Hashable>: View {
     @Binding var selection: SelectionValue
     let options: [SelectionValue]
     let label: (SelectionValue) -> String
 
     var body: some View {
-        Menu {
+        Picker(label(selection), selection: $selection) {
             ForEach(options, id: \.self) { option in
-                Button {
-                    selection = option
-                } label: {
-                    HStack {
-                        Text(label(option))
-                        if selection == option {
-                            Spacer()
-                            Image(systemName: "checkmark")
-                        }
-                    }
-                }
+                Text(label(option)).tag(option)
             }
-        } label: {
-            HStack(spacing: 6) {
-                Text(label(selection))
-                    .scaledFont(.subheadline, weight: .medium)
-                Image(systemName: "chevron.up.chevron.down")
-                    .scaledFont(size: 9, weight: .medium)
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(.quaternary, in: Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityRepresentation {
-            Picker(label(selection), selection: $selection) {
-                ForEach(options, id: \.self) { option in
-                    Text(label(option)).tag(option)
-                }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .fixedSize()
+    }
+}
+
+/// Numeric setting: the value plus a native stepper. Use for numbers in a range
+/// (a long dropdown of 2%, 3%, 4% … is hard to scan).
+struct ValueStepper<Value: Strideable & Comparable>: View where Value.Stride: SignedNumeric {
+    @Binding var value: Value
+    let range: ClosedRange<Value>
+    var step: Value.Stride = 1
+    let label: (Value) -> String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(label(value))
+                .scaledFont(.body, weight: .medium, monospacedDigit: true)
+                .frame(minWidth: 40, alignment: .trailing)
+            Stepper("", value: $value, in: range, step: step)
+                .labelsHidden()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label(value))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: value = min(range.upperBound, value.advanced(by: step))
+            case .decrement: value = max(range.lowerBound, value.advanced(by: -step))
+            @unknown default: break
             }
         }
     }

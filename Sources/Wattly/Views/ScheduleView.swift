@@ -210,7 +210,7 @@ private struct ScheduleEditSheet: View {
                 HStack {
                     Text("Mode")
                     Spacer()
-                    StyledPicker(
+                    PillSegmentedPicker(
                         selection: $mode,
                         options: [ScheduleMode.window, ScheduleMode.readyBy],
                         label: { $0 == .window ? "Time Window" : "Ready By" }

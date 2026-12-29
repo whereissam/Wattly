@@ -44,10 +44,10 @@ struct GeneralSettingsView: View {
 
     private var quickActionsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(Image(lucide: Lucide.settings), "Quick Action")
+            SectionHeader(Image(systemName: "bolt"), "Quick Actions")
 
             HStack(spacing: 10) {
-                quickActionButton("Onboarding") {
+                quickActionButton("Run Setup Again") {
                     viewModel.showSetupWizard = true
                 }
 
@@ -75,7 +75,7 @@ struct GeneralSettingsView: View {
 
     private var helperSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionRow(Image(systemName: "gearshape.2"), "Helper Daemon") {
+            SectionRow(Image(systemName: "lock.shield"), "Helper Daemon") {
                 Text(viewModel.helperInstalled ? "Installed" : "Not Installed")
                     .scaledFont(.caption, weight: .medium)
                     .foregroundStyle(viewModel.helperInstalled ? .green : .secondary)
@@ -145,7 +145,7 @@ struct GeneralSettingsView: View {
                 .disabled(!isRunningFromAppBundle)
 
                 if let error = viewModel.helperInstallError {
-                    StatusPill(text: "Install failed: \(error)", color: .red)
+                    StatusPill(text: error, color: .red)
                 }
             }
         }
@@ -270,7 +270,7 @@ struct GeneralSettingsView: View {
             Spacer()
             Text(value)
                 .foregroundStyle(color)
-                .font(.caption.monospaced())
+                .scaledFont(size: 10, design: .monospaced)
         }
     }
     #endif
@@ -303,7 +303,7 @@ struct GeneralSettingsView: View {
                             Text("Hardware")
                                 .scaledFont(.caption)
                             Spacer()
-                            Text("\(hw.modelIdentifier) (\(hw.chipFamily.rawValue))")
+                            Text("\(hw.modelIdentifier) (\(hw.chipName))")
                                 .scaledFont(.caption)
                                 .foregroundStyle(.secondary)
                         }

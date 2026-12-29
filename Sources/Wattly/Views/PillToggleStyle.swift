@@ -10,7 +10,7 @@ struct PillToggleStyle: ToggleStyle {
             Spacer()
             ZStack(alignment: configuration.isOn ? .trailing : .leading) {
                 Capsule()
-                    .fill(configuration.isOn ? tint : Color(.separatorColor))
+                    .fill(configuration.isOn ? Color.accentColor : Color(.separatorColor))
                     .frame(width: 38, height: 22)
 
                 Circle()

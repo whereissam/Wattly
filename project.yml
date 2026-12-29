@@ -61,6 +61,21 @@ targets:
     dependencies:
       - target: SMCKit
 
+  # ── USB-C cable & port capability reading (unprivileged) ───────
+  USBKit:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Sources/USBKit
+        type: group
+        excludes:
+          - "Resources/**"
+      # Bundle.module shim: usb.ids is copied into the app bundle (see Wattly).
+      - path: SupportFiles/BundleModule.swift
+        type: file
+    dependencies:
+      - sdk: IOKit.framework
+
   # ── Core logic: hardware detection, control, XPC ────────────────
   WattlyKit:
     type: library.static
@@ -138,6 +153,9 @@ targets:
       - path: Sources/Wattly/Resources
         type: group
         buildPhase: resources
+      - path: Sources/USBKit/Resources
+        type: group
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: tw.wattly.app
@@ -146,6 +164,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Resources/Wattly.entitlements
     dependencies:
       - target: WattlyKit
+      - target: USBKit
       - target: BatteryKit
       - target: SMCKit
       - target: CSMCKit
