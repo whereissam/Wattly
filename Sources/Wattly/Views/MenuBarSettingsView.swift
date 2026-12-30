@@ -24,7 +24,9 @@ struct MenuBarSettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader(Image(systemName: "paintpalette"), "Icon Style")
 
-            HStack(spacing: 10) {
+            // Wraps onto a second row when the page is narrow or the text size
+            // is large, instead of pushing the last card past the edge.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 10)], spacing: 10) {
                 ForEach(MenuBarIconStyle.allCases) { style in
                     iconStyleCell(style)
                 }
@@ -47,9 +49,12 @@ struct MenuBarSettingsView: View {
                 if let glyph = MenuBarGlyph.image(style: style, percent: percent, limit: limit,
                                                   isCharging: false, heatActive: false, scale: 1.4) {
                     Image(nsImage: glyph).renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
                 }
             }
             .foregroundStyle(isSelected ? Brand.greenBright : .primary)
+            .frame(maxWidth: 64)
             .frame(height: 26)
             Text(localized: style.rawValue)
                 .scaledFont(size: 10, weight: .medium)
