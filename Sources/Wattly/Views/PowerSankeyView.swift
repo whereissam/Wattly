@@ -43,6 +43,10 @@ struct PowerSankeyView: View {
         return links.filter { $0.watts >= 0.5 || $0.watts >= total * 0.2 }
     }
 
+    /// Fill the space the parent gives (a dashboard chart box) and leave the
+    /// explanation to the parent, so the box lines up with its neighbours.
+    var compact = false
+
     private let tileWidth: CGFloat = 52
     private let gap: CGFloat = 8
 
@@ -53,13 +57,14 @@ struct PowerSankeyView: View {
                 Text(emptyText)
                     .scaledFont(.callout)
                     .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 90)
+                    .frame(maxWidth: .infinity, minHeight: 90, maxHeight: compact ? .infinity : nil)
                     .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             } else {
                 diagram(links)
-                    .frame(height: 200)
+                    .frame(height: compact ? nil : 200)
+                    .frame(maxHeight: compact ? .infinity : nil)
             }
-            if let note {
+            if !compact, let note {
                 Text(note)
                     .scaledFont(.caption)
                     .foregroundStyle(.secondary)
