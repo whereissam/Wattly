@@ -41,6 +41,16 @@
         }
       }
     },
+    "%lld min": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 分鐘"
+          }
+        }
+      }
+    },
     "(empty)": {
       "localizations": {
         "zh-Hant": {
@@ -367,6 +377,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "警示"
+          }
+        }
+      }
+    },
+    "Alerts deactivated.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "警示已停用。"
           }
         }
       }
@@ -1901,6 +1921,16 @@
         }
       }
     },
+    "Cooldown": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冷卻時間"
+          }
+        }
+      }
+    },
     "Cooldown %lld min": {
       "localizations": {
         "zh-Hant": {
@@ -2057,6 +2087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "預設"
+          }
+        }
+      }
+    },
+    "Delete rule": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除規則"
           }
         }
       }
@@ -6401,6 +6441,16 @@
         }
       }
     },
+    "Waiting for the first reading…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待第一筆讀數…"
+          }
+        }
+      }
+    },
     "Warm": {
       "localizations": {
         "zh-Hant": {
@@ -6581,12 +6631,42 @@
         }
       }
     },
+    "When CPU speed drops below %lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU 速度低於 %lld%% 時"
+          }
+        }
+      }
+    },
     "When enabled, Wattly can actively drain excess charge instead of waiting for natural use.": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "啟用後，Wattly 可以主動消耗多餘電量，不必等待自然使用。"
+          }
+        }
+      }
+    },
+    "When the battery is above %lld°C": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池高於 %lld°C 時"
+          }
+        }
+      }
+    },
+    "When thermal pressure reaches %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "熱壓力達到「%@」時"
           }
         }
       }
