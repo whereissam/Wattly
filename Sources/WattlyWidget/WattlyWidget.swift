@@ -7,6 +7,7 @@ struct WattlyWidgets: WidgetBundle {
     var body: some Widget {
         // Fixed layout widgets
         BatteryStatusWidget()
+        ChargeControlsWidget()
         HealthTrendWidget()
         FullDashboardWidget()
 
