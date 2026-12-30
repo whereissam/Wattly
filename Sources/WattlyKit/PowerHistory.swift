@@ -9,6 +9,12 @@ public struct PowerHourSample: Codable, Sendable {
     public var sumWatts: Double
     public var count: Int
 
+    public init(hourStart: Date, sumWatts: Double, count: Int) {
+        self.hourStart = hourStart
+        self.sumWatts = sumWatts
+        self.count = count
+    }
+
     public var averageWatts: Double {
         count > 0 ? sumWatts / Double(count) : 0
     }
