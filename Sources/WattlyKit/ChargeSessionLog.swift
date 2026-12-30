@@ -171,7 +171,7 @@ public final class ChargeSessionLog: @unchecked Sendable {
 
     private func save() {
         if let data = try? JSONEncoder().encode(sessions) {
-            try? data.write(to: Self.fileURL, options: .atomic)
+            SharedContainer.write(data, to: Self.fileURL)
         }
     }
 }

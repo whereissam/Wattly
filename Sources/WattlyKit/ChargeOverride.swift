@@ -76,7 +76,7 @@ public struct ChargeOverride: Codable, Sendable {
 
     public func save() {
         if let data = try? JSONEncoder().encode(self) {
-            try? data.write(to: Self.fileURL, options: .atomic)
+            SharedContainer.write(data, to: Self.fileURL)
         }
     }
 

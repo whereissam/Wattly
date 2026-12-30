@@ -1375,6 +1375,7 @@ final class AppViewModel: ObservableObject {
     // MARK: - Quit
 
     func onQuit() {
+        defer { SharedContainer.flushWrites() }  // queued writes reach disk before exit
         scheduleController?.stop()
         if isCalibrating {
             calibrationController?.cancel()
