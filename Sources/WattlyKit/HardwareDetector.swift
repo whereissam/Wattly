@@ -46,6 +46,22 @@ public struct HardwareInfo: Sendable {
     public let chipFamily: ChipFamily
     public let support: HardwareSupport
     public let smcKeys: SMCKeySet
+    /// Marketing chip name for display, e.g. "Apple M4 Pro". Falls back to the family name.
+    public let chipName: String
+
+    public init(
+        modelIdentifier: String,
+        chipFamily: ChipFamily,
+        support: HardwareSupport,
+        smcKeys: SMCKeySet,
+        chipName: String? = nil
+    ) {
+        self.modelIdentifier = modelIdentifier
+        self.chipFamily = chipFamily
+        self.support = support
+        self.smcKeys = smcKeys
+        self.chipName = chipName ?? chipFamily.rawValue
+    }
 }
 
 /// Detects the current Mac's hardware and determines support level.
@@ -56,7 +72,8 @@ public struct HardwareDetector: Sendable {
     /// Detect hardware info for the current machine.
     public func detect() -> HardwareInfo {
         let model = readSysctl("hw.model") ?? "Unknown"
-        let chipFamily = classifyChip(model: model)
+        let cpuBrand = readSysctl("machdep.cpu.brand_string") ?? ""
+        let chipFamily = Self.classifyChip(cpuBrand: cpuBrand, model: model)
         let support = supportLevel(for: chipFamily)
         let keys = smcKeys(for: chipFamily)
 
@@ -64,31 +81,47 @@ public struct HardwareDetector: Sendable {
             modelIdentifier: model,
             chipFamily: chipFamily,
             support: support,
-            smcKeys: keys
+            smcKeys: keys,
+            chipName: Self.displayChipName(cpuBrand: cpuBrand, family: chipFamily)
         )
+    }
+
+    /// Human-readable chip name: the CPU brand string on Apple Silicon
+    /// ("Apple M4 Pro"), otherwise the family name.
+    static func displayChipName(cpuBrand: String, family: ChipFamily) -> String {
+        let trimmed = cpuBrand.trimmingCharacters(in: .whitespaces)
+        if family != .intel, family != .unknown, trimmed.hasPrefix("Apple") {
+            return trimmed
+        }
+        return family.rawValue
     }
 
     // MARK: - Private
 
-    private func classifyChip(model: String) -> ChipFamily {
-        // Apple Silicon models use "MacXX,Y" format
-        // Also check CPU brand string for chip generation
-        let cpuBrand = readSysctl("machdep.cpu.brand_string") ?? ""
-
-        if cpuBrand.contains("M4") { return .m4 }
-        if cpuBrand.contains("M3") { return .m3 }
-        if cpuBrand.contains("M2") { return .m2 }
-        if cpuBrand.contains("M1") { return .m1 }
-
-        // Apple Silicon without specific generation detected
-        if cpuBrand.contains("Apple") { return .m1 } // Conservative fallback
+    static func classifyChip(cpuBrand: String, model: String) -> ChipFamily {
+        // Apple Silicon brand strings look like "Apple M4 Pro".
+        if cpuBrand.contains("Apple") {
+            if let gen = appleSiliconGeneration(cpuBrand) {
+                switch gen {
+                case 1: return .m1
+                case 2: return .m2
+                case 3: return .m3
+                // M4 and anything newer: treat as the newest known family, whose
+                // support is "partial" (experimental), rather than claiming full
+                // support for unverified hardware.
+                default: return .m4
+                }
+            }
+            // Apple Silicon without a recognisable generation: be cautious.
+            return .m4
+        }
 
         // Intel
         if cpuBrand.contains("Intel") { return .intel }
 
         // Fallback: check model identifier patterns
         // Mac14,x = M2, Mac15,x = M3, Mac16,x = M4, etc.
-        if let macNum = extractMacModelNumber(model) {
+        if let macNum = Self.extractMacModelNumber(model) {
             if macNum >= 16 { return .m4 }
             if macNum >= 15 { return .m3 }
             if macNum >= 14 { return .m2 }
@@ -97,6 +130,12 @@ public struct HardwareDetector: Sendable {
         }
 
         return .unknown
+    }
+
+    /// Extract N from "Apple MN…" (e.g. "Apple M4 Pro" → 4, "Apple M10" → 10).
+    static func appleSiliconGeneration(_ brand: String) -> Int? {
+        guard let range = brand.range(of: #"\bM(\d+)\b"#, options: .regularExpression) else { return nil }
+        return Int(brand[range].dropFirst())
     }
 
     private func supportLevel(for chip: ChipFamily) -> HardwareSupport {
@@ -173,7 +212,7 @@ public struct HardwareDetector: Sendable {
         return String(decoding: trimmed, as: UTF8.self)
     }
 
-    private func extractMacModelNumber(_ model: String) -> Int? {
+    private static func extractMacModelNumber(_ model: String) -> Int? {
         // "Mac14,7" → 14, "MacBookPro18,1" → 18
         guard let regex = try? NSRegularExpression(
             pattern: "(?:MacBookPro|MacBookAir|MacBook|Macmini|iMac|Mac)(\\d+),",

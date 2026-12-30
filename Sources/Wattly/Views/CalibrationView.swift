@@ -40,11 +40,10 @@ struct CalibrationView: View {
                 }
 
                 // Progress bar
-                ProgressView(value: state.progress)
-                    .tint(.orange)
+                BrandProgressBar(value: state.progress)
 
                 // Description + time estimate
-                Text(state.phaseDescription)
+                Text(localized: state.phaseDescription)
                     .scaledFont(.caption)
                     .foregroundStyle(.secondary)
 
@@ -81,7 +80,7 @@ struct CalibrationView: View {
                 Button("Start Calibration") {
                     viewModel.startCalibration()
                 }
-                .buttonStyle(.capsule)
+                .buttonStyle(.capsuleProminent)
                 .disabled(!viewModel.canStartCalibration || viewModel.isCalibrationDisabledByPolicy)
 
                 if viewModel.isCalibrationDisabledByPolicy {
@@ -119,7 +118,7 @@ struct CalibrationView: View {
                                 Image(systemName: "xmark.circle.fill")
                                     .scaledFont(.caption2)
                                     .foregroundStyle(.red)
-                                Text(reason)
+                                Text(localized: reason)
                                     .scaledFont(.caption2)
                                     .foregroundStyle(.red)
                             }
@@ -140,7 +139,7 @@ struct CalibrationView: View {
                     .scaledFont(size: 10, weight: .bold)
                     .foregroundStyle(.white)
             }
-            Text(label)
+            Text(localized: label)
                 .scaledFont(size: 9)
                 .foregroundStyle(isActive ? .primary : .secondary)
         }

@@ -78,6 +78,10 @@ struct FanControlView: View {
     @AppStorage("fanCustomCurvePoints") private var curvePointsJSON: String = ""
 
     @State private var points: [FanCurvePoint] = FanControlView.defaultPoints
+    /// The curve was edited and not applied yet.
+    @State private var curveDirty = false
+    /// Applies a manual speed shortly after the slider stops moving.
+    @State private var applyDebounce: Task<Void, Never>?
 
     init(viewModel: AppViewModel) {
         self.viewModel = viewModel
@@ -89,9 +93,9 @@ struct FanControlView: View {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .auto: return "Auto"
-            case .manual: return "Manual"
-            case .curve: return "Curve"
+            case .auto: return "System"
+            case .manual: return "Fixed speed"
+            case .curve: return "By temperature"
             }
         }
     }
@@ -134,6 +138,12 @@ struct FanControlView: View {
             fan.start()
         }
         .onDisappear { fan.stop() }
+        .onChange(of: fan.maxRPM) { _, maxRPM in
+            // Nothing saved yet: start from Balanced, scaled to this Mac's fans.
+            if curvePointsJSON.isEmpty, maxRPM > 0 {
+                points = CurvePreset.balanced.curve(maxRPM: maxRPM).points
+            }
+        }
     }
 
     // MARK: - Cards
@@ -170,13 +180,13 @@ struct FanControlView: View {
                     Text(snap?.aggregatedTemperature.map { String(format: "%.0f°C", $0) } ?? "—")
                         .scaledFont(size: 30, weight: .semibold, design: .rounded)
                         .monospacedDigit()
-                    Text("Hottest aggregated sensor")
+                    Text("Hottest sensor right now")
                         .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 6) {
-                    badge(title: "Policy: \(snap?.policy.label ?? "—")", tint: .blue)
+                    badge(title: policyTitle(snap?.policy), tint: Brand.accent)
                     if snap?.safetyLatched == true {
                         badge(title: "Safety guard active", tint: .red)
                     }
@@ -189,7 +199,7 @@ struct FanControlView: View {
                 }
             }
         }
-        .glassCard(.prominent, tint: .blue)
+        .glassCard(.prominent, tint: Brand.accent)
     }
 
     private func fanStat(_ status: FanStatus) -> some View {
@@ -212,7 +222,7 @@ struct FanControlView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Thermal safety guard forced fans back to system control")
                     .scaledFont(.callout, weight: .semibold)
-                Text(reason)
+                Text(localized: reason)
                     .scaledFont(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -222,17 +232,18 @@ struct FanControlView: View {
     }
 
     private var modePicker: some View {
-        Picker("Fan mode", selection: Binding(
-            get: { mode },
-            set: { newMode in
-                modeRaw = newMode.rawValue
-                Task { await applyCurrentMode() }
-            }
-        )) {
-            ForEach(Mode.allCases) { Text($0.label).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        PillSegmentedPicker(
+            selection: Binding(
+                get: { mode },
+                set: { newMode in
+                    modeRaw = newMode.rawValue
+                    Task { await applyCurrentMode() }
+                }
+            ),
+            options: Mode.allCases,
+            label: { $0.label }
+        )
+        .accessibilityLabel("Fan mode")
     }
 
     private var autoCard: some View {
@@ -253,17 +264,16 @@ struct FanControlView: View {
                 Text("Manual target")
                     .scaledFont(.headline)
                 Spacer()
-                Text("\(Int(manualRPM)) rpm")
-                    .scaledFont(.title3, weight: .semibold, monospacedDigit: true)
             }
-            Slider(
-                value: $manualRPM,
-                in: sliderRange,
-                step: 50,
-                onEditingChanged: { editing in
-                    if !editing { Task { await fan.apply(.manual(rpm: manualRPM)) } }
+            StyledSlider(value: $manualRPM, range: sliderRange, step: 50, suffix: " rpm")
+                .onChange(of: manualRPM) { _, rpm in
+                    applyDebounce?.cancel()
+                    applyDebounce = Task {
+                        try? await Task.sleep(nanoseconds: 400_000_000)
+                        guard !Task.isCancelled else { return }
+                        await fan.apply(.manual(rpm: rpm))
+                    }
                 }
-            )
             Text("The thermal safety guard still overrides manual speeds if temperatures exceed the ceiling.")
                 .scaledFont(.caption)
                 .foregroundStyle(.secondary)
@@ -274,48 +284,129 @@ struct FanControlView: View {
 
     private var curveCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("Temperature → RPM curve")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Fan speed follows temperature")
                     .scaledFont(.headline)
-                Spacer()
-                Menu("Presets") {
-                    Button("Quiet") { applyPreset(.quiet(maxRPM: fan.maxRPM)) }
-                    Button("Full speed") { applyPreset(.full(maxRPM: fan.maxRPM)) }
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
+                Text("Pick a preset, or drag the dots: each dot sets how fast the fans run at that temperature.")
+                    .scaledFont(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
+            PillSegmentedPicker(
+                selection: Binding(
+                    get: { matchingPreset ?? .custom },
+                    set: { preset in
+                        guard preset != .custom else { return }
+                        applyPreset(preset.curve(maxRPM: fan.maxRPM))
+                    }
+                ),
+                options: matchingPreset == nil ? CurvePreset.allCases : CurvePreset.presets,
+                label: { $0.label }
+            )
+
             FanCurveEditor(
-                points: $points,
+                points: Binding(get: { points }, set: { points = $0; curveDirty = true }),
                 maxRPM: fan.maxRPM,
                 currentTemperature: fan.snapshot?.aggregatedTemperature
             )
-            .frame(height: 240)
+            .frame(height: 260)
 
-            HStack(spacing: 10) {
+            if let line = nowSummary {
+                Text(line)
+                    .scaledFont(.callout, monospacedDigit: true)
+                    .foregroundStyle(.secondary)
+            }
+
+            HStack(spacing: 8) {
                 Button {
                     addPoint()
-                } label: { Label("Add point", systemImage: "plus") }
+                } label: { Label("Add dot", systemImage: "plus") }
+                    .buttonStyle(.capsuleSmall)
                 Button {
                     removeLastInteriorPoint()
-                } label: { Label("Remove point", systemImage: "minus") }
+                } label: { Label("Remove dot", systemImage: "minus") }
+                    .buttonStyle(.capsuleSmall)
                     .disabled(points.count <= 2)
                 Spacer()
-                Button {
-                    Task { await applyCurve() }
-                } label: {
-                    if fan.isApplying { ProgressView().controlSize(.small) }
-                    else { Text("Apply curve").fontWeight(.semibold) }
+                if curveDirty || fan.isApplying {
+                    Text("Not applied yet")
+                        .scaledFont(.caption)
+                        .foregroundStyle(.orange)
+                    Button {
+                        Task { await applyCurve() }
+                    } label: {
+                        if fan.isApplying { ProgressView().controlSize(.small) }
+                        else { Text("Apply") }
+                    }
+                    .buttonStyle(.capsuleProminentSmall)
+                } else if case .curve? = fan.snapshot?.policy {
+                    Label("In use", systemImage: "checkmark")
+                        .scaledFont(.caption)
+                        .foregroundStyle(Brand.greenBright)
                 }
-                .buttonStyle(.borderedProminent)
             }
         }
         .glassCard(.standard)
     }
 
+    /// "Now 68°C → fans about 2,900 rpm (48%)".
+    private var nowSummary: String? {
+        guard let temp = fan.snapshot?.aggregatedTemperature, fan.maxRPM > 0 else { return nil }
+        let rpm = FanCurveEngine.interpolate(points: points, temperature: temp)
+        let pct = Int((rpm / fan.maxRPM * 100).rounded())
+        return String(localized: "Now \(Int(temp.rounded()))°C → fans about \(Int(rpm.rounded())) rpm (\(pct)%)")
+    }
+
+    private func policyTitle(_ policy: FanControlPolicy?) -> String {
+        switch policy {
+        case .auto?, nil: return String(localized: "System control")
+        case .manual(let rpm)?: return String(localized: "Fixed \(Int(rpm)) rpm")
+        case .curve?: return String(localized: "By temperature")
+        }
+    }
+
+    enum CurvePreset: String, CaseIterable, Identifiable {
+        case quiet, balanced, cool, full, custom
+        var id: String { rawValue }
+        static let presets: [CurvePreset] = [.quiet, .balanced, .cool, .full]
+        var label: String {
+            switch self {
+            case .quiet: return "Quiet"
+            case .balanced: return "Balanced"
+            case .cool: return "Cool"
+            case .full: return "Full speed"
+            case .custom: return "Custom"
+            }
+        }
+        func curve(maxRPM: Double) -> FanCurve {
+            func make(_ name: String, _ pts: [(Double, Double)]) -> FanCurve {
+                try! FanCurve(name: name,
+                              points: pts.map { FanCurvePoint($0.0, ($0.1 * maxRPM).rounded()) },
+                              hysteresisCelsius: 3, slewRateRPMPerSecond: 400)
+            }
+            switch self {
+            case .quiet: return .quiet(maxRPM: maxRPM)
+            case .full: return .full(maxRPM: maxRPM)
+            case .balanced, .custom: return make("balanced", [(50, 0.25), (75, 0.47), (90, 0.7), (100, 1)])
+            case .cool: return make("cool", [(40, 0.35), (65, 0.65), (80, 1)])
+            }
+        }
+    }
+
+    /// The preset the current dots match, if any.
+    private var matchingPreset: CurvePreset? {
+        CurvePreset.presets.first { preset in
+            let ref = preset.curve(maxRPM: fan.maxRPM).points
+            guard ref.count == points.count else { return false }
+            return zip(ref, points).allSatisfy {
+                abs($0.temperatureCelsius - $1.temperatureCelsius) < 0.5 && abs($0.rpm - $1.rpm) < 1
+            }
+        }
+    }
+
     private func badge(title: String, tint: Color) -> some View {
-        Text(title)
+        Text(localized: title)
             .scaledFont(.caption, weight: .semibold)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
@@ -346,11 +437,13 @@ struct FanControlView: View {
         }
         persistPoints()
         await fan.apply(.curve(curve))
+        curveDirty = false
     }
 
     private func applyPreset(_ curve: FanCurve) {
         points = curve.points
         persistPoints()
+        curveDirty = false
         Task { await fan.apply(.curve(curve)) }
     }
 
@@ -370,12 +463,14 @@ struct FanControlView: View {
         let midRPM = FanCurveEngine.interpolate(points: sorted, temperature: midTemp)
         points = (sorted + [FanCurvePoint(midTemp + 0.5, midRPM)])
             .sorted { $0.temperatureCelsius < $1.temperatureCelsius }
+        curveDirty = true
     }
 
     private func removeLastInteriorPoint() {
         guard points.count > 2 else { return }
         let sorted = points.sorted { $0.temperatureCelsius < $1.temperatureCelsius }
         points = Array(sorted.dropLast(2)) + [sorted[sorted.count - 1]]
+        curveDirty = true
     }
 
     private func loadPersistedPoints() {
@@ -406,127 +501,208 @@ struct FanControlView: View {
 
 // MARK: - Curve editor
 
-/// Interactive temperature→RPM curve editor with draggable points.
+/// Temperature (x) → fan speed (y, % of max) chart with draggable dots.
+/// Labelled axes, the current temperature, and the speed it gives.
 private struct FanCurveEditor: View {
     @Binding var points: [FanCurvePoint]
     let maxRPM: Double
     let currentTemperature: Double?
 
+    @State private var dragging: Int?
+
     private let tMin: Double = 30
     private let tMax: Double = 110
+    /// Room for the axis labels around the plot.
+    private let inset = EdgeInsets(top: 34, leading: 48, bottom: 36, trailing: 14)
 
     var body: some View {
         GeometryReader { geo in
-            let size = geo.size
-            ZStack {
+            let plot = CGRect(x: inset.leading, y: inset.top,
+                              width: max(1, geo.size.width - inset.leading - inset.trailing),
+                              height: max(1, geo.size.height - inset.top - inset.bottom))
+            ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(.ultraThinMaterial)
+                    .fill(Color.primary.opacity(0.03))
 
-                gridAndAxes(size: size)
+                grid(plot)
 
-                // Curve line
-                curvePath(size: size)
-                    .stroke(Color.blue, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+                // Area + line
+                areaPath(plot)
+                    .fill(LinearGradient(colors: [Brand.accent.opacity(0.28), Brand.accent.opacity(0.02)],
+                                         startPoint: .top, endPoint: .bottom))
+                linePath(plot)
+                    .stroke(Brand.greenBright, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
 
-                // Current temperature marker
-                if let temp = currentTemperature, temp >= tMin, temp <= tMax {
-                    let x = xFor(temp: temp, width: size.width)
-                    Path { p in
-                        p.move(to: CGPoint(x: x, y: 0))
-                        p.addLine(to: CGPoint(x: x, y: size.height))
-                    }
-                    .stroke(Color.orange.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                }
+                nowMarker(plot)
 
-                // Draggable handles
                 ForEach(points.indices, id: \.self) { index in
-                    handle(index: index, size: size)
+                    handle(index: index, plot: plot)
                 }
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Fan curve")
+        .accessibilityValue(points.sorted { $0.temperatureCelsius < $1.temperatureCelsius }
+            .map { "\(Int($0.temperatureCelsius))°C \(percent($0.rpm))%" }.joined(separator: ", "))
     }
 
-    private func handle(index: Int, size: CGSize) -> some View {
-        let point = points[index]
-        let pos = CGPoint(
-            x: xFor(temp: point.temperatureCelsius, width: size.width),
-            y: yFor(rpm: point.rpm, height: size.height)
-        )
-        return Circle()
-            .fill(Color.blue)
-            .overlay(Circle().stroke(.white, lineWidth: 2))
-            .frame(width: 14, height: 14)
-            .position(pos)
-            .gesture(
-                DragGesture()
-                    .onChanged { value in
-                        update(index: index, location: value.location, size: size)
-                    }
-            )
-    }
+    // MARK: Pieces
 
-    private func update(index: Int, location: CGPoint, size: CGSize) {
-        let sorted = points.enumerated().sorted { $0.element.temperatureCelsius < $1.element.temperatureCelsius }
-        let order = sorted.map(\.offset).firstIndex(of: index) ?? 0
-
-        var newTemp = tempFor(x: location.x, width: size.width)
-        let newRPM = rpmFor(y: location.y, height: size.height)
-
-        // Keep temperature strictly between neighbours so points never cross.
-        let sortedPoints = sorted.map(\.element)
-        if order > 0 {
-            newTemp = max(newTemp, sortedPoints[order - 1].temperatureCelsius + 0.5)
+    private func grid(_ plot: CGRect) -> some View {
+        ZStack(alignment: .topLeading) {
+            // Speed lines: 0, 50, 100 %
+            ForEach([0.0, 0.5, 1.0], id: \.self) { f in
+                let y = plot.maxY - CGFloat(f) * plot.height
+                Path { p in
+                    p.move(to: CGPoint(x: plot.minX, y: y))
+                    p.addLine(to: CGPoint(x: plot.maxX, y: y))
+                }
+                .stroke(Color.primary.opacity(f == 0 ? 0.18 : 0.07), lineWidth: 1)
+                Text("\(Int(f * 100))%")
+                    .scaledFont(.caption2, monospacedDigit: true)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(width: inset.leading - 8, alignment: .trailing)
+                    .position(x: (inset.leading - 8) / 2, y: y)
+            }
+            // Temperature ticks
+            ForEach(Array(stride(from: 30.0, through: 110.0, by: 20.0)), id: \.self) { t in
+                let x = xFor(t, plot)
+                Text("\(Int(t))°")
+                    .scaledFont(.caption2, monospacedDigit: true)
+                    .foregroundStyle(.secondary)
+                    .position(x: x, y: plot.maxY + 10)
+            }
+            // Axis titles
+            Text("Fan speed")
+                .scaledFont(.caption2, weight: .semibold)
+                .foregroundStyle(.secondary)
+                .fixedSize()
+                .padding(.leading, 10)
+                .padding(.top, 8)
+            Text("Temperature (°C)")
+                .scaledFont(.caption2, weight: .semibold)
+                .foregroundStyle(.secondary)
+                .position(x: plot.midX, y: plot.maxY + 25)
         }
-        if order < sortedPoints.count - 1 {
-            newTemp = min(newTemp, sortedPoints[order + 1].temperatureCelsius - 0.5)
-        }
-        points[index] = FanCurvePoint(newTemp.rounded(), newRPM.rounded())
-    }
-
-    private func curvePath(size: CGSize) -> Path {
-        let sorted = points.sorted { $0.temperatureCelsius < $1.temperatureCelsius }
-        var path = Path()
-        for (i, point) in sorted.enumerated() {
-            let pt = CGPoint(
-                x: xFor(temp: point.temperatureCelsius, width: size.width),
-                y: yFor(rpm: point.rpm, height: size.height)
-            )
-            if i == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
-        }
-        return path
     }
 
     @ViewBuilder
-    private func gridAndAxes(size: CGSize) -> some View {
-        ZStack {
-            ForEach(Array(stride(from: tMin, through: tMax, by: 20)), id: \.self) { temp in
-                let x = xFor(temp: temp, width: size.width)
-                Path { p in
-                    p.move(to: CGPoint(x: x, y: 0))
-                    p.addLine(to: CGPoint(x: x, y: size.height))
-                }
-                .stroke(.quaternary, lineWidth: 0.5)
-                Text("\(Int(temp))°")
-                    .scaledFont(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .position(x: x, y: size.height - 8)
+    private func nowMarker(_ plot: CGRect) -> some View {
+        if let temp = currentTemperature, temp >= tMin, temp <= tMax {
+            let x = xFor(temp, plot)
+            let rpm = FanCurveEngine.interpolate(points: points, temperature: temp)
+            let y = yFor(rpm, plot)
+            Path { p in
+                p.move(to: CGPoint(x: x, y: plot.minY))
+                p.addLine(to: CGPoint(x: x, y: plot.maxY))
             }
+            .stroke(Color.orange.opacity(0.7), style: StrokeStyle(lineWidth: 1.2, dash: [4, 3]))
+            Circle()
+                .fill(Color.orange)
+                .frame(width: 8, height: 8)
+                .position(x: x, y: y)
+            Text("Now \(Int(temp.rounded()))°")
+                .scaledFont(.caption2, weight: .semibold, monospacedDigit: true)
+                .foregroundStyle(.orange)
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(Color.orange.opacity(0.14), in: Capsule())
+                .fixedSize()
+                .position(x: min(max(x, plot.minX + 60), plot.maxX - 30), y: plot.minY - 12)
         }
     }
 
-    // Coordinate mapping
-    private func xFor(temp: Double, width: CGFloat) -> CGFloat {
-        CGFloat((temp - tMin) / (tMax - tMin)) * width
+    private func handle(index: Int, plot: CGRect) -> some View {
+        let point = points[index]
+        let pos = CGPoint(x: xFor(point.temperatureCelsius, plot), y: yFor(point.rpm, plot))
+        let active = dragging == index
+        return ZStack {
+            Circle()
+                .fill(Brand.greenBright)
+                .overlay(Circle().stroke(Color(nsColor: .windowBackgroundColor), lineWidth: 2))
+                .frame(width: active ? 16 : 12, height: active ? 16 : 12)
+                .position(pos)
+            if active {
+                Text("\(Int(point.temperatureCelsius))°C → \(percent(point.rpm))% · \(Int(point.rpm)) rpm")
+                    .scaledFont(.caption2, weight: .semibold, monospacedDigit: true)
+                    .padding(.horizontal, 7).padding(.vertical, 3)
+                    .background(.regularMaterial, in: Capsule())
+                    .fixedSize()
+                    .position(x: min(max(pos.x, plot.minX + 70), plot.maxX - 70), y: max(pos.y - 18, plot.minY + 4))
+            }
+        }
+        .contentShape(Rectangle().size(width: 28, height: 28).offset(x: pos.x - 14, y: pos.y - 14))
+        .gesture(
+            DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                .onChanged { value in
+                    dragging = index
+                    update(index: index, location: value.location, plot: plot)
+                }
+                .onEnded { _ in dragging = nil }
+        )
+        .onHover { inside in
+            if inside { NSCursor.openHand.push() } else { NSCursor.pop() }
+        }
     }
-    private func tempFor(x: CGFloat, width: CGFloat) -> Double {
-        let clamped = min(max(x, 0), width)
-        return tMin + Double(clamped / max(width, 1)) * (tMax - tMin)
+
+    // MARK: Paths
+
+    /// Screen points of the curve, held flat to both edges like the engine does.
+    private func curvePoints(_ plot: CGRect) -> [CGPoint] {
+        let sorted = points.sorted { $0.temperatureCelsius < $1.temperatureCelsius }
+        guard let first = sorted.first, let last = sorted.last else { return [] }
+        var pts = [CGPoint(x: plot.minX, y: yFor(first.rpm, plot))]
+        pts += sorted.map { CGPoint(x: xFor($0.temperatureCelsius, plot), y: yFor($0.rpm, plot)) }
+        pts.append(CGPoint(x: plot.maxX, y: yFor(last.rpm, plot)))
+        return pts
     }
-    private func yFor(rpm: Double, height: CGFloat) -> CGFloat {
-        height - CGFloat(min(rpm, maxRPM) / max(maxRPM, 1)) * height
+
+    private func linePath(_ plot: CGRect) -> Path {
+        var path = Path()
+        path.addLines(curvePoints(plot))
+        return path
     }
-    private func rpmFor(y: CGFloat, height: CGFloat) -> Double {
-        let clamped = min(max(y, 0), height)
-        return Double((height - clamped) / max(height, 1)) * maxRPM
+
+    private func areaPath(_ plot: CGRect) -> Path {
+        var path = Path()
+        let pts = curvePoints(plot)
+        guard !pts.isEmpty else { return path }
+        path.move(to: CGPoint(x: plot.minX, y: plot.maxY))
+        path.addLines(pts)
+        path.addLine(to: CGPoint(x: plot.maxX, y: plot.maxY))
+        path.closeSubpath()
+        return path
+    }
+
+    // MARK: Editing
+
+    private func update(index: Int, location: CGPoint, plot: CGRect) {
+        let sorted = points.enumerated().sorted { $0.element.temperatureCelsius < $1.element.temperatureCelsius }
+        let order = sorted.map(\.offset).firstIndex(of: index) ?? 0
+        let sortedPoints = sorted.map(\.element)
+
+        var newTemp = tempFor(location.x, plot)
+        let newRPM = rpmFor(location.y, plot)
+        // Keep each dot between its neighbours so the curve never folds back.
+        if order > 0 { newTemp = max(newTemp, sortedPoints[order - 1].temperatureCelsius + 1) }
+        if order < sortedPoints.count - 1 { newTemp = min(newTemp, sortedPoints[order + 1].temperatureCelsius - 1) }
+        points[index] = FanCurvePoint(newTemp.rounded(), (newRPM / 50).rounded() * 50)
+    }
+
+    // MARK: Mapping
+
+    private func percent(_ rpm: Double) -> Int { Int((min(rpm, maxRPM) / max(maxRPM, 1) * 100).rounded()) }
+    private func xFor(_ temp: Double, _ plot: CGRect) -> CGFloat {
+        plot.minX + CGFloat((min(max(temp, tMin), tMax) - tMin) / (tMax - tMin)) * plot.width
+    }
+    private func tempFor(_ x: CGFloat, _ plot: CGRect) -> Double {
+        tMin + Double((min(max(x, plot.minX), plot.maxX) - plot.minX) / plot.width) * (tMax - tMin)
+    }
+    private func yFor(_ rpm: Double, _ plot: CGRect) -> CGFloat {
+        plot.maxY - CGFloat(min(max(rpm, 0), maxRPM) / max(maxRPM, 1)) * plot.height
+    }
+    private func rpmFor(_ y: CGFloat, _ plot: CGRect) -> Double {
+        Double((plot.maxY - min(max(y, plot.minY), plot.maxY)) / plot.height) * maxRPM
     }
 }
