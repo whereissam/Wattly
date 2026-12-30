@@ -146,7 +146,8 @@ struct InsightsTab: View {
                 }
             }
             .frame(height: 160)
-            .clipped()
+            // Clip only the plot (curves can overshoot); clipping the whole chart cut off axis labels.
+            .chartPlotStyle { $0.clipped() }
         }
     }
 
@@ -190,7 +191,8 @@ struct InsightsTab: View {
                 }
             }
             .frame(height: 140)
-            .clipped()
+            // Clip only the plot (curves can overshoot); clipping the whole chart cut off axis labels.
+            .chartPlotStyle { $0.clipped() }
         }
     }
 
@@ -249,7 +251,8 @@ struct InsightsTab: View {
                 }
             }
             .frame(height: 140)
-            .clipped()
+            // Clip only the plot (curves can overshoot); clipping the whole chart cut off axis labels.
+            .chartPlotStyle { $0.clipped() }
         }
     }
 
