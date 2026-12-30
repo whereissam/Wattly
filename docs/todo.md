@@ -437,7 +437,7 @@
   * If still mismatched, downgrade `ControlConfidence` to `.degraded`
   * Log verification failures to audit log with before/after values
   * Detects: macOS Optimized Charging overrides, `powerd` heuristics,
-    thermal pressure silently ignoring writes, competing apps (AlDente, etc.)
+    thermal pressure silently ignoring writes, competing battery apps
 
 * [x] **Automatic confidence recovery**
   * Periodically (every 60s while degraded) re-attempt a write + verify cycle
@@ -973,7 +973,7 @@
     Possible causes:
     • Optimized Battery Charging is enabled
     • Thermal pressure from system load
-    • Another battery app is running (AlDente?)
+    • Another battery app is running
 
     [Open Battery Settings]  [Dismiss]
     ```
@@ -1399,8 +1399,8 @@
 * [x] **Fan curve editor readable** (2026-12-30, `feat/display-polish`) — was a bare line with unlabeled dots ("這太難了吧"). Now: plain mode names (System / Fixed speed / By temperature), presets first (Quiet / Balanced / Cool / Full speed, Custom when edited), labelled axes (°C, % of max speed), area fill, a "Now 68°" marker with the speed it gives, a value bubble while dragging, a one-line "Now … → fans about … rpm" summary, and "Not applied yet" before Apply
 * [x] **Overview like a spec sheet + history charts** (2026-12-30, `feat/display-polish`) — Battery Specs / Battery Health / Power Adapter as label–value rows; a History section (1 h / 6 h / 24 h) with Battery Level (limit as a dashed line), Temperature, Power Consumption (average line) and Maximum Capacity charts, from a new per-minute `LiveHistory` (24 h, on disk, tested). During a forced discharge the adapter now shows as plugged in ("paused") instead of "Unplugged"/"Not connected" next to "Mac on adapter"
 * [x] **Power flow as bands** (2026-12-30, `feat/display-polish`) — `PowerSankeyView`: adapter/battery on the left, battery/Mac on the right, each band as wide as its watts with the number on it; system load now measured from SMC `PSTR` every 10 s (works on the adapter too, no helper), so the split shows while plugged in
-* [x] **Overview laid out like AlDente's dashboard** (2026-12-30, `feat/display-polish`) — no hero repeating numbers; spec sheets in one equal-height row; two chart columns (level / cycles, temperature / capacity) plus a narrow right column with the power flow and power chart; chart title + value on the page, chart in its own box; flow bands line up with full-height tiles, trickle flows dropped, tiles sized for large text; 24-hour axis times
-* [x] **Charge Control laid out like AlDente** (2026-12-30, `feat/display-polish`) — one row per feature (icon, title, ⓘ, control) with a grey status panel under it; editable limit number + slider; Sailing "will sail to N%"; Heat Protection moved here with threshold and current temperature; Top Up with 2/4/8 h; Calibration steps + last run; page fills the window width. Overview spec cards now share one height (`MetricCard(fillsHeight:)`)
+* [x] **Overview dashboard layout** (2026-12-30, `feat/display-polish`) — no hero repeating numbers; spec sheets in one equal-height row; two chart columns (level / cycles, temperature / capacity) plus a narrow right column with the power flow and power chart; chart title + value on the page, chart in its own box; flow bands line up with full-height tiles, trickle flows dropped, tiles sized for large text; 24-hour axis times
+* [x] **Charge Control layout** (2026-12-30, `feat/display-polish`) — one row per feature (icon, title, ⓘ, control) with a grey status panel under it; editable limit number + slider; Sailing "will sail to N%"; Heat Protection moved here with threshold and current temperature; Top Up with 2/4/8 h; Calibration steps + last run; page fills the window width. Overview spec cards now share one height (`MetricCard(fillsHeight:)`)
 * [x] **Settings pages share the Charge Control look** (2026-12-30, `feat/display-polish`) — `SettingsPage` shell (full width, spacing instead of dividers) and `.settingsPanel()`; `SectionRow`/`StatusPill`/`GroupedCard` restyled so Safety, Alerts, Schedule, Menu Bar, Notifications and General match; Safety points to Heat Protection on Charge Control instead of a second copy and its panels show live state; notification panels say what each switch does; Text Size is a pill picker. Popover: no own background or wider frame, so no strip of material beside the content
 * [x] **Popover: pill row + explanation card** (2026-12-30, `feat/display-polish`) — Limit / Discharge / Top Up / Open pills (tinted when on); one card only when something needs explaining (above the limit and why, draining, topping up, heat pause, macOS overriding with Check); slider below; short header status
 * [x] **Popover built around the battery** (2026-12-30, `feat/display-polish`) — the charge bar is the limit control (white marker, drag in 5% steps; charge above the limit in orange); Discharge / Top Up as one grouped control with timed actions in a ⋯ menu; fits at the largest text size; card wording matches the real state (Discharge on above the limit reads as draining); health as a labelled chip (a bare "89" ring read as charge); stats rows on one baseline with quiet icons
@@ -1421,7 +1421,11 @@
 * [x] **Battery charged to 100% while the Mac slept** (2026-12-30, `fix/watchdog-ignores-sleep`) — the helper watchdog reset charging after 30 s without a heartbeat, timed on the wall clock; asleep, the app sends none, so the first dark wake cleared CHTE/CHIE (pmset log: asleep 19:47 at 95%, Using AC 20:21, 100% by 20:53). Now `HeartbeatMonitor` (WattlyKit) times heartbeats on the uptime clock and gives 120 s of grace after any sleep; helper protocol v11. `HeartbeatMonitorTests` (5)
 * [x] **Charge control lost after a helper restart** (2026-12-30, `fix/watchdog-ignores-sleep`) — the helper clears CHTE/CHIE when it restarts (reinstall, update, crash), but the app kept its cached "inhibiting" flag and never re-applied, so the Mac charged to 100% (seen 21:47 after the v11 reinstall). `ChargeLimitController.reconcileWithSMC()` now re-reads the keys on every 30 s check and re-applies on a mismatch. Verified: cleared CHIE by hand at 21:56:01, the app set it back by 21:56:33
 * [x] **Power-flow widget lines not aligned** (2026-12-30, `fix/watchdog-ignores-sleep`) — the watts sat above the line, pushing the line below the icons' centre, and an unknown value showed a floating "—". The line now runs through the icon centres with the watts set into it; no value means a plain line
-* [ ] **Confirm overnight hold on hardware** — after reinstalling the v11 helper: leave the Mac asleep on AC above the limit and check it hasn't charged by morning
+* [x] **Charge limit survives sleep, app and helper restarts** (2026-12-30, `fix/watchdog-ignores-sleep`)
+  * Helper v12: the limit stays set when the app goes quiet, the helper restarts, or on SIGTERM; only a forced discharge, the MagSafe LED override and manual fans are undone (`Watchdog.releaseDischarge`). Normal charging returns after 24 h awake with no app (`HeartbeatMonitor`); uninstall still resets fully
+  * The app reads the SMC as the source of truth (`reconcileWithSMC`) at start, on wake and every 30 s. Limit back within 5 s of a relaunch (was 40-60 s)
+  * `SleepWakeHandler` uses `IORegisterForSystemPower` and holds the sleep (max 8 s) until "stop charging" has reached the SMC
+* [ ] **Confirm overnight hold on hardware** — after reinstalling the v12 helper: leave the Mac asleep on AC above the limit and check it hasn't charged by morning
 * [ ] **Verify learned top-up overnight on hardware** — after reinstalling the v10 helper: three mornings of unplugs, then confirm the Mac wakes and charges before the usual time (audit log `scheduleChargeResume` / `chargeResume`)
 * [x] **Schedules charge while the Mac sleeps too** (2026-12-30, `feat/learned-topup-hotkeys`) — `ScheduleController.nextChargeStart` (a charge window opening or a ready-by charge starting, next 24 h); the helper wakes at whichever comes first, that or the learned top-up. `ScheduleNextChargeStartTests` (4)
 * [x] **Localize the widget** (2026-12-30, `feat/widget-zh-hant`) — `Sources/WattlyWidget/Resources/Localizable.xcstrings` (zh-Hant, every widget name, description, label and status); runtime strings go through `String(localized:)` / `widgetL()` in `WidgetDesignTokens.swift`

@@ -2,50 +2,69 @@ import XCTest
 @testable import WattlyKit
 
 final class HeartbeatMonitorTests: XCTestCase {
-    func testResetsWhenAppGoesSilentWhileAwake() {
-        var m = HeartbeatMonitor(uptime: 0, wall: 1000)
-        XCTAssertFalse(m.shouldReset(uptime: 15, wall: 1015))
-        XCTAssertFalse(m.shouldReset(uptime: 30, wall: 1030))
-        XCTAssertTrue(m.shouldReset(uptime: 45, wall: 1045))
+    private func connected(at uptime: TimeInterval = 0, wall: TimeInterval = 1000) -> HeartbeatMonitor {
+        var m = HeartbeatMonitor(uptime: uptime, wall: wall)
+        m.heartbeat(uptime: uptime)
+        return m
     }
 
-    func testHeartbeatsKeepItAlive() {
-        var m = HeartbeatMonitor(uptime: 0, wall: 1000)
+    func testAppGoingSilentOnlyReleasesDischarge() {
+        var m = connected()
+        XCTAssertEqual(m.check(uptime: 15, wall: 1015), .none)
+        XCTAssertEqual(m.check(uptime: 30, wall: 1030), .none)
+        XCTAssertEqual(m.check(uptime: 45, wall: 1045), .releaseDischarge)
+        // Once, not on every check.
+        XCTAssertEqual(m.check(uptime: 60, wall: 1060), .none)
+    }
+
+    func testHeartbeatsKeepItQuiet() {
+        var m = connected()
         for t in stride(from: 15.0, through: 300, by: 15) {
             m.heartbeat(uptime: t - 5)
-            XCTAssertFalse(m.shouldReset(uptime: t, wall: 1000 + t))
+            XCTAssertEqual(m.check(uptime: t, wall: 1000 + t), .none)
         }
     }
 
-    /// The overnight bug: 30 min asleep, then a 45 s dark wake with the app
-    /// still suspended. Must not reset.
-    func testSleepThenDarkWakeDoesNotReset() {
-        var m = HeartbeatMonitor(uptime: 0, wall: 1000)
+    /// The overnight bug: 30 min asleep, then a dark wake with the app still
+    /// suspended. Nothing may happen.
+    func testSleepThenDarkWakeDoesNothing() {
+        var m = connected()
         m.heartbeat(uptime: 10)
-        XCTAssertFalse(m.shouldReset(uptime: 15, wall: 1015))
-        // Asleep: uptime barely moves, wall clock jumps 30 minutes.
-        XCTAssertFalse(m.shouldReset(uptime: 16, wall: 1015 + 1800))
-        XCTAssertFalse(m.shouldReset(uptime: 31, wall: 1015 + 1815))
-        XCTAssertFalse(m.shouldReset(uptime: 46, wall: 1015 + 1830))
-        XCTAssertFalse(m.shouldReset(uptime: 61, wall: 1015 + 1845))
-    }
-
-    func testResetsIfAppStaysSilentPastGraceAfterWake() {
-        var m = HeartbeatMonitor(uptime: 0, wall: 1000)
-        XCTAssertFalse(m.shouldReset(uptime: 1, wall: 3000)) // woke from sleep
-        var t = 1.0
-        while t + 15 < 121 { t += 15; XCTAssertFalse(m.shouldReset(uptime: t, wall: 3000 + t - 1)) }
-        t += 15
-        XCTAssertTrue(m.shouldReset(uptime: t, wall: 3000 + t - 1))
-    }
-
-    func testAppResumingAfterWakeKeepsControl() {
-        var m = HeartbeatMonitor(uptime: 0, wall: 1000)
-        XCTAssertFalse(m.shouldReset(uptime: 1, wall: 5000))
-        m.heartbeat(uptime: 20)
-        for t in stride(from: 16.0, through: 400, by: 15) {
-            if Int(t) % 30 == 1 { m.heartbeat(uptime: t) }
-            XCTAssertFalse(m.shouldReset(uptime: t, wall: 5000 + t))
+        XCTAssertEqual(m.check(uptime: 15, wall: 1015), .none)
+        XCTAssertEqual(m.check(uptime: 16, wall: 1015 + 1800), .none)
+        for t in stride(from: 31.0, through: 121, by: 15) {
+            XCTAssertEqual(m.check(uptime: t, wall: 1015 + 1785 + t), .none)
         }
+    }
+
+    func testSilentPastGraceAfterWakeReleasesDischarge() {
+        var m = connected()
+        XCTAssertEqual(m.check(uptime: 1, wall: 3000), .none) // woke from sleep
+        var t = 1.0
+        while t + 15 < 121 { t += 15; XCTAssertEqual(m.check(uptime: t, wall: 2999 + t), .none) }
+        t += 15
+        XCTAssertEqual(m.check(uptime: t, wall: 2999 + t), .releaseDischarge)
+    }
+
+    func testAbandonedAppRestoresChargingAfterADayAwake() {
+        var m = connected()
+        XCTAssertEqual(m.check(uptime: 45, wall: 1045), .releaseDischarge)
+        XCTAssertEqual(m.check(uptime: 45 + 23 * 3600, wall: 1045 + 23 * 3600), .none)
+        XCTAssertEqual(m.check(uptime: 46 + 24 * 3600, wall: 1046 + 24 * 3600), .fullReset)
+        XCTAssertEqual(m.check(uptime: 60 + 24 * 3600, wall: 1060 + 24 * 3600), .none)
+    }
+
+    func testAppNeverConnectingRestoresChargingAfterADayAwake() {
+        var m = HeartbeatMonitor(uptime: 0, wall: 1000)
+        XCTAssertEqual(m.check(uptime: 45, wall: 1045), .none)
+        XCTAssertEqual(m.check(uptime: 1 + 24 * 3600, wall: 1001 + 24 * 3600), .fullReset)
+    }
+
+    func testAppReturningClearsTheCountdown() {
+        var m = connected()
+        XCTAssertEqual(m.check(uptime: 45, wall: 1045), .releaseDischarge)
+        m.heartbeat(uptime: 20 * 3600)
+        XCTAssertEqual(m.check(uptime: 25 * 3600, wall: 1000 + 25 * 3600), .releaseDischarge)
+        XCTAssertEqual(m.check(uptime: 48 * 3600, wall: 1000 + 48 * 3600), .none)
     }
 }

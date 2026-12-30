@@ -11,7 +11,10 @@ public let kWattlyHelperMachServiceName = BundleIDs.helper
 ///     logged once; bumped so installed v8 helpers are offered an update.
 /// v10: scheduleChargeResume, so a top-up can start while the Mac sleeps.
 /// v11: the watchdog ignores time asleep, so charging no longer resumes overnight.
-public let kWattlyHelperProtocolVersion: Int = 11
+/// v12: the limit stays set when the app or helper goes away;
+///      only a forced discharge is stopped. Normal charging returns after a day
+///      awake without the app.
+public let kWattlyHelperProtocolVersion: Int = 12
 
 /// XPC protocol exposed by the privileged helper daemon.
 /// Both the app (client) and helper (server) must see this definition.

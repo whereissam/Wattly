@@ -1,8 +1,10 @@
 import Foundation
 import WattlyKit
 
-/// Monitors app heartbeats and resets charging to default if the app
-/// disappears (crash, quit, etc.). This is the primary safety mechanism.
+/// Watches the app's heartbeats. The charge limit stays set when the app goes
+/// away: only a forced discharge is stopped, and normal
+/// charging comes back only if the app stays gone for a day awake (see
+/// HeartbeatMonitor).
 final class Watchdog: @unchecked Sendable {
     static let shared = Watchdog()
 
@@ -11,7 +13,6 @@ final class Watchdog: @unchecked Sendable {
 
     private var timer: DispatchSourceTimer?
     /// Uptime-clock heartbeat check: time asleep doesn't count as silence.
-    /// On the wall clock the first dark wake reset charging overnight.
     private var monitor = HeartbeatMonitor(uptime: Watchdog.uptime(), wall: Date().timeIntervalSince1970)
     private let queue = DispatchQueue(label: "\(BundleIDs.helper).watchdog")
     private var hasActiveClient = false
@@ -44,15 +45,46 @@ final class Watchdog: @unchecked Sendable {
 
     /// Check if the app is still alive.
     private func check() {
-        guard hasActiveClient else { return }
-
-        if monitor.shouldReset(uptime: Self.uptime(), wall: Date().timeIntervalSince1970) {
+        switch monitor.check(uptime: Self.uptime(), wall: Date().timeIntervalSince1970) {
+        case .none:
+            break
+        case .releaseDischarge:
             AuditLog.shared.log(action: "watchdog_triggered",
                                 key: "timeout=\(Int(timeout))s awake",
+                                result: "app gone: discharge stopped, limit kept")
+            releaseDischarge()
+            hasActiveClient = false
+        case .fullReset:
+            AuditLog.shared.log(action: "watchdog_abandoned",
+                                key: "no app for 24h awake",
                                 result: "resetting to default")
             resetToSafeState()
-            hasActiveClient = false
         }
+    }
+
+    /// Undo only what is unsafe to leave on without the app: a forced
+    /// discharge (it would drain the battery flat on AC), the MagSafe LED
+    /// override and manual fans. The charge limit / inhibit stays, so a
+    /// helper restart, app crash or app update doesn't charge to 100%.
+    func releaseDischarge() {
+        guard let smc = try? SMCClient() else {
+            AuditLog.shared.log(action: "release_discharge", result: "smc_open_failed")
+            return
+        }
+        let keys = HardwareDetector().detect().smcKeys
+        if let key = keys.forceDischargeKey {
+            do {
+                try smc.writeKey(key, bytes: [0x00])
+                AuditLog.shared.log(action: "release_discharge", key: key, newValue: "0x00")
+            } catch {
+                AuditLog.shared.log(action: "release_discharge", key: key,
+                                    result: "error: \(error.localizedDescription)")
+            }
+        }
+        if let key = keys.magSafeLEDKey {
+            try? smc.writeKey(key, bytes: [0x01])  // 0x01 = auto
+        }
+        FanLoopController.shared.emergencyRestoreToAuto()
     }
 
     /// Seconds since boot, not counting time asleep.
@@ -60,10 +92,9 @@ final class Watchdog: @unchecked Sendable {
         TimeInterval(DispatchTime.now().uptimeNanoseconds) / 1_000_000_000
     }
 
-    /// Reset all charging controls to default. Called when:
-    /// - App heartbeat times out
-    /// - Helper receives SIGTERM
-    /// - Helper is shutting down
+    /// Reset all charging controls to default. Called when the app has been
+    /// gone for a day awake. Uninstall and "Reset to default" use the
+    /// helper's resetToDefault instead.
     func resetToSafeState() {
         AuditLog.shared.log(action: "safety_reset", result: "starting")
 

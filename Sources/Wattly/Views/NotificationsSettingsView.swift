@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Notification settings — AlDente-style vertical list layout.
+/// Notification settings — vertical list layout.
 struct NotificationsSettingsView: View {
     @ObservedObject var viewModel: AppViewModel
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Safety settings — AlDente-style vertical list layout.
+/// Safety settings — vertical list layout.
 struct SafetyView: View {
     @ObservedObject var viewModel: AppViewModel
 

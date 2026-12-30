@@ -66,7 +66,7 @@ struct ChargeControlView: View {
         }
     }
 
-    /// Small editable number, like AlDente's "80 %".
+    /// Small editable number, e.g. "80 %".
     private var limitField: some View {
         TextField("", text: $limitText)
             .textFieldStyle(.plain)

@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Section Row
 
-/// AlDente-style row: modern icon + title + optional tooltip + trailing control.
+/// Settings row: modern icon + title + optional tooltip + trailing control.
 struct SectionRow<Trailing: View>: View {
     let icon: Image
     let title: String
@@ -73,7 +73,7 @@ struct SectionToggleRow: View {
 
 // MARK: - Status Pill
 
-/// Dark rounded status bar like AlDente: "Sailing Mode deactivated."
+/// Dark rounded status bar, e.g. "Sailing Mode deactivated."
 struct StatusPill: View {
     let text: String
     var color: Color = .primary
@@ -91,7 +91,7 @@ struct StatusPill: View {
 
 // MARK: - Grouped Card
 
-/// Dark background card for grouped sub-items (like AlDente's MagSafe LED settings).
+/// Dark background card for grouped sub-items (e.g. the MagSafe LED settings).
 struct GroupedCard<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
