@@ -164,7 +164,7 @@ struct InsightsTab: View {
                     y: .value("Cycles", sample.cycleCount)
                 )
                 .interpolationMethod(.stepEnd)
-                .foregroundStyle(.blue)
+                .foregroundStyle(Brand.accent)
                 .lineStyle(StrokeStyle(lineWidth: 2))
             }
             .chartYScale(domain: minCycle...maxCycle)

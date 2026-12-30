@@ -59,7 +59,7 @@ struct OverrideGuideView: View {
                         }
                     }
                     .buttonStyle(.capsuleSmall)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Brand.accent)
                 }
             }
         }
@@ -89,7 +89,7 @@ struct OverrideGuideView: View {
 
     private func causeColor(_ cause: OverrideCause) -> Color {
         switch cause.colorName {
-        case "blue": return .blue
+        case "blue": return Brand.accent
         case "purple": return .purple
         case "red": return .red
         case "orange": return .orange

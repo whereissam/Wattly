@@ -176,7 +176,7 @@ struct FanControlView: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 6) {
-                    badge(title: "Policy: \(snap?.policy.label ?? "—")", tint: .blue)
+                    badge(title: "Policy: \(snap?.policy.label ?? "—")", tint: Brand.accent)
                     if snap?.safetyLatched == true {
                         badge(title: "Safety guard active", tint: .red)
                     }
@@ -189,7 +189,7 @@ struct FanControlView: View {
                 }
             }
         }
-        .glassCard(.prominent, tint: .blue)
+        .glassCard(.prominent, tint: Brand.accent)
     }
 
     private func fanStat(_ status: FanStatus) -> some View {
@@ -222,17 +222,18 @@ struct FanControlView: View {
     }
 
     private var modePicker: some View {
-        Picker("Fan mode", selection: Binding(
-            get: { mode },
-            set: { newMode in
-                modeRaw = newMode.rawValue
-                Task { await applyCurrentMode() }
-            }
-        )) {
-            ForEach(Mode.allCases) { Text($0.label).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        PillSegmentedPicker(
+            selection: Binding(
+                get: { mode },
+                set: { newMode in
+                    modeRaw = newMode.rawValue
+                    Task { await applyCurrentMode() }
+                }
+            ),
+            options: Mode.allCases,
+            label: { $0.label }
+        )
+        .accessibilityLabel("Fan mode")
     }
 
     private var autoCard: some View {
@@ -426,7 +427,7 @@ private struct FanCurveEditor: View {
 
                 // Curve line
                 curvePath(size: size)
-                    .stroke(Color.blue, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+                    .stroke(Brand.accent, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
 
                 // Current temperature marker
                 if let temp = currentTemperature, temp >= tMin, temp <= tMax {
@@ -453,7 +454,7 @@ private struct FanCurveEditor: View {
             y: yFor(rpm: point.rpm, height: size.height)
         )
         return Circle()
-            .fill(Color.blue)
+            .fill(Brand.accent)
             .overlay(Circle().stroke(.white, lineWidth: 2))
             .frame(width: 14, height: 14)
             .position(pos)

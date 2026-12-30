@@ -70,7 +70,10 @@ struct MainWindowView: View {
             sidebar
         } detail: {
             detail
+                .scrollContentBackground(.hidden)
+                .background(PageBackground().ignoresSafeArea())
         }
+        .tint(Brand.accent)
         .font(.system(size: 13 * viewModel.fontScale))
         .environment(\.fontScale, viewModel.fontScale)
         .frame(minWidth: 700, minHeight: 450)

@@ -107,7 +107,7 @@ struct ScheduleView: View {
 
             StatusPill(
                 text: "\(active.name) — \(scheduleDescription(active))",
-                color: .blue
+                color: Brand.accent
             )
         }
     }
@@ -125,8 +125,8 @@ struct ScheduleView: View {
                             .scaledFont(size: 8, weight: .medium)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)
-                            .background(.blue.opacity(0.2))
-                            .foregroundStyle(.blue)
+                            .background(Brand.accent.opacity(0.2))
+                            .foregroundStyle(Brand.accent)
                             .clipShape(Capsule())
                     }
                 }
@@ -278,7 +278,7 @@ private struct ScheduleEditSheet: View {
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.bordered)
-                .tint(days.contains(day) ? .blue : .gray)
+                .tint(days.contains(day) ? Brand.accent : .gray)
                 .controlSize(.small)
             }
         }

@@ -47,11 +47,11 @@ struct MenuBarSettingsView: View {
         .contentShape(Rectangle())
         .background(
             RoundedRectangle(cornerRadius: 10)
-                .fill(isSelected ? Color.accentColor.opacity(0.15) : Color.clear)
+                .fill(isSelected ? Brand.accent.opacity(0.15) : Color.clear)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 10)
-                .stroke(isSelected ? Color.accentColor : Color.secondary.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+                .stroke(isSelected ? Brand.accent : Color.secondary.opacity(0.3), lineWidth: isSelected ? 2 : 1)
         )
         .onTapGesture {
             viewModel.menuBarIconStyle = style.rawValue
