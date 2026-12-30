@@ -37,7 +37,10 @@ struct PowerSankeyView: View {
                 links.append(Link(from: .adapter, to: .mac, watts: data.systemWatts))
             }
         }
-        return links
+        // A trickle (e.g. 0.2 W from the adapter while draining) is noise
+        // next to the real flow and only squeezes the tiles.
+        let total = links.reduce(0) { $0 + $1.watts }
+        return links.filter { $0.watts >= 0.5 || $0.watts >= total * 0.2 }
     }
 
     private let tileWidth: CGFloat = 52
@@ -54,7 +57,7 @@ struct PowerSankeyView: View {
                     .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             } else {
                 diagram(links)
-                    .frame(height: 180)
+                    .frame(height: 200)
             }
             if let note {
                 Text(note)
@@ -91,10 +94,15 @@ struct PowerSankeyView: View {
                         .fill(bandColor(link).opacity(0.22))
                     ribbon(from: e.left, to: e.right, x0: x0, x1: x1)
                         .stroke(bandColor(link).opacity(0.35), lineWidth: 1)
+                    let thin = min(e.left.height, e.right.height) < 24
                     Text(watts(link.watts))
-                        .scaledFont(.callout, weight: .semibold, monospacedDigit: true)
+                        .scaledFont(thin ? .caption : .callout, weight: .semibold, monospacedDigit: true)
+                        .foregroundStyle(thin ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
                         .fixedSize()
-                        .position(x: (x0 + x1) / 2, y: (e.left.midY + e.right.midY) / 2)
+                        // On a thin band the number sits just outside it.
+                        .position(x: (x0 + x1) / 2,
+                                  y: thin ? max(8, min(e.left.minY, e.right.minY) - 9)
+                                          : (e.left.midY + e.right.midY) / 2)
                 }
                 ForEach(leftNodes, id: \.rawValue) { node in tile(node, frame: leftFrames[node]!) }
                 ForEach(rightNodes, id: \.rawValue) { node in tile(node, frame: rightFrames[node]!) }
@@ -103,6 +111,8 @@ struct PowerSankeyView: View {
     }
 
     private let bandGap: CGFloat = 4
+    /// Icon + label + watts at large text sizes.
+    @ScaledMetric(relativeTo: .caption) private var minTile: CGFloat = 70
 
     private func tile(_ node: Link.Node, frame: CGRect) -> some View {
         VStack(spacing: 4) {
@@ -133,9 +143,15 @@ struct PowerSankeyView: View {
         let gap: CGFloat = 8
         let usable = height - gap * CGFloat(max(0, nodes.count - 1))
         let total = max(nodes.reduce(0) { $0 + wattsThrough($1, links, side) }, 0.1)
-        var heights = nodes.map { max(46, usable * CGFloat(wattsThrough($0, links, side) / total)) }
-        let sum = heights.reduce(0, +)
-        if sum > usable { heights = heights.map { $0 * usable / sum } }
+        var heights = nodes.map { max(minTile, usable * CGFloat(wattsThrough($0, links, side) / total)) }
+        // Too tall: take the overflow from the big tiles, never below the minimum.
+        var over = heights.reduce(0, +) - usable
+        while over > 0.5, let i = heights.indices.max(by: { heights[$0] < heights[$1] }),
+              heights[i] > minTile {
+            let cut = min(over, heights[i] - minTile)
+            heights[i] -= cut
+            over -= cut
+        }
         var y: CGFloat = 0
         var result: [Link.Node: CGRect] = [:]
         for (node, h) in zip(nodes, heights) {
