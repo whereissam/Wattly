@@ -3961,6 +3961,16 @@
         }
       }
     },
+    "Largest": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大"
+          }
+        }
+      }
+    },
     "Last 24h avg: %.1f W": {
       "localizations": {
         "zh-Hant": {
@@ -4387,6 +4397,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "從未"
+          }
+        }
+      }
+    },
+    "Never drained below %lld%%.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池不會被放電到 %lld%% 以下。"
+          }
+        }
+      }
+    },
+    "Never drained below %lld%%. Now at %lld%%.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池不會被放電到 %lld%% 以下。目前 %lld%%。"
           }
         }
       }
@@ -4887,6 +4917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用電源轉接器，未充電"
+          }
+        }
+      }
+    },
+    "On · above %lld°C": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 · 超過 %lld°C"
           }
         }
       }
@@ -5467,6 +5507,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "結束"
+          }
+        }
+      }
+    },
+    "Quitting Wattly hands charging back to macOS.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束 Wattly 時，把充電交還給 macOS。"
+          }
+        }
+      }
+    },
+    "Quitting Wattly keeps the current charging state.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束 Wattly 時，保留目前的充電狀態。"
           }
         }
       }
@@ -6297,6 +6357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "讓 Wattly 在指定時間前充到 100%。"
+          }
+        }
+      }
+    },
+    "Set it on the Charge Control page.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「充電控制」頁設定。"
           }
         }
       }

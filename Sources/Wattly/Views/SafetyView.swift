@@ -5,58 +5,12 @@ struct SafetyView: View {
     @ObservedObject var viewModel: AppViewModel
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                heatProtectionSection
-                Divider()
-                dischargeProtectionSection
-                Divider()
-                onQuitSection
-            }
-            .padding(24)
+        SettingsPage {
+            dischargeProtectionSection
+            onQuitSection
+            heatPointer
         }
         .navigationTitle("Safety")
-    }
-
-    // MARK: - Heat Protection
-
-    private var heatProtectionSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionToggleRow(Image(systemName: "flame"), "Heat Protection",
-                             tooltip: "Automatically pause charging when battery temperature is too high.",
-                             isOn: Binding(
-                                get: { viewModel.heatProtectionEnabled },
-                                set: { viewModel.updateHeatProtection($0) }
-                             ))
-
-            if viewModel.heatProtectionEnabled {
-                GroupedCard {
-                    HStack {
-                        Image(systemName: "thermometer.medium")
-                            .scaledFont(.caption, weight: .semibold)
-                            .foregroundStyle(.secondary)
-                        Text("Temperature Threshold")
-                            .scaledFont(.caption, weight: .medium)
-                        Spacer()
-                        ValueStepper(
-                            value: Binding(
-                                get: { viewModel.heatThresholdCelsius },
-                                set: { viewModel.updateHeatThreshold($0) }
-                            ),
-                            range: 30.0...45.0,
-                            step: 1.0,
-                            label: { "\(Int($0))\u{00B0}C" }
-                        )
-                    }
-                }
-
-                if viewModel.controlState?.isHeatProtectionActive == true {
-                    StatusPill(text: "Charging paused — temperature too high.", color: .red)
-                }
-            } else {
-                StatusPill(text: "Heat protection deactivated.", color: .secondary)
-            }
-        }
     }
 
     // MARK: - Discharge Protection
@@ -75,11 +29,16 @@ struct SafetyView: View {
                     label: { "\($0)%" }
                 )
             }
-
-            Text("Hard floor prevents battery from draining below the set level.")
-                .scaledFont(.caption)
-                .foregroundStyle(.secondary)
+            StatusPill(text: floorStatus, color: .secondary)
         }
+    }
+
+    private var floorStatus: String {
+        let floor = viewModel.hardFloor
+        if let pct = viewModel.batteryStatus?.currentPercent {
+            return String(localized: "Never drained below \(floor)%. Now at \(pct)%.")
+        }
+        return String(localized: "Never drained below \(floor)%.")
     }
 
     // MARK: - On Quit
@@ -89,6 +48,29 @@ struct SafetyView: View {
             SectionToggleRow(Image(systemName: "powerplug"), "Reset on Quit",
                              tooltip: "Reset charging to default when app quits.",
                              isOn: $viewModel.autoResetOnQuit)
+            StatusPill(text: viewModel.autoResetOnQuit
+                       ? String(localized: "Quitting Wattly hands charging back to macOS.")
+                       : String(localized: "Quitting Wattly keeps the current charging state."),
+                       color: .secondary)
+        }
+    }
+
+    // MARK: - Heat
+
+    /// Heat Protection lives on Charge Control now; say so instead of a second copy.
+    private var heatPointer: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionRow(Image(systemName: "thermometer.sun"), "Heat Protection") {
+                Text(viewModel.heatProtectionEnabled
+                     ? String(format: String(localized: "On · above %lld°C"), Int(viewModel.heatThresholdCelsius))
+                     : String(localized: "Off"))
+                    .scaledFont(.callout, weight: .medium)
+                    .foregroundStyle(.secondary)
+            }
+            StatusPill(text: viewModel.controlState?.isHeatProtectionActive == true
+                       ? String(localized: "Charging paused — temperature too high.")
+                       : String(localized: "Set it on the Charge Control page."),
+                       color: viewModel.controlState?.isHeatProtectionActive == true ? .orange : .secondary)
         }
     }
 }
