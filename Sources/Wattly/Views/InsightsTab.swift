@@ -192,7 +192,22 @@ struct InsightsTab: View {
             let designCap = data.first?.designCapacity ?? 0
             let capacities = data.map(\.maxCapacity)
             let minCap = max((capacities.min() ?? 0) - 100, 0)
-            let maxCap = max((capacities.max() ?? 0) + 100, designCap > 0 ? designCap + 180 : 0, minCap + 200)
+            let maxCap = max((capacities.max() ?? 0) + 100, designCap > 0 ? designCap + 100 : 0, minCap + 200)
+
+            // The design-capacity note is a legend above the plot, not an
+            // annotation: on the left it covered the axis labels, on the
+            // right it ran past the edge.
+            if designCap > 0 {
+                HStack(spacing: 6) {
+                    Spacer()
+                    Rectangle()
+                        .fill(.orange.opacity(0.7))
+                        .frame(width: 14, height: 1.5)
+                    Text("Design: \(designCap) mAh")
+                        .scaledFont(.caption2, weight: .medium, monospacedDigit: true)
+                        .foregroundStyle(.orange)
+                }
+            }
 
             Chart {
                 ForEach(data, id: \.date) { sample in
@@ -209,14 +224,6 @@ struct InsightsTab: View {
                     RuleMark(y: .value("Design", designCap))
                         .foregroundStyle(.orange.opacity(0.6))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [6, 3]))
-                        // Top-right: the y-axis labels sit on the left, and the 6,250
-                        // gridline lands almost on this rule, so a left label hit it.
-                        .annotation(position: .top, alignment: .trailing, spacing: 3) {
-                            Text("Design: \(designCap) mAh")
-                                .scaledFont(.caption2, weight: .medium, monospacedDigit: true)
-                                .foregroundStyle(.orange)
-                                .fixedSize()
-                        }
                 }
             }
             .chartYScale(domain: minCap...maxCap)
