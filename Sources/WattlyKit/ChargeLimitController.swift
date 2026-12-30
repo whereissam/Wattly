@@ -703,10 +703,38 @@ public final class ChargeLimitController: @unchecked Sendable {
         let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
         timer.schedule(deadline: .now() + checkInterval, repeating: checkInterval)
         timer.setEventHandler { [weak self] in
-            self?.evaluateNow()
+            guard let self else { return }
+            Task {
+                await self.reconcileWithSMC()
+                self.evaluateNow()
+            }
         }
         timer.resume()
         checkTimer = timer
+    }
+
+    /// Re-read the SMC on every check instead of trusting what we last wrote.
+    /// The helper clears the charging keys whenever it restarts (update,
+    /// reinstall, crash) or its watchdog fires, and nothing tells the app, so
+    /// the cached "inhibiting" flag stayed true and charging ran to 100%.
+    func reconcileWithSMC() async {
+        let keys = hardwareInfo.smcKeys
+        let (inhibit, discharge) = lock.withLock { (_inhibitActive, _dischargeActive) }
+        var drifted = false
+        if inhibit, let key = keys.inhibitChargingKey ?? keys.inhibitChargingFallbackKey,
+           let value = try? await helperClient.readSMCKey(key), value == 0 {
+            drifted = true
+        }
+        if discharge, let key = keys.forceDischargeKey,
+           let value = try? await helperClient.readSMCKey(key), value == 0 {
+            drifted = true
+        }
+        guard drifted else { return }
+        lock.withLock {
+            _inhibitActive = false
+            _dischargeActive = false
+        }
+        publishState()
     }
 
     private func stopPeriodicCheck() {

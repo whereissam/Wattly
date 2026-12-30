@@ -109,16 +109,23 @@ struct PowerFlowWidgetView: View {
         }
     }
 
+    /// Line, watts and arrow sit on the icons' centre line; the watts break
+    /// the line instead of floating above it. Node names hang below the
+    /// icons without moving that centre line.
     private func flowRow(_ row: FlowRow, large: Bool) -> some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .iconCenter, spacing: 6) {
             node(row.from, large: large)
-            VStack(spacing: large ? 4 : 2) {
-                Text(row.watts.map { String(format: "%.1f W", $0) } ?? "—")
-                    .font(.system(size: large ? 22 : 15, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .lineLimit(1)
+            HStack(spacing: 6) {
+                if let watts = row.watts {
+                    Capsule().fill(row.color.opacity(0.5)).frame(height: 2)
+                    Text(String(format: "%.1f W", watts))
+                        .font(.system(size: large ? 15 : 12, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
+                }
                 HStack(spacing: 0) {
-                    Capsule().fill(row.color.opacity(0.55)).frame(height: 2)
+                    Capsule().fill(row.color.opacity(0.5)).frame(height: 2)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9, weight: .heavy))
                         .foregroundStyle(row.color)
@@ -126,6 +133,7 @@ struct PowerFlowWidgetView: View {
                 }
             }
             .frame(maxWidth: .infinity)
+            .alignmentGuide(.iconCenter) { $0[VerticalAlignment.center] }
             node(row.to, large: large)
         }
     }
@@ -137,6 +145,7 @@ struct PowerFlowWidgetView: View {
                 .foregroundStyle(n.color)
                 .frame(width: large ? 38 : 28, height: large ? 38 : 28)
                 .background(n.color.opacity(0.14), in: RoundedRectangle(cornerRadius: large ? 10 : 8, style: .continuous))
+                .alignmentGuide(.iconCenter) { $0[VerticalAlignment.center] }
             if large {
                 Text(widgetL(n.name))
                     .font(.system(size: 9, weight: .semibold))
@@ -223,4 +232,12 @@ struct PowerFlowWidgetView: View {
         case .supplementing: return String(localized: "AC + Battery → System")
         }
     }
+}
+
+private extension VerticalAlignment {
+    private enum IconCenter: AlignmentID {
+        static func defaultValue(in d: ViewDimensions) -> CGFloat { d[VerticalAlignment.center] }
+    }
+    /// The centre of a flow row's node icons.
+    static let iconCenter = VerticalAlignment(IconCenter.self)
 }
