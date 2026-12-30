@@ -26,10 +26,22 @@ struct InsightsTab: View {
                         }
                     }
 
-                    healthTrendCard
-                    cycleCountCard
-                    capacityCard
-                    summaryCard
+                    // Two cards per row when there is room; one per row in a
+                    // narrow window.
+                    ViewThatFits(in: .horizontal) {
+                        VStack(spacing: 16) {
+                            cardRow(healthTrendCard, cycleCountCard)
+                            cardRow(capacityCard, summaryCard)
+                        }
+                        .frame(minWidth: 760)
+
+                        VStack(spacing: 16) {
+                            healthTrendCard
+                            cycleCountCard
+                            capacityCard
+                            summaryCard
+                        }
+                    }
                     if !sessions.isEmpty {
                         chargeSessionsCard
                     }
@@ -132,7 +144,7 @@ struct InsightsTab: View {
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
-                    AxisValueLabel {
+                    AxisValueLabel(horizontalSpacing: 10) {
                         if let v = value.as(Double.self) {
                             Text(String(format: maxHealth - minHealth < 4 ? "%.1f%%" : "%.0f%%", v))
                         }
@@ -169,7 +181,7 @@ struct InsightsTab: View {
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
-                    AxisValueLabel {
+                    AxisValueLabel(horizontalSpacing: 10) {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
                         }
@@ -194,6 +206,21 @@ struct InsightsTab: View {
             let minCap = max((capacities.min() ?? 0) - 100, 0)
             let maxCap = max((capacities.max() ?? 0) + 100, designCap > 0 ? designCap + 100 : 0, minCap + 200)
 
+            // The design-capacity note is a legend above the plot, not an
+            // annotation: on the left it covered the axis labels, on the
+            // right it ran past the edge.
+            if designCap > 0 {
+                HStack(spacing: 6) {
+                    Spacer()
+                    Rectangle()
+                        .fill(.orange.opacity(0.7))
+                        .frame(width: 14, height: 1.5)
+                    Text("Design: \(designCap) mAh")
+                        .scaledFont(.caption2, weight: .medium, monospacedDigit: true)
+                        .foregroundStyle(.orange)
+                }
+            }
+
             Chart {
                 ForEach(data, id: \.date) { sample in
                     LineMark(
@@ -209,19 +236,13 @@ struct InsightsTab: View {
                     RuleMark(y: .value("Design", designCap))
                         .foregroundStyle(.orange.opacity(0.6))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [6, 3]))
-                        .annotation(position: .bottom, alignment: .leading, spacing: 3) {
-                            Text("Design: \(designCap) mAh")
-                                .scaledFont(.caption2, weight: .medium, monospacedDigit: true)
-                                .foregroundStyle(.orange)
-                                .fixedSize()
-                        }
                 }
             }
             .chartYScale(domain: minCap...maxCap)
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
-                    AxisValueLabel {
+                    AxisValueLabel(horizontalSpacing: 10) {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
                         }
@@ -376,7 +397,10 @@ struct InsightsTab: View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(icon: icon, title: title, iconColor: iconColor, iconSize: 28)
             if enoughData {
-                content()
+                // Extra room on both sides: axis labels and the line's ends
+                // sat on the card edge with the card's own 16 pt alone.
+                VStack(alignment: .leading, spacing: 12) { content() }
+                    .padding(.leading, 20).padding(.trailing, 12)
             } else {
                 // One day of history draws a flat line that looks like a
                 // finding; say there isn't enough yet instead.
@@ -392,7 +416,17 @@ struct InsightsTab: View {
                 .frame(maxWidth: .infinity, minHeight: 120)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .glassCard(.standard)
+    }
+
+    /// Two cards side by side, stretched to the taller one's height.
+    private func cardRow<A: View, B: View>(_ a: A, _ b: B) -> some View {
+        HStack(alignment: .top, spacing: 16) {
+            a
+            b
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Dates on the x axis. Under two days of history every tick is the same
