@@ -29,6 +29,14 @@ struct DashboardView: View {
                             dashboardCard(index: 3) { powerAdapterCard }
                         }
 
+                        if let flow = viewModel.powerFlow {
+                            dashboardCard(index: 4) {
+                                MetricCard(title: "Power Flow", icon: Image(systemName: "arrow.left.arrow.right"), iconColor: .secondary) {
+                                    PowerSankeyView(data: flow)
+                                }
+                            }
+                        }
+
                         HStack {
                             SectionHeader(Image(systemName: "chart.xyaxis.line"), "History")
                             Spacer()
@@ -43,14 +51,6 @@ struct DashboardView: View {
                             dashboardCard(index: 5) { temperatureChartCard }
                             dashboardCard(index: 6) { powerChartCard }
                             dashboardCard(index: 7) { capacityChartCard }
-                        }
-
-                        if let flow = viewModel.powerFlow {
-                            dashboardCard(index: 8) {
-                                MetricCard(title: "Power Flow", icon: Image(systemName: "arrow.left.arrow.right"), iconColor: .teal) {
-                                    PowerFlowView(data: flow)
-                                }
-                            }
                         }
 
                         MasonryLayout(columns: columns, spacing: 16) {

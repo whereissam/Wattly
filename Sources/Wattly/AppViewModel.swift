@@ -123,12 +123,16 @@ final class AppViewModel: ObservableObject {
     /// Last 24 h of level / temperature / power for the Overview charts.
     @Published private(set) var liveSamples: [LiveSample] = LiveHistory.shared.samples()
     private var liveSampleTask: Task<Void, Never>?
+    /// Measured system draw (SMC `PSTR`), refreshed with the live samples.
+    @Published private(set) var measuredSystemWatts: Double?
+    private let powerReader: PowerReader? = (try? SMCClient()).map { PowerReader(backend: $0, pmsetThermProvider: { nil }) }
 
     /// Power flow for the current reading. During a forced discharge macOS
     /// reports the adapter as gone; we know better, so say it is plugged in.
     var powerFlow: PowerFlowData? {
         guard let status = batteryStatus else { return nil }
-        return PowerFlowData.from(status, forcedDischarge: controlState?.isDischarging == true)
+        return PowerFlowData.from(status, measuredSystemWatts: measuredSystemWatts,
+                                  forcedDischarge: controlState?.isDischarging == true)
     }
 
     /// The charger is plugged in, even while Wattly is draining the battery.
@@ -143,16 +147,22 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    /// A reading a minute, so the charts fill in even when nothing changes.
+    /// Refresh every 10 s so the power flow is live; the history keeps one
+    /// sample a minute (LiveHistory throttles itself).
     private func startLiveSampling() {
         liveSampleTask?.cancel()
+        let reader = powerReader
         liveSampleTask = Task { [weak self] in
             while !Task.isCancelled {
+                let watts = await Task.detached(priority: .utility) {
+                    reader?.snapshot().systemPowerWatts
+                }.value
                 await MainActor.run {
+                    self?.measuredSystemWatts = watts.flatMap { $0 > 0 ? $0 : nil }
                     self?.refreshBattery()
                     self?.recordLiveSample()
                 }
-                try? await Task.sleep(nanoseconds: 60_000_000_000)
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
             }
         }
     }
