@@ -632,7 +632,9 @@ struct CompactPopover: View {
     }
 
     private var shouldOfferWarningDetails: Bool {
-        guard let reasons = viewModel.controlState?.reasons else { return false }
+        // Only when something needs explaining; the status line covers the normal case.
+        guard viewModel.controlState?.confidence == .degraded,
+              let reasons = viewModel.controlState?.reasons else { return false }
         return !reasons.isEmpty
     }
 
