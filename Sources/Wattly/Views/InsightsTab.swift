@@ -385,7 +385,10 @@ struct InsightsTab: View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(icon: icon, title: title, iconColor: iconColor, iconSize: 28)
             if enoughData {
-                content()
+                // Extra room on both sides: axis labels and the line's ends
+                // sat on the card edge with the card's own 16 pt alone.
+                VStack(alignment: .leading, spacing: 12) { content() }
+                    .padding(.horizontal, 12)
             } else {
                 // One day of history draws a flat line that looks like a
                 // finding; say there isn't enough yet instead.
