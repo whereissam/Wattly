@@ -49,7 +49,7 @@ public struct WidgetSharedState: Codable, Sendable {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         guard let data = try? encoder.encode(self) else { return }
-        try? data.write(to: Self.fileURL, options: .atomic)
+        SharedContainer.write(data, to: Self.fileURL)
     }
 
     public static func load() -> WidgetSharedState? {

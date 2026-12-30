@@ -69,9 +69,12 @@ const SMC_CMD_READ_KEYINFO: u8 = 9;
 const SMC_KEY_SIZE: usize = 4;
 const SMC_MAX_DATA_SIZE: usize = 32;
 
-// ── Packed structs matching smc.h ───────────────────────────────────────────
+// ── Structs matching the AppleSMC kernel ABI ───────────────────────────────
+// These must use natural C alignment (sizeof SMCParamStruct == 80). They were
+// `packed` (74 bytes), so AppleSMC rejected every call with a size mismatch:
+// no key could be read and no charge-control write ever reached the SMC.
 
-#[repr(C, packed)]
+#[repr(C)]
 #[derive(Clone, Copy)]
 struct SMCKeyInfoVers {
     major: u8,
@@ -81,7 +84,7 @@ struct SMCKeyInfoVers {
     release: u16,
 }
 
-#[repr(C, packed)]
+#[repr(C)]
 #[derive(Clone, Copy)]
 struct SMCKeyInfoPLimitData {
     version: u16,
@@ -91,7 +94,7 @@ struct SMCKeyInfoPLimitData {
     mem_p_limit: u32,
 }
 
-#[repr(C, packed)]
+#[repr(C)]
 #[derive(Clone, Copy)]
 struct SMCKeyInfoData {
     data_size: u32,
@@ -99,7 +102,7 @@ struct SMCKeyInfoData {
     data_attributes: u8,
 }
 
-#[repr(C, packed)]
+#[repr(C)]
 #[derive(Clone, Copy)]
 struct SMCParamStruct {
     key: u32,
@@ -405,19 +408,15 @@ mod tests {
 
     #[test]
     fn test_struct_sizes() {
-        // SMCParamStruct must match the C layout exactly
-        assert_eq!(
-            std::mem::size_of::<SMCParamStruct>(),
-            std::mem::size_of::<u32>()       // key
-                + std::mem::size_of::<SMCKeyInfoVers>()
-                + std::mem::size_of::<SMCKeyInfoPLimitData>()
-                + std::mem::size_of::<SMCKeyInfoData>()
-                + 1  // result
-                + 1  // status
-                + 1  // data8
-                + 4  // data32
-                + SMC_MAX_DATA_SIZE, // bytes
-            "SMCParamStruct size mismatch with C layout"
-        );
+        // AppleSMC's user client expects the naturally aligned 80-byte struct.
+        assert_eq!(std::mem::size_of::<SMCKeyInfoVers>(), 6);
+        assert_eq!(std::mem::size_of::<SMCKeyInfoPLimitData>(), 16);
+        assert_eq!(std::mem::size_of::<SMCKeyInfoData>(), 12);
+        assert_eq!(std::mem::size_of::<SMCParamStruct>(), 80);
+        assert_eq!(std::mem::offset_of!(SMCParamStruct, key_info), 28);
+        assert_eq!(std::mem::offset_of!(SMCParamStruct, result), 40);
+        assert_eq!(std::mem::offset_of!(SMCParamStruct, data8), 42);
+        assert_eq!(std::mem::offset_of!(SMCParamStruct, data32), 44);
+        assert_eq!(std::mem::offset_of!(SMCParamStruct, bytes), 48);
     }
 }
