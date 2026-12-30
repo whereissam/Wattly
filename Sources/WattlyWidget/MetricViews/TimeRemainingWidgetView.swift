@@ -84,7 +84,7 @@ struct TimeRemainingWidgetView: View {
     }
 
     private var statusLabel: String {
-        entry.status?.isACConnected == true ? "Fully charged" : "Calculating..."
+        entry.status?.isACConnected == true ? String(localized: "Fully charged") : String(localized: "Calculating...")
     }
 
     private func formatMinutes(_ minutes: Int) -> String {

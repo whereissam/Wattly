@@ -101,7 +101,7 @@ struct BatteryHealthWidgetView: View {
                     }
                     if let cycles = entry.cyclesDelta30 {
                         WidgetDeltaTag(
-                            text: String(format: "%+d cyc", cycles),
+                            text: String(format: String(localized: "%+d cyc"), cycles),
                             color: .blue
                         )
                     }
