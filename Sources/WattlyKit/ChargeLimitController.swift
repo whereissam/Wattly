@@ -411,11 +411,7 @@ public final class ChargeLimitController: @unchecked Sendable {
         let keys = hardwareInfo.smcKeys
         let verifyKey = keys.inhibitChargingKey ?? keys.inhibitChargingFallbackKey
         Task {
-            do {
-                try await helperClient.setInhibitCharging(enabled: true)
-            } catch {
-                return
-            }
+            guard await Self.retryingRateLimit({ try await self.helperClient.setInhibitCharging(enabled: true) }) else { return }
             lock.withLock {
                 _inhibitActive = true
                 _lastInhibitReason = reason
@@ -431,11 +427,7 @@ public final class ChargeLimitController: @unchecked Sendable {
         let keys = hardwareInfo.smcKeys
         let verifyKey = keys.inhibitChargingKey ?? keys.inhibitChargingFallbackKey
         Task {
-            do {
-                try await helperClient.setInhibitCharging(enabled: false)
-            } catch {
-                return
-            }
+            guard await Self.retryingRateLimit({ try await self.helperClient.setInhibitCharging(enabled: false) }) else { return }
             lock.withLock {
                 _inhibitActive = false
                 _lastInhibitReason = reason
@@ -457,11 +449,11 @@ public final class ChargeLimitController: @unchecked Sendable {
         lock.unlock()
 
         if wasDischarging {
-            Task { try? await helperClient.setForceDischarge(enabled: false) }
+            Task { await Self.retryingRateLimit { try await self.helperClient.setForceDischarge(enabled: false) } }
         }
         if wasInhibiting {
             Task {
-                try? await helperClient.setInhibitCharging(enabled: false)
+                await Self.retryingRateLimit { try await self.helperClient.setInhibitCharging(enabled: false) }
             }
         }
 
@@ -470,12 +462,10 @@ public final class ChargeLimitController: @unchecked Sendable {
 
     private func startDischarge() {
         Task {
-            do {
-                try await helperClient.setInhibitCharging(enabled: true)
-            } catch {
-                return
-            }
-            let discharging = (try? await helperClient.setForceDischarge(enabled: true)) != nil
+            guard await Self.retryingRateLimit({ try await self.helperClient.setInhibitCharging(enabled: true) }) else { return }
+            // Back-to-back with the inhibit write, so it usually hits the
+            // helper's one-write-per-5s limit; it was always rejected before.
+            let discharging = await Self.retryingRateLimit { try await self.helperClient.setForceDischarge(enabled: true) }
             lock.withLock {
                 _inhibitActive = true
                 _dischargeActive = discharging
@@ -485,6 +475,23 @@ public final class ChargeLimitController: @unchecked Sendable {
         }
     }
 
+    /// The helper accepts one SMC write every 5 s. Two writes in a row (inhibit,
+    /// then discharge) made the second fail silently. Retry once the window passes.
+    @discardableResult
+    static func retryingRateLimit(attempts: Int = 3, delayNanos: UInt64 = 5_500_000_000,
+                                  _ write: () async throws -> Void) async -> Bool {
+        for attempt in 0..<attempts {
+            do {
+                try await write()
+                return true
+            } catch {
+                guard attempt < attempts - 1 else { return false }
+                try? await Task.sleep(nanoseconds: delayNanos)
+            }
+        }
+        return false
+    }
+
     private func stopDischarge() {
         lock.lock()
         let wasDischarging = _dischargeActive
@@ -492,7 +499,7 @@ public final class ChargeLimitController: @unchecked Sendable {
         lock.unlock()
 
         if wasDischarging {
-            Task { try? await helperClient.setForceDischarge(enabled: false) }
+            Task { await Self.retryingRateLimit { try await self.helperClient.setForceDischarge(enabled: false) } }
         }
 
         publishState()
@@ -622,7 +629,7 @@ public final class ChargeLimitController: @unchecked Sendable {
 
         if shouldInhibitOnSleep && wasMonitoring {
             Task {
-                try? await helperClient.setInhibitCharging(enabled: true)
+                await Self.retryingRateLimit { try await self.helperClient.setInhibitCharging(enabled: true) }
             }
         }
 
