@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wattly</string>
+    <string name="tab_live">即時</string>
+    <string name="tab_cables">線材</string>
+    <string name="tab_about">說明</string>
+
+    <string name="into_battery">充入電池</string>
+    <string name="out_of_battery">電池放電</string>
+
+    <string name="plug_none">使用電池</string>
+    <string name="plug_ac">牆壁充電器</string>
+    <string name="plug_usb">USB 埠</string>
+    <string name="plug_wireless">無線充電</string>
+    <string name="plug_dock">底座</string>
+
+    <string name="status_charging">充電中</string>
+    <string name="status_discharging">放電中</string>
+    <string name="status_not_charging">已接電源，未充電</string>
+    <string name="status_full">已充滿</string>
+    <string name="status_unknown">未知</string>
+
+    <string name="voltage">電壓</string>
+    <string name="current">電流</string>
+    <string name="temperature">溫度</string>
+    <string name="charger">充電來源</string>
+    <string name="charger_rating">充電器規格</string>
+    <string name="charger_rating_detail">%1$s（%2$s × %3$s）</string>
+    <string name="time_to_full">充滿時間</string>
+    <string name="health">健康度</string>
+    <string name="cycles">循環次數</string>
+    <string name="capacity">容量（估計）</string>
+    <string name="technology">電池類型</string>
+    <string name="last_5_min">最近 5 分鐘</string>
+    <string name="battery_details">電池</string>
+
+    <string name="session">本次充電</string>
+    <string name="session_duration">時間</string>
+    <string name="session_added">已充入</string>
+    <string name="session_peak">最高</string>
+    <string name="session_avg">平均</string>
+
+    <string name="health_good">良好</string>
+    <string name="health_overheat">過熱</string>
+    <string name="health_dead">損壞</string>
+    <string name="health_over_voltage">過電壓</string>
+    <string name="health_cold">過冷</string>
+    <string name="health_failure">故障</string>
+    <string name="health_unknown">未知</string>
+
+    <string name="dx_on_battery">正在使用電池</string>
+    <string name="dx_on_battery_detail">插上電源即可看到充電瓦數，以及充電器和線材好不好。</string>
+    <string name="dx_full">電池已充滿</string>
+    <string name="dx_full_detail" formatted="false">電池在 100%，不再充入電力。</string>
+    <string name="dx_not_charging">已接電源，未充電</string>
+    <string name="dx_not_charging_detail">手機正在維持電量（充電上限、最佳化充電或保護機制）。</string>
+    <string name="dx_usb_port">慢：接在 USB 埠</string>
+    <string name="dx_usb_port_detail">電腦和集線器的 USB 埠通常只有 2.5–7.5 W，牆壁充電器會快很多。</string>
+    <string name="dx_basic">只有基本充電（%1$s）</string>
+    <string name="dx_basic_detail">沒有協商到快充。充電器或線材只支援 5 V。請試試 USB-C PD 充電器搭配 USB-C 對 USB-C 線。</string>
+    <string name="dx_hot">因為過熱而降速（%1$s）</string>
+    <string name="dx_hot_detail">溫度超過約 40 °C 時手機會限制充電。拿掉手機殼，或充電時別玩遊戲。</string>
+    <string name="dx_taper">接近充滿，速度放慢（%1$d%%）</string>
+    <string name="dx_taper_detail">超過約 80%% 後電池會刻意減少吸收功率，這是正常的保護。</string>
+    <string name="dx_wireless">無線充電</string>
+    <string name="dx_wireless_detail">無線充電會有熱損耗，通常比有線慢。</string>
+    <string name="dx_good">充電良好：%1$s</string>
+    <string name="dx_good_detail">接近充電器的規格（%1$s），充電器和線材都不是瓶頸。</string>
+    <string name="dx_below">目前 %1$s，充電器規格 %2$s</string>
+    <string name="dx_below_detail" formatted="false">遠低於充電器規格。若在 80% 以下仍偏低，請到「線材」分頁換條線測試。</string>
+    <string name="dx_measuring">測量中…</string>
+    <string name="dx_measuring_detail">這支手機沒有回報所有數值，以下為手機提供的資料。</string>
+
+    <string name="cables_title">線材測試</string>
+    <string name="cables_intro" formatted="false">手機讀不到線材內的晶片，所以 Wattly 直接量測每條線實際能送多少電。請用同一個充電器、電量保持在 80% 以下，每條線測 25 秒。</string>
+    <string name="cable_name_hint">線材名稱（例如 Anker 1 公尺）</string>
+    <string name="cable_start">開始測試</string>
+    <string name="cable_cancel">取消</string>
+    <string name="cable_plug_first">請先插上線材和充電器。</string>
+    <string name="cable_testing">正在測試 %1$s…</string>
+    <string name="cable_unplugged">測試中止：線被拔掉了。</string>
+    <string name="cable_done">已儲存。</string>
+    <string name="cable_empty">還沒有測過任何線材。</string>
+    <string name="cable_result">最高 %1$s · 平均 %2$s</string>
+    <string name="cable_charger">充電器 %1$s</string>
+    <string name="cable_best">最快</string>
+    <string name="cable_delete">刪除</string>
+    <string name="cable_high_level" formatted="false">電量高於 80%，測到的數值會低於線材的實力。</string>
+
+    <string name="about_title">數值怎麼來的</string>
+    <string name="about_body">瓦數 = 電池電壓 × 電池電流，由 Android 回報。這是充入電池的功率；充電器實際輸出會再多一點，因為手機本身也在用電。\n\n充電器規格來自手機與充電器協商出的最大電流與電壓。\n\n有些手機回報的電流單位或正負號不同，Wattly 會修正常見情況。若數字看起來不對，那是手機本身感測器的數值。\n\n資料不會離開你的手機，不需帳號，也不連網。</string>
+</resources>

@@ -77,6 +77,14 @@ targets:
     dependencies:
       - sdk: IOKit.framework
 
+  # ── Mac ⇄ iPhone link (shared with the iPhone app in mobile/ios) ─
+  WattlyLinkKit:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Sources/WattlyLinkKit
+        type: group
+
   # ── Core logic: hardware detection, control, XPC ────────────────
   WattlyKit:
     type: library.static
@@ -167,6 +175,7 @@ targets:
     dependencies:
       - target: WattlyKit
       - target: USBKit
+      - target: WattlyLinkKit
       - target: BatteryKit
       - target: SMCKit
       - target: CSMCKit

@@ -1,0 +1,16 @@
+<!-- iPhone app icon: same artwork as logo.svg, full-bleed (iOS adds the rounded mask), no shadow or margin. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2F37"/><stop offset="1" stop-color="#111418"/></linearGradient>
+<linearGradient id="fill" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2FBF5B"/><stop offset="1" stop-color="#5BE07E"/></linearGradient>
+<clipPath id="cell"><rect x="372" y="290" width="280" height="470" rx="58"/></clipPath>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<g transform="translate(512 512) scale(1.18) translate(-512 -503)">
+<rect x="460" y="246" width="104" height="44" rx="16" fill="#E9EDF2"/>
+<rect x="372" y="290" width="280" height="470" rx="58" fill="#1B1F25"/>
+<g clip-path="url(#cell)"><rect x="372" y="384" width="280" height="376" fill="url(#fill)"/></g>
+<rect x="372" y="290" width="280" height="470" rx="58" fill="none" stroke="#E9EDF2" stroke-width="30"/>
+<line x1="300" y1="384" x2="724" y2="384" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-dasharray="1 30" opacity="0.9"/>
+</g>
+</svg>

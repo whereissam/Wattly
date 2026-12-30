@@ -9050,6 +9050,66 @@
           }
         }
       }
+    },
+    "iPhone App": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone App"
+          }
+        }
+      }
+    },
+    "Share with iPhone": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享給 iPhone"
+          }
+        }
+      }
+    },
+    "Lets the Wattly iPhone app on the same Wi-Fi show this Mac's charging, its USB-C ports, and the cable your iPhone is plugged into.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓同一個 Wi-Fi 上的 Wattly iPhone App 顯示這台 Mac 的充電狀態、USB-C 連接埠，以及 iPhone 插著的那條線。"
+          }
+        }
+      }
+    },
+    "Pairing Code": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對碼"
+          }
+        }
+      }
+    },
+    "New code": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "產生新配對碼"
+          }
+        }
+      }
+    },
+    "Open Wattly on your iPhone, choose this Mac, and enter the code.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 iPhone 上打開 Wattly，選擇這台 Mac，輸入配對碼。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

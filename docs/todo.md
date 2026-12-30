@@ -1430,3 +1430,54 @@
 * [x] **Schedules charge while the Mac sleeps too** (2026-12-30, `feat/learned-topup-hotkeys`) — `ScheduleController.nextChargeStart` (a charge window opening or a ready-by charge starting, next 24 h); the helper wakes at whichever comes first, that or the learned top-up. `ScheduleNextChargeStartTests` (4)
 * [x] **Localize the widget** (2026-12-30, `feat/widget-zh-hant`) — `Sources/WattlyWidget/Resources/Localizable.xcstrings` (zh-Hant, every widget name, description, label and status); runtime strings go through `String(localized:)` / `widgetL()` in `WidgetDesignTokens.swift`
 * [x] **Widget layout pass** (2026-12-30, `feat/widget-zh-hant`) — all 16 widgets rendered offline (dark and light) and fixed: one layout for every metric (`WidgetComponents.swift`); medium sizes fill the right half with a 24-hour chart (temperature, watts, percent) or a detail panel; trend charts fit their range and space samples evenly, ending at today's reading; the dashboard shows live health and capacity instead of yesterday's sample; Charge Status says 放電中 while discharging; the light-mode background was fixed dark, leaving black text unreadable
+
+## Step 41: Phone apps — charging watts & cable info on iPhone and Android (2026-12-30, `feat/mobile-apps`)
+
+> Request: a phone app showing charging detail (瓦數 watts, 線材 cable) built on Wattly, for iPhone and Android.
+> Platform limits decide the design: Android's BatteryManager exposes live voltage/current, so watts are
+> measured on the phone. iOS exposes only battery % and charging state (no watts, no cable), so the iPhone
+> app estimates watts from % change and gets real cable/PD data by linking to Wattly on a Mac.
+
+* [x] **Android app** (2026-12-30, `feat/mobile-apps`) — `mobile/android`, Kotlin + Compose: live W/V/A, °C,
+  plug type, charger rating (max charging current/voltage extras), health, cycles, time to full, 5-min chart,
+  session stats, bottleneck diagnosis (`core/Diagnosis.kt`), cable tester, zh-TW. 21 JVM unit tests; checked on
+  the emulator (live screen, zh-TW, a full cable test).
+* [x] **WattlyLinkKit + Mac server** (2026-12-30, `feat/mobile-apps`) — `Sources/WattlyLinkKit` (snapshot, wire
+  protocol, Bonjour server/client, 8 tests); Mac: `PhoneLink.swift` + Settings › General › iPhone App (off by
+  default, 6-digit pairing code), zh-Hant strings.
+* [x] **iOS app** (2026-12-30, `feat/mobile-apps`) — `mobile/ios` (XcodeGen), SwiftUI: estimated W from 1% step
+  timing × model capacity, %/min, time to 80/100%, thermal/Low Power; Mac tab finds Macs, pairs, shows ports,
+  cable e-marker, PD profiles and highlights the iPhone's port. zh-Hant. 5 estimator tests; checked in the
+  simulator against a demo Mac server.
+* [x] **Link: rate-limit code guessing** (2026-12-30, `feat/mobile-apps`) — `AttemptLimiter` in
+  `LinkProtocol.swift`: after 5 wrong codes, lockout 5 s doubling to 1 h; failures fade one per 10 min, a correct code does not reset them (the paired phone polling cannot launder guesses), a new code does; max 8 open connections in `LinkServer`.
+* [x] **Measured iPhone watts via the Mac** (2026-12-30, `feat/mobile-apps`) — iOS gives apps no power data, so
+  the Mac reads a USB-connected iPhone's own `AppleSmartBattery` report through libimobiledevice
+  (`USBKit/ConnectedPhone.swift`, parser tested on a real iPhone 16 report): charger input, battery and phone-load
+  watts, V/A, negotiated charger, health, cycles, slow-charging flags. Shared as `LinkSnapshot.phones`; the iPhone
+  tab shows these measured numbers instead of the estimate while paired and plugged in. Mac only reads phones while
+  "Share with iPhone" is on.
+* [x] **iPhone app icon** (2026-12-30, `feat/mobile-apps`) — full-bleed `mobile/ios/icon-ios.svg`; the Mac-style
+  logo with transparent margin showed a white frame on iOS.
+* [x] **iPad** (2026-12-30, `feat/mobile-apps`) — universal app (`TARGETED_DEVICE_FAMILY 1,2`, all iPad
+  orientations), iPad wording and tab label, readable-width cards, 8000 mAh fallback for unknown iPads; checked on
+  the iPad Air 11" simulator in portrait and landscape. The Mac reader already reads USB-connected iPads.
+* [x] **iPhone-only estimate showed nothing** (2026-12-30, `feat/mobile-apps`) — after +10% on a wall charger the
+  iPhone tab stayed at "--". Causes: iOS pauses the app in the background, newer iOS reports the level in 5% steps,
+  and steps more than 15 min apart were thrown away. `ChargeRateEstimator` now keeps state across background and
+  relaunch (UserDefaults), shows a rough average when it missed the step times, a precise rate when it saw two
+  steps happen, and detects the step size; tests in `ChargeRateEstimatorTests`.
+* [ ] **Bundle the iPhone reader instead of Homebrew** — today the Mac needs `brew install libimobiledevice`.
+  Shipping it inside the app (LGPL, dynamic link) or calling Apple's MobileDevice.framework needs a
+  packaging/licensing decision.
+* [ ] **Link: encrypt and authenticate the Mac** — the code and snapshot travel in cleartext on the LAN and the
+  phone trusts the Bonjour name, so a fake "Mac" could collect the code. Impact is low (read-only charging data,
+  opt-in), but the fix is a design project: PAKE pairing (a 6-digit code as a TLS-PSK is brute-forceable offline)
+  that yields a long-term key, then TLS-PSK on `NWListener`/`NWConnection` with the Mac's key pinned. Until then
+  the app sends the code automatically to the last Mac (needed for measured watts on the iPhone tab) and the
+  link carries no device names (phones are sent as "iPhone"/"iPad").
+* [ ] **Check on real hardware** — needs the user's devices: Android watts/sign on their phone model; iPhone
+  estimate vs. a USB-C meter; Mac link with the iPhone actually plugged into the Mac (which port the device tree
+  lands on when a charger is on another port).
+* [ ] **Store release** — needs the user's developer accounts: signing, Play Console / App Store Connect
+  listings, privacy labels (no data collected), icons/screenshots.
