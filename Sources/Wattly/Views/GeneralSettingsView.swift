@@ -7,31 +7,22 @@ struct GeneralSettingsView: View {
     @ObservedObject var viewModel: AppViewModel
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                quickActionsSection
-                Divider()
-                helperSection
-                Divider()
-                otherSection
+        SettingsPage {
+            quickActionsSection
+            helperSection
+            otherSection
 
-                if viewModel.supportsMagSafeLED {
-                    Divider()
-                    magSafeLEDSection
-                }
-
-                Divider()
-                sleepQuitSection
-
-                #if DEBUG
-                Divider()
-                debugSection
-                #endif
-
-                Divider()
-                aboutSection
+            if viewModel.supportsMagSafeLED {
+                magSafeLEDSection
             }
-            .padding(24)
+
+            sleepQuitSection
+
+            #if DEBUG
+            debugSection
+            #endif
+
+            aboutSection
         }
         .navigationTitle("General")
         .onAppear { viewModel.checkHelperStatus() }
@@ -44,10 +35,10 @@ struct GeneralSettingsView: View {
 
     private var quickActionsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(Image(lucide: Lucide.settings), "Quick Action")
+            SectionHeader(Image(systemName: "bolt"), "Quick Actions")
 
-            HStack(spacing: 10) {
-                quickActionButton("Onboarding") {
+            HStack(spacing: 8) {
+                quickActionButton("Run Setup Again") {
                     viewModel.showSetupWizard = true
                 }
 
@@ -61,21 +52,19 @@ struct GeneralSettingsView: View {
     }
 
     private func quickActionButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .scaledFont(.caption, weight: .medium)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
+        Button {
+            action()
+        } label: {
+            Text(localized: title)
         }
-        .buttonStyle(.plain)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+        .buttonStyle(.capsuleSmall)
     }
 
     // MARK: - Helper Daemon
 
     private var helperSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionRow(Image(systemName: "gearshape.2"), "Helper Daemon") {
+            SectionRow(Image(systemName: "lock.shield"), "Helper Daemon") {
                 Text(viewModel.helperInstalled ? "Installed" : "Not Installed")
                     .scaledFont(.caption, weight: .medium)
                     .foregroundStyle(viewModel.helperInstalled ? .green : .secondary)
@@ -94,7 +83,7 @@ struct GeneralSettingsView: View {
                                 .textSelection(.enabled)
                                 .padding(8)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+                                .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6))
                             Button {
                                 let cmd = "./scripts/build.sh && open .build/bundle/Wattly.app"
                                 NSPasteboard.general.clearContents()
@@ -141,11 +130,11 @@ struct GeneralSettingsView: View {
                 Button("Install Helper") {
                     viewModel.installHelper()
                 }
-                .buttonStyle(.capsule)
+                .buttonStyle(.capsuleProminent)
                 .disabled(!isRunningFromAppBundle)
 
                 if let error = viewModel.helperInstallError {
-                    StatusPill(text: "Install failed: \(error)", color: .red)
+                    StatusPill(text: error, color: .red)
                 }
             }
         }
@@ -171,11 +160,11 @@ struct GeneralSettingsView: View {
                     Divider()
 
                     SectionRow(Image(systemName: "textformat.size"), "Text Size") {
-                        StyledPicker(
+                        PillSegmentedPicker(
                             selection: $viewModel.uiTextSize,
                             options: [0, 1, 2, 3],
                             label: {
-                                let names = ["Small", "Default", "Large", "Extra Large"]
+                                let names = ["Small", "Default", "Large", "Largest"]
                                 return names.indices.contains($0) ? names[$0] : "Default"
                             }
                         )
@@ -237,7 +226,7 @@ struct GeneralSettingsView: View {
             }
 
             if viewModel.controlState?.isPreventingSleep == true {
-                StatusPill(text: "Sleep prevention active.", color: .blue)
+                StatusPill(text: "Sleep prevention active.", color: Brand.accent)
             }
         }
     }
@@ -265,12 +254,12 @@ struct GeneralSettingsView: View {
 
     private func debugRow(_ label: String, _ value: String, _ color: Color) -> some View {
         HStack {
-            Text(label)
-                .scaledFont(.caption)
+            Text(localized: label)
+                .scaledFont(.body)
             Spacer()
             Text(value)
                 .foregroundStyle(color)
-                .font(.caption.monospaced())
+                .scaledFont(size: 12, design: .monospaced)
         }
     }
     #endif
@@ -291,9 +280,9 @@ struct GeneralSettingsView: View {
             }
 
             Text("Wattly")
-                .scaledFont(.headline)
+                .scaledFont(.title3, weight: .semibold)
             Text("Battery charge limiter for macOS")
-                .scaledFont(.caption)
+                .scaledFont(.callout)
                 .foregroundStyle(.secondary)
 
             if let hw = viewModel.hardwareInfo {
@@ -301,18 +290,18 @@ struct GeneralSettingsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text("Hardware")
-                                .scaledFont(.caption)
+                                .scaledFont(.body)
                             Spacer()
-                            Text("\(hw.modelIdentifier) (\(hw.chipFamily.rawValue))")
-                                .scaledFont(.caption)
+                            Text("\(hw.modelIdentifier) (\(hw.chipName))")
+                                .scaledFont(.body)
                                 .foregroundStyle(.secondary)
                         }
                         HStack {
                             Text("Support")
-                                .scaledFont(.caption)
+                                .scaledFont(.body)
                             Spacer()
-                            Text(hw.support.rawValue)
-                                .scaledFont(.caption)
+                            Text(localized: hw.support.rawValue)
+                                .scaledFont(.body)
                                 .foregroundStyle(hw.support == .full ? .green : .orange)
                         }
                     }
@@ -347,18 +336,21 @@ private struct HelperInstallSheet: View {
                     Text("Wattly needs a background helper to communicate with battery hardware.")
                 } icon: {
                     Image(systemName: "battery.100percent")
+                        .frame(width: 22)
                 }
 
                 Label {
                     Text("macOS will show a \"Background Items Added\" notification — this is expected.")
                 } icon: {
                     Image(systemName: "bell")
+                        .frame(width: 22)
                 }
 
                 Label {
                     Text("You can remove it at any time from Settings → Uninstall Helper.")
                 } icon: {
                     Image(systemName: "trash")
+                        .frame(width: 22)
                 }
             }
             .scaledFont(.subheadline)
@@ -378,7 +370,7 @@ private struct HelperInstallSheet: View {
                     viewModel.confirmInstallHelper()
                     dismiss()
                 }
-                .buttonStyle(.capsule)
+                .buttonStyle(.capsuleProminent)
                 .keyboardShortcut(.defaultAction)
             }
         }

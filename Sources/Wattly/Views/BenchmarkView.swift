@@ -44,7 +44,7 @@ struct BenchmarkView: View {
                             Text("Start Benchmark")
                         }
                     }
-                    .buttonStyle(.capsuleSmall)
+                    .buttonStyle(.capsuleProminentSmall)
                     .disabled(!viewModel.canStartBenchmark)
                 }
             }
@@ -53,7 +53,7 @@ struct BenchmarkView: View {
                 runningContent
             } else {
                 if let message = viewModel.benchmarkMessage {
-                    StatusPill(text: message, color: .blue)
+                    StatusPill(text: message, color: Brand.accent)
                 }
                 idleHint
             }
@@ -66,8 +66,7 @@ struct BenchmarkView: View {
 
         GroupedCard {
             VStack(alignment: .leading, spacing: 12) {
-                ProgressView(value: progress?.fraction ?? 0)
-                    .tint(.green)
+                BrandProgressBar(value: progress?.fraction ?? 0)
 
                 HStack(spacing: 0) {
                     metric("From", progress.map { "\($0.startPercent)%" } ?? "–")
@@ -104,7 +103,7 @@ struct BenchmarkView: View {
         VStack(spacing: 3) {
             Text(value)
                 .scaledFont(.callout, weight: .semibold, monospacedDigit: true)
-            Text(label)
+            Text(localized: label)
                 .scaledFont(.caption2)
                 .foregroundStyle(.secondary)
         }
@@ -113,7 +112,7 @@ struct BenchmarkView: View {
 
     private var metricDivider: some View {
         Rectangle()
-            .fill(.quaternary)
+            .fill(Color.primary.opacity(0.08))
             .frame(width: 1, height: 24)
     }
 
@@ -140,7 +139,7 @@ struct BenchmarkView: View {
                 .scaledFont(size: 5)
                 .foregroundStyle(.tertiary)
                 .padding(.top, 6)
-            Text(text)
+            Text(localized: text)
                 .scaledFont(.caption)
                 .foregroundStyle(.secondary)
         }

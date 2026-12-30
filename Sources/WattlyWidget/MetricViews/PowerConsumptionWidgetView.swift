@@ -24,7 +24,7 @@ struct PowerConsumptionWidgetView: View {
 
             if let status = entry.status {
                 let flow = PowerFlowData.from(status)
-                Text(String(format: "%.1fW", flow.systemWatts))
+                Text((flow.systemWattsKnown ? String(format: "%.1fW", flow.systemWatts) : "—"))
                     .font(.system(.title2, design: .rounded, weight: .semibold))
                     .monospacedDigit()
 
@@ -52,7 +52,7 @@ struct PowerConsumptionWidgetView: View {
 
                 if let status = entry.status {
                     let flow = PowerFlowData.from(status)
-                    Text(String(format: "%.1f W", flow.systemWatts))
+                    Text((flow.systemWattsKnown ? String(format: "%.1f W", flow.systemWatts) : "—"))
                         .font(.system(.title, design: .rounded, weight: .semibold))
                         .monospacedDigit()
 

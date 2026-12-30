@@ -75,7 +75,11 @@ struct SetupWizardView: View {
                 .padding(.horizontal, 24)
                 .padding(.vertical, 16)
         }
-        .frame(width: 560, height: 620)
+        // A sheet can't be taller than the window it's attached to (default 600pt,
+        // minus the title bar); a fixed 620pt pushed Back/Next below the window edge.
+        // The step content scrolls, so a shorter, flexible height is safe.
+        .frame(width: 560)
+        .frame(minHeight: 360, idealHeight: 500, maxHeight: 620)
         .interactiveDismissDisabled(true)
         .animation(.easeInOut(duration: 0.2), value: currentStep)
     }
@@ -86,7 +90,7 @@ struct SetupWizardView: View {
         HStack(spacing: 8) {
             ForEach(SetupWizardStep.allCases, id: \.rawValue) { step in
                 Circle()
-                    .fill(step == currentStep ? Color.accentColor : Color.secondary.opacity(0.3))
+                    .fill(step == currentStep ? Brand.accent : Color.secondary.opacity(0.3))
                     .frame(width: 8, height: 8)
             }
         }
@@ -150,7 +154,7 @@ struct SetupWizardView: View {
             Image(systemName: "cpu")
                 .foregroundStyle(supportColor(hw.support))
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(hw.chipFamily.rawValue) — \(hw.modelIdentifier)")
+                Text("\(hw.chipName) — \(hw.modelIdentifier)")
                     .scaledFont(.caption, weight: .medium)
                 Text(supportDescription(hw.support))
                     .scaledFont(.caption2)
@@ -204,7 +208,8 @@ struct SetupWizardView: View {
                         .scaledFont(.subheadline)
                 } icon: {
                     Image(systemName: "bolt.batteryblock.fill")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 22)
                 }
 
                 Label {
@@ -212,7 +217,8 @@ struct SetupWizardView: View {
                         .scaledFont(.subheadline)
                 } icon: {
                     Image(lucide: Lucide.bell)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 22)
                 }
 
                 Label {
@@ -220,7 +226,8 @@ struct SetupWizardView: View {
                         .scaledFont(.subheadline)
                 } icon: {
                     Image(lucide: Lucide.trash2)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 22)
                 }
             }
             .frame(maxWidth: 380, alignment: .leading)
@@ -249,7 +256,7 @@ struct SetupWizardView: View {
                     helperInstallAttempted = true
                     viewModel.confirmInstallHelper()
                 }
-                .buttonStyle(.capsule)
+                .buttonStyle(.capsuleProminent)
                 .padding(.top, 4)
 
                 if helperInstallAttempted, let error = viewModel.helperInstallError {
@@ -275,7 +282,7 @@ struct SetupWizardView: View {
             Spacer()
 
             Image(lucide: Lucide.bell, pointSize: 40)
-                .foregroundStyle(.blue)
+                .foregroundStyle(Brand.accent)
 
             Text("Notifications")
                 .scaledFont(.title3, weight: .semibold)
@@ -291,7 +298,7 @@ struct SetupWizardView: View {
                                    text: "Charge limit reached")
                 notificationBullet(icon: "thermometer.sun.fill", color: .orange,
                                    text: "Heat protection activated")
-                notificationBullet(icon: "arrow.triangle.2.circlepath", color: .blue,
+                notificationBullet(icon: "arrow.triangle.2.circlepath", color: Brand.accent,
                                    text: "Calibration phase changes")
                 notificationBullet(icon: "exclamationmark.triangle.fill", color: .yellow,
                                    text: "Smart alerts for battery health")
@@ -320,7 +327,7 @@ struct SetupWizardView: View {
                 Button("Enable Notifications") {
                     requestNotifications()
                 }
-                .buttonStyle(.capsule)
+                .buttonStyle(.capsuleProminent)
                 .padding(.top, 4)
             }
 
@@ -331,7 +338,7 @@ struct SetupWizardView: View {
 
     private func notificationBullet(icon: String, color: Color, text: String) -> some View {
         Label {
-            Text(text)
+            Text(localized: text)
                 .scaledFont(.subheadline)
         } icon: {
             Image(systemName: icon)
@@ -407,6 +414,7 @@ struct SetupWizardView: View {
                     ]
                 )
             }
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 4)
 
             if viewModel.managedPolicy.isManaged {
@@ -462,7 +470,7 @@ struct SetupWizardView: View {
             }
         }
         .padding(12)
-        .background(.quaternary.opacity(0.5))
+        .background(Color.primary.opacity(0.05))
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .frame(maxWidth: 440)
         .padding(.top, 8)
@@ -474,7 +482,7 @@ struct SetupWizardView: View {
                 Image(systemName: icon)
                     .scaledFont(.caption)
                     .foregroundStyle(color)
-                Text(title)
+                Text(localized: title)
                     .scaledFont(.caption, weight: .semibold)
                     .foregroundStyle(color)
             }
@@ -482,10 +490,10 @@ struct SetupWizardView: View {
             ForEach(items, id: \.self) { item in
                 HStack(alignment: .top, spacing: 4) {
                     Text("\u{2022}")
-                        .scaledFont(size: 10)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.tertiary)
-                    Text(item)
-                        .scaledFont(size: 10)
+                    Text(localized: item)
+                        .scaledFont(.caption2)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -495,40 +503,47 @@ struct SetupWizardView: View {
 
     private func settingsCard(mode: SettingsMode, icon: String, iconColor: Color, title: String, items: [String]) -> some View {
         let isSelected = chosenMode == mode
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: icon)
-                    .foregroundStyle(iconColor)
-                    .scaledFont(.title3)
-                Text(title)
-                    .scaledFont(.subheadline, weight: .semibold)
-                Spacer()
-                if isSelected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Color.accentColor)
+        // A real Button (not onTapGesture) so the card is keyboard- and
+        // VoiceOver-selectable and reports its selected state.
+        return Button { chosenMode = mode } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Image(systemName: icon)
+                        .foregroundStyle(iconColor)
+                        .scaledFont(.title3)
+                    Text(localized: title)
+                        .scaledFont(.subheadline, weight: .semibold)
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(isSelected ? Brand.accent : Color.secondary.opacity(0.5))
                 }
-            }
 
-            ForEach(items.filter { !$0.isEmpty }, id: \.self) { item in
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(.secondary.opacity(0.5))
-                        .frame(width: 4, height: 4)
-                    Text(item)
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
+                ForEach(items.filter { !$0.isEmpty }, id: \.self) { item in
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(.secondary.opacity(0.5))
+                            .frame(width: 4, height: 4)
+                        Text(localized: item)
+                            .scaledFont(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
+            .padding(16)
+            // Fill the row's height so both cards line up.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(isSelected ? Brand.accent : Color.secondary.opacity(0.15),
+                            lineWidth: isSelected ? 2 : 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 12))
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(isSelected ? Color.accentColor : .clear, lineWidth: 2)
-        )
-        .contentShape(RoundedRectangle(cornerRadius: 12))
-        .onTapGesture { chosenMode = mode }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
     // MARK: - All Set
@@ -556,7 +571,7 @@ struct SetupWizardView: View {
                            color: notificationStatus == .authorized ? .green : .secondary)
                 summaryRow(label: "Settings",
                            value: chosenMode == .recommended ? "Recommended" : "Manual",
-                           color: chosenMode == .recommended ? .green : .blue)
+                           color: chosenMode == .recommended ? .green : Brand.accent)
             }
             .padding(16)
             .frame(maxWidth: 300)
@@ -568,7 +583,7 @@ struct SetupWizardView: View {
 
     private func summaryRow(label: String, value: String, color: Color) -> some View {
         HStack {
-            Text(label)
+            Text(localized: label)
                 .scaledFont(.subheadline)
                 .foregroundStyle(.secondary)
             Spacer()
@@ -591,14 +606,14 @@ struct SetupWizardView: View {
 
             Spacer()
 
-            Button(currentStep.nextLabel) {
+            Button(LocalizedStringKey(currentStep.nextLabel)) {
                 if currentStep == .allSet {
                     completeWizard()
                 } else {
                     advanceStep()
                 }
             }
-            .buttonStyle(.capsule)
+            .buttonStyle(.capsuleProminent)
             .keyboardShortcut(.defaultAction)
         }
     }

@@ -113,13 +113,59 @@ final class AppViewModel: ObservableObject {
     @AppStorage("showWattsInMenuBar") var showWattsInMenuBar: Bool = true
     @AppStorage("showHardwarePercent") var showHardwarePercent: Bool = true
     @AppStorage("menuBarUpdateInterval") var menuBarUpdateInterval: Double = 30.0
-    @AppStorage("menuBarIconStyle") var menuBarIconStyle: String = "Battery Level"
+    @AppStorage("menuBarIconStyle") var menuBarIconStyle: String = "Wattly"
     @AppStorage("menuBarItemSpacing") var menuBarItemSpacing: Double = 2.0
     @AppStorage("showMenuBarSparkline") var showMenuBarSparkline: Bool = false
 
     /// In-memory ring buffer of recent battery percentages for the menu bar
     /// sparkline. Ephemeral by design — fills as samples arrive, resets on relaunch.
     @Published private(set) var recentBatteryLevels: [Int] = []
+    /// Last 24 h of level / temperature / power for the Overview charts.
+    @Published private(set) var liveSamples: [LiveSample] = LiveHistory.shared.samples()
+    private var liveSampleTask: Task<Void, Never>?
+    /// Measured system draw (SMC `PSTR`), refreshed with the live samples.
+    @Published private(set) var measuredSystemWatts: Double?
+    private let powerReader: PowerReader? = (try? SMCClient()).map { PowerReader(backend: $0, pmsetThermProvider: { nil }) }
+
+    /// Power flow for the current reading. During a forced discharge macOS
+    /// reports the adapter as gone; we know better, so say it is plugged in.
+    var powerFlow: PowerFlowData? {
+        guard let status = batteryStatus else { return nil }
+        return PowerFlowData.from(status, measuredSystemWatts: measuredSystemWatts,
+                                  forcedDischarge: controlState?.isDischarging == true)
+    }
+
+    /// The charger is plugged in, even while Wattly is draining the battery.
+    var isAdapterPluggedIn: Bool {
+        batteryStatus?.isACConnected == true || controlState?.isDischarging == true
+    }
+
+    private func recordLiveSample() {
+        guard let status = batteryStatus, let flow = powerFlow else { return }
+        if LiveHistory.shared.record(status: status, watts: flow.systemWattsKnown ? flow.systemWatts : nil) {
+            liveSamples = LiveHistory.shared.samples()
+        }
+    }
+
+    /// Refresh every 10 s so the power flow is live; the history keeps one
+    /// sample a minute (LiveHistory throttles itself).
+    private func startLiveSampling() {
+        liveSampleTask?.cancel()
+        let reader = powerReader
+        liveSampleTask = Task { [weak self] in
+            while !Task.isCancelled {
+                let watts = await Task.detached(priority: .utility) {
+                    reader?.snapshot().systemPowerWatts
+                }.value
+                await MainActor.run {
+                    self?.measuredSystemWatts = watts.flatMap { $0 > 0 ? $0 : nil }
+                    self?.refreshBattery()
+                    self?.recordLiveSample()
+                }
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
+            }
+        }
+    }
     private static let maxSparklineSamples = 40
 
     /// Append a battery level for the sparkline trend (drops the oldest past the cap).
@@ -161,7 +207,7 @@ final class AppViewModel: ObservableObject {
 
     /// Resolved menu bar icon style from the persisted string.
     var resolvedIconStyle: MenuBarIconStyle {
-        MenuBarIconStyle(rawValue: menuBarIconStyle) ?? .batteryLevel
+        MenuBarIconStyle(stored: menuBarIconStyle)
     }
 
     /// Font scale factor derived from `uiTextSize` for the custom scaled-font system.
@@ -265,6 +311,7 @@ final class AppViewModel: ObservableObject {
         refreshBattery()
         logger.info("AppViewModel.init — batteryStatus=\(self.batteryStatus != nil ? "loaded" : "nil", privacy: .public)")
         startMonitoring()
+        startLiveSampling()
         AlertsController.shared.start()
         if !hasCompletedOnboarding || onboardingVersion < currentOnboardingVersion {
             showSetupWizard = true
@@ -351,8 +398,13 @@ final class AppViewModel: ObservableObject {
                 if case .acDisconnected = event { self.chargeCompletionNotified = false }
                 BatteryHistory.shared.recordSample(from: status)
                 StressScoreEngine.shared.recordSample(status: status)
-                PowerHistory.shared.recordSample(systemWatts: PowerFlowData.from(status).systemWatts)
+                // Only record real measurements; an unmeasured AC draw is not 0 W.
+                let flow = PowerFlowData.from(status)
+                if flow.systemWattsKnown {
+                    PowerHistory.shared.recordSample(systemWatts: flow.systemWatts)
+                }
                 ChargeSessionLog.shared.recordSample(status: status)
+                self.recordLiveSample()
                 HealthReport.shared.evaluate()
                 self.todayStressScore = StressScoreEngine.shared.todayScore()
                 self.writeWidgetState()
@@ -499,7 +551,7 @@ final class AppViewModel: ObservableObject {
         // Discharge started/stopped
         if current.isDischarging && !wasDischarging {
             TimelineStore.shared.record(kind: .dischargingStarted,
-                title: "Discharging to \(current.limitPercent)%")
+                title: String(localized: "Discharging to \(current.limitPercent)%"))
         }
         if !current.isDischarging && wasDischarging {
             TimelineStore.shared.record(kind: .dischargingStopped,
@@ -1129,7 +1181,10 @@ final class AppViewModel: ObservableObject {
         } else {
             helperInstalled = false
             if let err = cfError?.takeRetainedValue() {
-                helperInstallError = CFErrorCopyDescription(err) as String? ?? "Unknown error"
+                helperInstallError = HelperInstallError.message(
+                    code: CFErrorGetCode(err),
+                    appIsTeamSigned: HelperInstallError.currentAppIsTeamSigned()
+                )
             } else {
                 helperInstallError = "Failed to install helper (unknown error)."
             }
@@ -1137,12 +1192,14 @@ final class AppViewModel: ObservableObject {
     }
 
     /// Wait for the newly-installed helper daemon to become reachable,
-    /// then start charge control. Retries a few times to allow launchd
-    /// to launch the daemon after registration.
+    /// then start charge control. launchd can take several seconds to
+    /// register the job after SMJobBless, so back off for about 35 s in total;
+    /// a 2.5 s window was too short and left the app unconnected until relaunch.
     private func startChargeControlWhenReady() {
         Task { @MainActor in
-            for _ in 0..<5 {
-                try? await Task.sleep(nanoseconds: 500_000_000)
+            for attempt in 0..<12 {
+                let delay = min(0.5 * Double(attempt + 1), 4.0)
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                 helperClient.disconnect()
                 helperClient.connect()
                 if let version = try? await helperClient.getVersion() {
@@ -1376,6 +1433,8 @@ final class AppViewModel: ObservableObject {
 
     func onQuit() {
         defer { SharedContainer.flushWrites() }  // queued writes reach disk before exit
+        liveSampleTask?.cancel()
+        LiveHistory.shared.flush()
         scheduleController?.stop()
         if isCalibrating {
             calibrationController?.cancel()

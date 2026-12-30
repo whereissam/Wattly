@@ -314,8 +314,8 @@ struct GetPowerFlowIntent: AppIntent {
         let flow = PowerFlowData.from(status)
         let text = """
         Direction: \(flow.direction.rawValue)
-        Adapter: \(String(format: "%.1f", flow.adapterWatts))W
-        System: \(String(format: "%.1f", flow.systemWatts))W
+        Adapter: \(flow.systemWattsKnown ? String(format: "%.1fW", flow.adapterWatts) : "not measured")
+        System: \(flow.systemWattsKnown ? String(format: "%.1fW", flow.systemWatts) : "not measured")
         Battery: \(String(format: "%.1f", flow.batteryWatts))W
         """
 

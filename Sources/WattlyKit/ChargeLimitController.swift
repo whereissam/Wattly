@@ -155,6 +155,8 @@ public final class ChargeLimitController: @unchecked Sendable {
     private var _inhibitActive = false
     private var _dischargeEnabled = false
     private var _dischargeActive = false
+    /// A discharge start is waiting on the helper (see startDischarge).
+    private var _dischargePending = false
     private var _preventSleepUntilLimit = false
     private var _lastLEDValue: UInt8 = 0x01  // Track to avoid redundant writes
     private var _sailingModeEnabled = false
@@ -285,7 +287,7 @@ public final class ChargeLimitController: @unchecked Sendable {
             // Forced discharge makes macOS report the adapter as gone while it
             // is still plugged in. That is our own doing, not an unplug: keep
             // watching so the drain stops at the limit.
-            if lock.withLock({ _dischargeActive }) {
+            if lock.withLock({ _dischargeActive || _dischargePending }) {
                 evaluate(status: status)
                 return
             }
@@ -303,7 +305,7 @@ public final class ChargeLimitController: @unchecked Sendable {
 
     // MARK: - Core Logic
 
-    private func evaluate(status: BatteryStatus) {
+    func evaluate(status: BatteryStatus) {
         lock.lock()
         let limit = _limitPercent
         let state = _state
@@ -416,40 +418,41 @@ public final class ChargeLimitController: @unchecked Sendable {
         return wasActive
     }
 
-    private func inhibitCharging(reason: InhibitReason = .limitReached) {
-        lock.lock()
-        _inhibitActive = true
-        _lastInhibitReason = reason
-        lock.unlock()
+    // Enforcement state (`_inhibitActive`, `_dischargeActive`) is set only
+    // after the helper confirms the write. Setting it up front made the UI
+    // say "Limit Reached" / "Discharging to 80%" with no helper installed,
+    // when nothing was being enforced.
 
+    private func inhibitCharging(reason: InhibitReason = .limitReached) {
         let keys = hardwareInfo.smcKeys
         let verifyKey = keys.inhibitChargingKey ?? keys.inhibitChargingFallbackKey
         Task {
-            await Self.retryingRateLimit { try await self.helperClient.setInhibitCharging(enabled: true) }
+            guard await Self.retryingRateLimit({ try await self.helperClient.setInhibitCharging(enabled: true) }) else { return }
+            lock.withLock {
+                _inhibitActive = true
+                _lastInhibitReason = reason
+            }
             if let key = verifyKey {
                 verifier.scheduleVerification(key: key, expectedValue: 0x01)
             }
+            publishState()
         }
-
-        publishState()
     }
 
     private func resumeCharging(reason: InhibitReason = .belowResume) {
-        lock.lock()
-        _inhibitActive = false
-        _lastInhibitReason = reason
-        lock.unlock()
-
         let keys = hardwareInfo.smcKeys
         let verifyKey = keys.inhibitChargingKey ?? keys.inhibitChargingFallbackKey
         Task {
-            await Self.retryingRateLimit { try await self.helperClient.setInhibitCharging(enabled: false) }
+            guard await Self.retryingRateLimit({ try await self.helperClient.setInhibitCharging(enabled: false) }) else { return }
+            lock.withLock {
+                _inhibitActive = false
+                _lastInhibitReason = reason
+            }
             if let key = verifyKey {
                 verifier.scheduleVerification(key: key, expectedValue: 0x00)
             }
+            publishState()
         }
-
-        publishState()
     }
 
     private func resumeChargingIfNeeded() {
@@ -474,23 +477,30 @@ public final class ChargeLimitController: @unchecked Sendable {
     }
 
     private func startDischarge() {
-        lock.lock()
-        let alreadyInhibited = _inhibitActive
-        _dischargeActive = true
-        _inhibitActive = true
-        _lastInhibitReason = .activeDischarge
-        lock.unlock()
+        // One attempt at a time: evaluate() runs on every battery update, and
+        // overlapping attempts kept colliding with the helper's 5 s write limit.
+        let (alreadyInhibited, inFlight) = lock.withLock { () -> (Bool, Bool) in
+            let busy = _dischargePending
+            _dischargePending = true
+            return (_inhibitActive, busy)
+        }
+        guard !inFlight else { return }
 
         Task {
+            defer { lock.withLock { _dischargePending = false } }
             if !alreadyInhibited {
-                await Self.retryingRateLimit { try await self.helperClient.setInhibitCharging(enabled: true) }
+                guard await Self.retryingRateLimit({ try await self.helperClient.setInhibitCharging(enabled: true) }) else { return }
             }
             // Back-to-back with the inhibit write, so it usually hits the
             // helper's one-write-per-5s limit; it was always rejected before.
-            await Self.retryingRateLimit { try await self.helperClient.setForceDischarge(enabled: true) }
+            let discharging = await Self.retryingRateLimit { try await self.helperClient.setForceDischarge(enabled: true) }
+            lock.withLock {
+                _inhibitActive = true
+                _dischargeActive = discharging
+                if discharging { _lastInhibitReason = .activeDischarge }
+            }
+            publishState()
         }
-
-        publishState()
     }
 
     /// The helper accepts one SMC write every 5 s. Two writes in a row (inhibit,
@@ -785,23 +795,23 @@ public struct ChargeControlState: Sendable {
     public var statusDescription: String {
         switch controllerState {
         case .disabled:
-            return "Charge control disabled"
+            return String(localized: "Charge control disabled")
         case .paused:
-            return "Paused (system sleeping)"
+            return String(localized: "Paused (system sleeping)")
         case .monitoring where isHeatProtectionActive:
-            return "Charging paused (heat protection)"
+            return String(localized: "Charging paused (heat protection)")
         case .monitoring where limitPercent >= 100:
-            return "Monitoring (no limit set)"
+            return String(localized: "Monitoring (no limit set)")
         case .monitoring where isDischarging:
-            return "Discharging to \(limitPercent)%"
+            return String(localized: "Discharging to \(limitPercent)%")
         case .monitoring where isInhibiting && sailingModeEnabled:
-            return "Sailing at \(sailingUpperLimit)% (range \(sailingLowerLimit)–\(sailingUpperLimit)%)"
+            return String(localized: "Sailing at \(sailingUpperLimit)% (range \(sailingLowerLimit)–\(sailingUpperLimit)%)")
         case .monitoring where isInhibiting:
-            return "Charging paused at \(limitPercent)%"
+            return String(localized: "Charging paused at \(limitPercent)%")
         case .monitoring where sailingModeEnabled:
-            return "Sailing mode (\(sailingLowerLimit)–\(sailingUpperLimit)%)"
+            return String(localized: "Sailing mode (\(sailingLowerLimit)–\(sailingUpperLimit)%)")
         case .monitoring:
-            return "Limit set to \(limitPercent)%"
+            return String(localized: "Limit set to \(limitPercent)%")
         }
     }
 }
