@@ -65,8 +65,9 @@ public final class HelperClient: @unchecked Sendable {
 
     /// Read current battery status via the helper.
     public func getStatus() async throws -> BatteryStatus {
-        let proxy = try getProxy()
-        return try await withCheckedThrowingContinuation { cont in
+        return try await withCheckedThrowingContinuation { rawCont in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.getStatus { data, error in
                 if let error {
                     cont.resume(throwing: error)
@@ -86,8 +87,9 @@ public final class HelperClient: @unchecked Sendable {
 
     /// Set charge limit via the helper (requires root).
     public func setChargeLimit(percent: Int) async throws {
-        let proxy = try getProxy()
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+        try await withCheckedThrowingContinuation { (rawCont: CheckedContinuation<Void, Error>) in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.setChargeLimit(percent: percent) { error in
                 if let error {
                     cont.resume(throwing: error)
@@ -100,8 +102,9 @@ public final class HelperClient: @unchecked Sendable {
 
     /// Enable/disable charging inhibition via the helper (requires root).
     public func setInhibitCharging(enabled: Bool) async throws {
-        let proxy = try getProxy()
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+        try await withCheckedThrowingContinuation { (rawCont: CheckedContinuation<Void, Error>) in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.setInhibitCharging(enabled: enabled) { error in
                 if let error {
                     cont.resume(throwing: error)
@@ -115,8 +118,9 @@ public final class HelperClient: @unchecked Sendable {
     /// Set MagSafe LED color via the helper (requires root).
     /// Values: 1=auto, 3=green, 4=orange.
     public func setMagSafeLED(value: UInt8) async throws {
-        let proxy = try getProxy()
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+        try await withCheckedThrowingContinuation { (rawCont: CheckedContinuation<Void, Error>) in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.setMagSafeLED(value: value) { error in
                 if let error {
                     cont.resume(throwing: error)
@@ -129,8 +133,9 @@ public final class HelperClient: @unchecked Sendable {
 
     /// Enable/disable force discharge (CH0I) via the helper (requires root).
     public func setForceDischarge(enabled: Bool) async throws {
-        let proxy = try getProxy()
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+        try await withCheckedThrowingContinuation { (rawCont: CheckedContinuation<Void, Error>) in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.setForceDischarge(enabled: enabled) { error in
                 if let error {
                     cont.resume(throwing: error)
@@ -143,8 +148,9 @@ public final class HelperClient: @unchecked Sendable {
 
     /// Reset all charging controls to default via the helper.
     public func resetToDefault() async throws {
-        let proxy = try getProxy()
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+        try await withCheckedThrowingContinuation { (rawCont: CheckedContinuation<Void, Error>) in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.resetToDefault { error in
                 if let error {
                     cont.resume(throwing: error)
@@ -157,8 +163,9 @@ public final class HelperClient: @unchecked Sendable {
 
     /// Get helper version info. Returns (protocolVersion, buildInfo).
     public func getVersion() async throws -> (version: Int, build: String) {
-        let proxy = try getProxy()
-        return try await withCheckedThrowingContinuation { cont in
+        return try await withCheckedThrowingContinuation { rawCont in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.getVersion { version, build, error in
                 if let error {
                     cont.resume(throwing: error)
@@ -171,8 +178,9 @@ public final class HelperClient: @unchecked Sendable {
 
     /// Read the last N audit log entries from the helper.
     public func getAuditLog(count: Int = 100) async throws -> [String] {
-        let proxy = try getProxy()
-        return try await withCheckedThrowingContinuation { cont in
+        return try await withCheckedThrowingContinuation { rawCont in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.getAuditLog(count: count) { data, error in
                 if let error {
                     cont.resume(throwing: error)
@@ -192,8 +200,9 @@ public final class HelperClient: @unchecked Sendable {
 
     /// Read all detectable SMC key values from the helper.
     public func readSMCKeyValues() async throws -> [String: String] {
-        let proxy = try getProxy()
-        return try await withCheckedThrowingContinuation { cont in
+        return try await withCheckedThrowingContinuation { rawCont in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.readSMCKeyValues { data, error in
                 if let error {
                     cont.resume(throwing: error)
@@ -213,8 +222,9 @@ public final class HelperClient: @unchecked Sendable {
 
     /// Get helper diagnostics info (shutdown status, etc.).
     public func getHelperDiagnostics() async throws -> [String: String] {
-        let proxy = try getProxy()
-        return try await withCheckedThrowingContinuation { cont in
+        return try await withCheckedThrowingContinuation { rawCont in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.getHelperDiagnostics { data, error in
                 if let error {
                     cont.resume(throwing: error)
@@ -234,8 +244,9 @@ public final class HelperClient: @unchecked Sendable {
 
     /// Read a single SMC key value (first byte).
     public func readSMCKey(_ key: String) async throws -> UInt8 {
-        let proxy = try getProxy()
-        return try await withCheckedThrowingContinuation { cont in
+        return try await withCheckedThrowingContinuation { rawCont in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.readSMCKey(key: key) { value, error in
                 if let error {
                     cont.resume(throwing: error)
@@ -248,8 +259,9 @@ public final class HelperClient: @unchecked Sendable {
 
     /// Get session info from the helper (active session, connection count).
     public func getSessionInfo() async throws -> [String: String] {
-        let proxy = try getProxy()
-        return try await withCheckedThrowingContinuation { cont in
+        return try await withCheckedThrowingContinuation { rawCont in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.getSessionInfo { data, error in
                 if let error {
                     cont.resume(throwing: error)
@@ -269,8 +281,9 @@ public final class HelperClient: @unchecked Sendable {
 
     /// Reset charging to default and clean up logs before uninstall.
     public func prepareForUninstall() async throws {
-        let proxy = try getProxy()
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+        try await withCheckedThrowingContinuation { (rawCont: CheckedContinuation<Void, Error>) in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.prepareForUninstall { error in
                 if let error {
                     cont.resume(throwing: error)
@@ -283,8 +296,9 @@ public final class HelperClient: @unchecked Sendable {
 
     /// Read fan capabilities, status, temperatures and safety state from the helper.
     public func getFanInfo() async throws -> FanInfoSnapshot {
-        let proxy = try getProxy()
-        return try await withCheckedThrowingContinuation { cont in
+        return try await withCheckedThrowingContinuation { rawCont in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.getFanInfo { data, error in
                 if let error {
                     cont.resume(throwing: error)
@@ -304,9 +318,10 @@ public final class HelperClient: @unchecked Sendable {
 
     /// Set the fan control policy (auto / manual RPM / curve) via the helper.
     public func setFanPolicy(_ policy: FanControlPolicy) async throws {
-        let proxy = try getProxy()
         let data = try JSONEncoder().encode(policy)
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+        try await withCheckedThrowingContinuation { (rawCont: CheckedContinuation<Void, Error>) in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
             proxy.setFanPolicy(policyJSON: data) { error in
                 if let error {
                     cont.resume(throwing: error)
@@ -319,20 +334,25 @@ public final class HelperClient: @unchecked Sendable {
 
     // MARK: - Private
 
-    private func getProxy() throws -> WattlyHelperProtocol {
+    /// Proxy whose connection errors fail the pending call.
+    ///
+    /// When the helper isn't installed or crashes, XPC calls the proxy's error
+    /// handler and never the reply block. Before, that handler ignored the
+    /// error, so the call waited forever and callers could not tell it failed.
+    private func proxy<T: Sendable>(failing call: ResumeOnce<T>) -> WattlyHelperProtocol? {
         lock.lock()
         defer { lock.unlock() }
 
         guard let conn = connection else {
-            throw helperError(.smcReadFailed, "Not connected to helper daemon")
+            call.resume(throwing: helperError(.smcReadFailed, "Not connected to helper daemon"))
+            return nil
         }
-
         guard let proxy = conn.remoteObjectProxyWithErrorHandler({ error in
-            // Connection error logged but not thrown here — the reply block handles it
+            call.resume(throwing: error)
         }) as? WattlyHelperProtocol else {
-            throw helperError(.smcReadFailed, "Failed to get XPC proxy")
+            call.resume(throwing: helperError(.smcReadFailed, "Failed to get XPC proxy"))
+            return nil
         }
-
         return proxy
     }
 
@@ -355,9 +375,39 @@ public final class HelperClient: @unchecked Sendable {
     }
 
     private func sendHeartbeat() {
-        guard let proxy = try? getProxy() else { return }
+        lock.lock()
+        let conn = connection
+        lock.unlock()
+        // Fire-and-forget: errors are ignored, the helper's watchdog handles timeouts.
+        guard let proxy = conn?.remoteObjectProxyWithErrorHandler({ _ in }) as? WattlyHelperProtocol else { return }
         proxy.heartbeat { _ in
             // Ignore heartbeat errors — watchdog will handle timeout
         }
     }
+}
+
+/// Resumes a continuation at most once. An XPC call can end through the
+/// reply block or the proxy's error handler; whichever comes first wins.
+final class ResumeOnce<T: Sendable>: @unchecked Sendable {
+    private var continuation: CheckedContinuation<T, Error>?
+    private let lock = NSLock()
+
+    init(_ continuation: CheckedContinuation<T, Error>) {
+        self.continuation = continuation
+    }
+
+    private func take() -> CheckedContinuation<T, Error>? {
+        lock.lock()
+        defer { lock.unlock() }
+        let c = continuation
+        continuation = nil
+        return c
+    }
+
+    func resume(returning value: T) { take()?.resume(returning: value) }
+    func resume(throwing error: Error) { take()?.resume(throwing: error) }
+}
+
+extension ResumeOnce where T == Void {
+    func resume() { take()?.resume() }
 }

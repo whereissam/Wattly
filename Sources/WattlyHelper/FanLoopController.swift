@@ -133,10 +133,24 @@ final class FanLoopController: @unchecked Sendable {
                 curveEngine = engine
                 try applyManual(controller, rpm: evaluation.targetRPM)
             }
+            lastApplyError = nil
         } catch {
-            AuditLog.shared.log(action: "fan_apply", result: "error: \(error)")
+            // The loop ticks every second: log a failure when it first
+            // appears or changes, and at most once every 10 minutes while
+            // it repeats, instead of filling the audit log.
+            let message = "error: \(error)"
+            let now = Date()
+            if message != lastApplyError || now.timeIntervalSince(lastApplyErrorLogged) >= 600 {
+                AuditLog.shared.log(action: "fan_apply", result: message)
+                lastApplyErrorLogged = now
+            }
+            lastApplyError = message
         }
     }
+
+    /// Last fan_apply error and when it was written to the audit log.
+    private var lastApplyError: String?
+    private var lastApplyErrorLogged = Date.distantPast
 
     private func applyManual(_ controller: FanController, rpm: Double) throws {
         for fan in capabilities.fans {
@@ -148,8 +162,10 @@ final class FanLoopController: @unchecked Sendable {
         let fans = capabilities.fans
         for (offset, fan) in fans.enumerated() {
             let status = try? controller.status(index: fan.index)
-            // Only write when not already in auto, to avoid fighting the SMC each tick.
-            if status?.mode != .auto {
+            // Only undo manual control. On Apple Silicon the fan's normal mode
+            // is `system` (3), not `auto` (0); writing 0 on every tick failed
+            // with an SMC error and filled the audit log.
+            if status?.mode == .manual {
                 try controller.setAuto(index: fan.index, otherManualFansRemaining: offset < fans.count - 1)
             }
         }

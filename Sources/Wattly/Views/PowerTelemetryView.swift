@@ -99,7 +99,7 @@ struct PowerTelemetryView: View {
                         .scaledFont(.caption, weight: .semibold)
                         .foregroundStyle(.secondary)
                         .textCase(.uppercase)
-                    Text(pressure.displayName)
+                    Text(localized: pressure.displayName)
                         .scaledFont(size: 28, weight: .semibold, design: .rounded)
                         .foregroundStyle(pressure.tint)
                 }
@@ -107,7 +107,7 @@ struct PowerTelemetryView: View {
                 Circle().fill(pressure.tint).frame(width: 14, height: 14)
                     .padding(.top, 6)
             }
-            Text(pressure.explanation)
+            Text(localized: pressure.explanation)
                 .scaledFont(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -124,11 +124,11 @@ struct PowerTelemetryView: View {
                 Spacer()
                 Text(cpu.recorded ? "\(cpu.speedLimitPercent ?? 100)%" : "100%")
                     .scaledFont(.title3, weight: .semibold, monospacedDigit: true)
-                    .foregroundStyle(cpu.isThrottled ? Color.orange : Color.green)
+                    .foregroundStyle(cpu.isThrottled ? Color.orange : Brand.greenBright)
             }
-            ProgressView(value: Double(cpu.recorded ? (cpu.speedLimitPercent ?? 100) : 100), total: 100)
-                .tint(cpu.isThrottled ? .orange : .green)
-            HStack(spacing: 16) {
+            BrandProgressBar(value: Double(cpu.recorded ? (cpu.speedLimitPercent ?? 100) : 100) / 100,
+                             tint: cpu.isThrottled ? .orange : nil)
+            metricGrid {
                 if let scheduler = cpu.schedulerLimitPercent {
                     metric("Scheduler", "\(scheduler)%")
                 }
@@ -150,12 +150,12 @@ struct PowerTelemetryView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Power rails")
                 .scaledFont(.headline)
-            HStack(spacing: 16) {
+            metricGrid {
                 metric("System", snap.systemPowerWatts.map { String(format: "%.1f W", $0) } ?? "—")
                 metric("Adapter (DC-in)", snap.packagePowerWatts.map { String(format: "%.1f W", $0) } ?? "—")
                 metric("Input", snap.inputPowerWatts.map { String(format: "%.1f W", $0) } ?? "—")
             }
-            HStack(spacing: 16) {
+            metricGrid {
                 metric("Voltage", snap.inputVoltage.map { String(format: "%.2f V", $0) } ?? "—")
                 metric("Current", snap.inputCurrent.map { String(format: "%.2f A", $0) } ?? "—")
             }
@@ -167,14 +167,23 @@ struct PowerTelemetryView: View {
         .glassCard(.standard)
     }
 
+    /// Wraps onto more rows instead of pushing the card wider than the page
+    /// (three values at the largest text size used to overflow on the right).
+    private func metricGrid<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 16, alignment: .leading)],
+                  alignment: .leading, spacing: 12, content: content)
+    }
+
     private func metric(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label)
+            Text(localized: label)
                 .scaledFont(.caption2, weight: .semibold)
                 .foregroundStyle(.secondary)
                 .textCase(.uppercase)
             Text(value)
                 .scaledFont(.title3, weight: .semibold, monospacedDigit: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

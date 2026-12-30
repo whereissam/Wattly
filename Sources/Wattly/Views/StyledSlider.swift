@@ -5,10 +5,12 @@ struct StyledSlider: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
     var step: Double = 1
-    var tint: Color = .accentColor
+    var tint: Color = Brand.accent
     var disabled: Bool = false
     var suffix: String = ""
     var intOnly: Bool = true
+    /// Hide the editable value box when the caller shows the value itself.
+    var showsValue: Bool = true
 
     @State private var isDragging = false
     @State private var isEditing = false
@@ -18,7 +20,7 @@ struct StyledSlider: View {
     var body: some View {
         HStack(spacing: 10) {
             slider
-            valueField
+            if showsValue { valueField }
         }
         .opacity(disabled ? 0.4 : 1.0)
     }
@@ -41,15 +43,15 @@ struct StyledSlider: View {
                     .frame(width: 52)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+                    .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
             } else {
-                Text(displayText)
+                Text(localized: displayText)
                     .scaledFont(.subheadline, weight: .medium)
                     .monospacedDigit()
                     .frame(width: 52)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+                    .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
                     .onTapGesture {
                         guard !disabled else { return }
                         editText = intOnly ? "\(Int(value))" : String(format: "%.1f", value)
@@ -92,7 +94,7 @@ struct StyledSlider: View {
                     .frame(height: trackHeight)
 
                 Capsule()
-                    .fill(disabled ? Color(.separatorColor) : tint)
+                    .fill(disabled ? Color(.separatorColor) : Brand.accent)
                     .frame(width: max(thumbX, 0), height: trackHeight)
 
                 Circle()

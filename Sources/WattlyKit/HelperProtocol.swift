@@ -7,7 +7,9 @@ public let kWattlyHelperMachServiceName = BundleIDs.helper
 
 /// Current helper protocol version. App and helper must agree on this.
 /// v7: added fan control (getFanInfo / setFanPolicy).
-public let kWattlyHelperProtocolVersion: Int = 7
+/// v9: fan loop no longer rewrites F0Md on Apple Silicon, repeated errors
+///     logged once; bumped so installed v8 helpers are offered an update.
+public let kWattlyHelperProtocolVersion: Int = 9
 
 /// XPC protocol exposed by the privileged helper daemon.
 /// Both the app (client) and helper (server) must see this definition.

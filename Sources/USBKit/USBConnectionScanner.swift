@@ -81,7 +81,7 @@ public struct USBConnectionScanner: Sendable {
         guard hpm.connectionActive else {
             return USBPortStatus(
                 portNumber: hpm.portNumber, name: hpm.name, plugOrientation: hpm.plugOrientation,
-                connectionActive: false, cable: nil, device: nil, headline: "Nothing connected"
+                connectionActive: false, cable: nil, device: nil, headline: String(localized: "Nothing connected")
             )
         }
 

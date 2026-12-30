@@ -129,7 +129,7 @@ func runStatus() {
         if let count = try? smc.keyCount() {
             printRow("Total SMC Keys:", "\(count)")
         }
-        let probeKeys = ["BCLM", "BFCL", "CH0B", "CH0C", "CH0I", "ACLC", "B0St", "B0CT"]
+        let probeKeys = ["BCLM", "BFCL", "CH0B", "CH0C", "CH0I", "CHTE", "CHIE", "CH0J", "CH0K", "CHWA", "ACLC", "B0St", "B0CT"]
         for key in probeKeys {
             if let val = try? smc.readKey(key) {
                 let hex = val.bytes.map { String(format: "%02x", $0) }.joined(separator: " ")

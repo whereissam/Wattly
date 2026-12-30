@@ -36,7 +36,7 @@ struct PowerFlowWidgetView: View {
                 destIcon(data)
             }
 
-            Text(String(format: "%.1fW", data.systemWatts))
+            Text((data.systemWattsKnown ? String(format: "%.1fW", data.systemWatts) : "—"))
                 .font(.system(.title3, design: .rounded, weight: .semibold))
                 .monospacedDigit()
 
