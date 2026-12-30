@@ -42,7 +42,7 @@ struct CalibrationDetailView: View {
                             Text("Start Calibration")
                         }
                     }
-                    .buttonStyle(.capsuleSmall)
+                    .buttonStyle(.capsuleProminentSmall)
                     .disabled(!viewModel.canStartCalibration || viewModel.isCalibrationDisabledByPolicy)
                 }
             }
@@ -50,10 +50,9 @@ struct CalibrationDetailView: View {
             if viewModel.isCalibrating, let state = viewModel.calibrationState {
                 calibrationSteps(state)
 
-                ProgressView(value: state.progress)
-                    .tint(.orange)
+                BrandProgressBar(value: state.progress)
 
-                StatusPill(text: state.phaseDescription, color: .orange)
+                StatusPill(text: state.phaseDescription, color: Brand.accent)
 
                 if let remaining = state.estimatedTimeRemaining, remaining > 60 {
                     let hours = Int(remaining) / 3600
@@ -114,7 +113,7 @@ struct CalibrationDetailView: View {
                 )
                 stepArrow
                 calibrationStep(
-                    icon: "pause.circle.fill", label: "Hold for\n2 hours", color: .blue,
+                    icon: "pause.circle.fill", label: "Hold for\n2 hours", color: Brand.accent,
                     isActive: false, isComplete: state.phase == .complete
                 )
                 stepArrow
@@ -135,7 +134,7 @@ struct CalibrationDetailView: View {
                 stepArrow
                 calibrationStep(icon: "battery.100percent.bolt", label: "Charge to\n100%", color: .green, isActive: false, isComplete: false)
                 stepArrow
-                calibrationStep(icon: "pause.circle.fill", label: "Hold for\n2 hours", color: .blue, isActive: false, isComplete: false)
+                calibrationStep(icon: "pause.circle.fill", label: "Hold for\n2 hours", color: Brand.accent, isActive: false, isComplete: false)
                 stepArrow
                 calibrationStep(icon: "battery.50percent", label: "Discharge\nto 80%", color: .orange, isActive: false, isComplete: false)
             }
@@ -147,7 +146,7 @@ struct CalibrationDetailView: View {
             Image(systemName: icon)
                 .font(.system(size: 18))
                 .foregroundStyle(isComplete ? .green : (isActive ? color : .secondary))
-            Text(label)
+            Text(localized: label)
                 .scaledFont(size: 9)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(isActive ? .primary : .secondary)
@@ -193,7 +192,7 @@ struct CalibrationDetailView: View {
             Image(systemName: met ? "checkmark.circle.fill" : "xmark.circle")
                 .scaledFont(.caption)
                 .foregroundStyle(met ? .green : .secondary)
-            Text(label)
+            Text(localized: label)
                 .scaledFont(.caption)
                 .foregroundStyle(met ? .primary : .secondary)
         }

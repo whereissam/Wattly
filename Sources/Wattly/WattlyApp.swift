@@ -66,11 +66,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    func showMainWindow() {
+    /// Bring the main window forward. SwiftUI names it "main-AppWindow-N",
+    /// not "main", so match the prefix. Returns false when it was closed
+    /// (SwiftUI then has to open a new one).
+    @discardableResult
+    func showMainWindow() -> Bool {
+        popover.performClose(nil)
         NSApp.activate(ignoringOtherApps: true)
-        if let window = NSApp.windows.first(where: { $0.identifier?.rawValue == "main" }) {
-            window.makeKeyAndOrderFront(nil)
-        }
+        guard let window = NSApp.windows.first(where: {
+            ($0.identifier?.rawValue ?? "").hasPrefix("main") && $0.canBecomeMain
+        }) else { return false }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        return true
     }
 
     // MARK: - Status Item
@@ -143,18 +151,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let percent = viewModel.batteryStatus?.currentPercent ?? 0
         let isCharging = viewModel.batteryStatus?.isCharging ?? false
-        let limitActive = viewModel.controlState?.isActive ?? false
         let heatActive = viewModel.controlState?.isHeatProtectionActive ?? false
         let style = viewModel.resolvedIconStyle
 
-        let name = style.iconName(
-            percent: percent,
-            isCharging: isCharging,
-            limitActive: limitActive,
-            heatActive: heatActive
-        )
+        let name = MenuBarIconStyle.fallbackSymbol(heatActive: heatActive)
 
-        button.image = Self.menuBarImage(systemName: name)
+        let limit = viewModel.chargeControlEnabled ? viewModel.chargeLimitPercent : nil
+        button.image = MenuBarGlyph.image(
+            style: style, percent: percent, limit: limit,
+            isCharging: isCharging, heatActive: heatActive
+        ) ?? Self.menuBarImage(systemName: name)
     }
 }
 
@@ -165,8 +171,9 @@ private struct StatusBarPopoverView: View {
     @ObservedObject var viewModel: AppViewModel
 
     var body: some View {
+        // Same width as the content: a wider frame left a strip of popover
+        // material beside the content's own background.
         CompactPopover(viewModel: viewModel)
-            .frame(width: 360)
             .font(.system(size: 13 * viewModel.fontScale))
             .environment(\.fontScale, viewModel.fontScale)
     }

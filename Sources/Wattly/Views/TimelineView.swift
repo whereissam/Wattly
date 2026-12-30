@@ -59,12 +59,12 @@ struct ActivityTimelineView: View {
                 .frame(width: 38, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(event.title)
+                Text(localized: event.title)
                     .scaledFont(size: 11)
                     .lineLimit(1)
 
                 if let subtitle = event.subtitle {
-                    Text(subtitle)
+                    Text(localized: subtitle)
                         .scaledFont(size: 9)
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
@@ -79,7 +79,7 @@ struct ActivityTimelineView: View {
         case "red": return .red
         case "orange": return .orange
         case "yellow": return .yellow
-        case "blue": return .blue
+        case "blue": return Brand.accent
         default: return .secondary
         }
     }
@@ -131,7 +131,7 @@ struct CompactTimelineView: View {
                             .foregroundStyle(.tertiary)
                             .frame(width: 44, alignment: .leading)
 
-                        Text(event.title)
+                        Text(localized: event.title)
                             .scaledFont(size: 10)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -152,7 +152,7 @@ struct CompactTimelineView: View {
         case "red": return .red
         case "orange": return .orange
         case "yellow": return .yellow
-        case "blue": return .blue
+        case "blue": return Brand.accent
         default: return .secondary
         }
     }

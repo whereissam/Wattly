@@ -287,7 +287,7 @@ private struct PortCard: View {
 
     private func technicalRow(_ label: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Text(label)
+            Text(localized: label)
                 .scaledFont(.caption2)
                 .foregroundStyle(.secondary)
                 .frame(width: 130, alignment: .leading)
@@ -312,7 +312,7 @@ private struct PortCard: View {
     // MARK: Shared pieces
 
     private func subheading(_ text: String) -> some View {
-        Text(text)
+        Text(localized: text)
             .scaledFont(.caption2, weight: .semibold)
             .foregroundStyle(.secondary)
             .textCase(.uppercase)
@@ -324,7 +324,7 @@ private struct PortCard: View {
                 .scaledFont(size: 4)
                 .foregroundStyle(.tertiary)
                 .padding(.top, 5)
-            Text(text)
+            Text(localized: text)
                 .scaledFont(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -338,10 +338,10 @@ private struct PortCard: View {
                 .foregroundStyle(tint)
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                Text(localized: title)
                     .scaledFont(.caption, weight: .medium)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(detail)
+                Text(localized: detail)
                     .scaledFont(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -378,7 +378,7 @@ private struct PortCard: View {
     private func tint(for severity: Diagnostic.Severity) -> Color {
         switch severity {
         case .good: return .green
-        case .info: return .blue
+        case .info: return Brand.accent
         case .warning: return .orange
         }
     }
@@ -402,7 +402,7 @@ private struct DeviceTreeRows: View {
                         Text(device.name)
                             .scaledFont(.caption, weight: .medium)
                         if let detail = detail(for: device) {
-                            Text(detail)
+                            Text(verbatim: detail)
                                 .scaledFont(.caption2)
                                 .foregroundStyle(.secondary)
                         }

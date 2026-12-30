@@ -1,6 +1,27 @@
 import SwiftUI
 import WattlyKit
 
+// MARK: - Brand
+
+/// Wattly's look, taken from the app icon: graphite surfaces and one accent,
+/// the icon's battery green. No other hue is used for decoration; red/orange
+/// are reserved for warnings.
+enum Brand {
+    /// Battery green (icon fill, bottom stop).
+    static let green = Color(red: 0x2F / 255, green: 0xBF / 255, blue: 0x5B / 255)
+    /// Battery green (icon fill, top stop).
+    static let greenBright = Color(red: 0x5B / 255, green: 0xE0 / 255, blue: 0x7E / 255)
+    /// The single accent colour for selection, switches and progress.
+    static let accent = green
+    /// Vertical fill used for switches and the battery bar, like the icon's cell.
+    static let accentFill = LinearGradient(colors: [greenBright, green], startPoint: .top, endPoint: .bottom)
+
+    /// Graphite, from the icon background.
+    static let canvasDark = Color(red: 0x15 / 255, green: 0x18 / 255, blue: 0x1D / 255)
+    static let cardTopDark = Color(red: 0x27 / 255, green: 0x2C / 255, blue: 0x34 / 255)
+    static let cardBottomDark = Color(red: 0x1D / 255, green: 0x21 / 255, blue: 0x27 / 255)
+}
+
 // MARK: - Glass Card Modifier
 
 /// Unified card background used across Dashboard, ChargeControl, Insights, and Settings.
@@ -16,143 +37,66 @@ enum GlassCardStyle {
 
 struct GlassCardModifier: ViewModifier {
     let style: GlassCardStyle
+    /// Kept for API compatibility. Cards are intentionally neutral now: colored
+    /// washes and glows on every card made the UI look muddy, so color is
+    /// reserved for icons, values and status.
     var tint: Color = .clear
-    @State private var isHovering = false
+
+    @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
-        content
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        return content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .background(backgroundFill)
-            .overlay(borderOverlay)
-            .shadow(color: shadowColor, radius: shadowRadius, x: 0, y: shadowY)
-            .if(style != .subtle) { view in
-                view
-                    .shadow(color: tintShadow, radius: tintShadowRadius, x: 0, y: 0)
-                    .scaleEffect(isHovering ? 1.008 : 1)
-                    .offset(y: isHovering ? -1 : 0)
-                    .animation(.snappy(duration: 0.28, extraBounce: 0), value: isHovering)
-                    .onHover { isHovering = $0 }
-            }
+            .background(shape.fill(fill))
+            .overlay(shape.strokeBorder(border, lineWidth: 1))
+            .shadow(color: .black.opacity(shadowOpacity), radius: 8, x: 0, y: 2)
     }
 
     private var cornerRadius: CGFloat {
         switch style {
-        case .prominent: return 28
-        case .standard: return 22
-        case .subtle: return 12
+        case .prominent: return 18
+        case .standard: return 14
+        case .subtle: return 10
         }
     }
 
     private var padding: CGFloat {
         switch style {
-        case .prominent: return 24
-        case .standard: return 20
-        case .subtle: return 16
+        case .prominent: return 22
+        case .standard: return 16
+        case .subtle: return 14
         }
     }
 
-    @ViewBuilder
-    private var backgroundFill: some View {
+    /// Dark mode: a graphite gradient like the app icon's background.
+    private var fill: AnyShapeStyle {
+        if colorScheme == .dark {
+            let opacity: Double = style == .subtle ? 0.75 : 1
+            return AnyShapeStyle(LinearGradient(
+                colors: [Brand.cardTopDark.opacity(opacity), Brand.cardBottomDark.opacity(opacity)],
+                startPoint: .top, endPoint: .bottom))
+        }
         switch style {
-        case .prominent:
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    tint.opacity(isHovering ? 0.12 : 0.08),
-                                    .white.opacity(0.02),
-                                    .clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                }
-        case .standard:
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    tint.opacity(isHovering ? 0.1 : 0.06),
-                                    .white.opacity(0.02),
-                                    .clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                }
-        case .subtle:
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(.ultraThinMaterial.opacity(0.5))
+        case .prominent, .standard: return AnyShapeStyle(Color.white.opacity(0.85))
+        case .subtle: return AnyShapeStyle(Color.black.opacity(0.03))
         }
     }
 
-    @ViewBuilder
-    private var borderOverlay: some View {
-        switch style {
-        case .prominent, .standard:
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            .white.opacity(isHovering ? 0.28 : 0.2),
-                            tint.opacity(0.14),
-                            .white.opacity(0.06)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-        case .subtle:
-            EmptyView()
+    /// A lit top edge fading out toward the bottom, instead of a flat grey outline.
+    private var border: AnyShapeStyle {
+        if colorScheme == .dark {
+            return AnyShapeStyle(LinearGradient(
+                colors: [.white.opacity(0.13), .white.opacity(0.03)],
+                startPoint: .top, endPoint: .bottom))
         }
+        return AnyShapeStyle(Color.black.opacity(0.07))
     }
 
-    private var shadowColor: Color {
+    private var shadowOpacity: Double {
         switch style {
-        case .prominent: return .black.opacity(isHovering ? 0.14 : 0.08)
-        case .standard: return .black.opacity(isHovering ? 0.1 : 0.06)
-        case .subtle: return .clear
-        }
-    }
-
-    private var shadowRadius: CGFloat {
-        switch style {
-        case .prominent: return isHovering ? 24 : 16
-        case .standard: return isHovering ? 18 : 10
-        case .subtle: return 0
-        }
-    }
-
-    private var shadowY: CGFloat {
-        switch style {
-        case .prominent: return isHovering ? 14 : 8
-        case .standard: return isHovering ? 10 : 5
-        case .subtle: return 0
-        }
-    }
-
-    private var tintShadow: Color {
-        switch style {
-        case .prominent: return tint.opacity(isHovering ? 0.16 : 0.08)
-        case .standard: return tint.opacity(isHovering ? 0.12 : 0.06)
-        case .subtle: return .clear
-        }
-    }
-
-    private var tintShadowRadius: CGFloat {
-        switch style {
-        case .prominent: return isHovering ? 28 : 20
-        case .standard: return isHovering ? 22 : 14
+        case .prominent, .standard: return colorScheme == .dark ? 0 : 0.05
         case .subtle: return 0
         }
     }
@@ -182,35 +126,15 @@ extension View {
 /// Reusable gradient background with subtle accent blobs.
 /// Replaces dashboardBackground, chargeControlBackground, etc.
 struct PageBackground: View {
+    /// Kept for API compatibility; the page background is now the plain window
+    /// background (the tinted blobs read as a muddy green/blue cast).
     var primary: Color = .blue
     var secondary: Color = .green
 
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
-        ZStack {
-            Color(nsColor: .windowBackgroundColor)
-
-            LinearGradient(
-                colors: [
-                    primary.opacity(0.07),
-                    .clear,
-                    secondary.opacity(0.05)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            Circle()
-                .fill(primary.opacity(0.06))
-                .frame(width: 400, height: 400)
-                .blur(radius: 120)
-                .offset(x: -260, y: -160)
-
-            Circle()
-                .fill(secondary.opacity(0.04))
-                .frame(width: 340, height: 340)
-                .blur(radius: 100)
-                .offset(x: 320, y: -100)
-        }
+        colorScheme == .dark ? Brand.canvasDark : Color(nsColor: .windowBackgroundColor)
     }
 }
 
@@ -226,25 +150,23 @@ struct CardHeader: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: iconSize > 30 ? 12 : 10, style: .continuous)
-                    .fill(iconColor.opacity(0.12))
-                icon
-                    .scaledFont(iconSize > 30 ? .subheadline : .caption, weight: .semibold)
-                    .foregroundStyle(iconColor)
-            }
-            .frame(width: iconSize, height: iconSize)
+            icon
+                .scaledFont(.title3, weight: .regular)
+                .foregroundStyle(.secondary)
+                .frame(width: 24)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(title)
+                Text(localized: title)
                     .scaledFont(.headline, weight: .medium)
                     .foregroundStyle(.primary.opacity(0.8))
                 if let subtitle {
-                    Text(subtitle)
+                    Text(localized: subtitle)
                         .scaledFont(.caption)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .layoutPriority(1)
         }
     }
 }
@@ -259,7 +181,6 @@ struct StatusDot: View {
         Circle()
             .fill(color)
             .frame(width: size, height: size)
-            .shadow(color: color.opacity(0.35), radius: 6)
     }
 }
 
@@ -318,3 +239,28 @@ enum BatteryFormat {
     }
 }
 
+
+
+// MARK: - Progress bar
+
+/// Brand capsule bar in place of the stock linear ProgressView.
+/// `tint` nil = the green brand gradient.
+struct BrandProgressBar: View {
+    let value: Double          // 0...1
+    var tint: Color? = nil
+    var height: CGFloat = 6
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.08))
+                Capsule()
+                    .fill(tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(Brand.accentFill))
+                    .frame(width: max(height, proxy.size.width * min(max(value, 0), 1)))
+            }
+        }
+        .frame(height: height)
+        .accessibilityElement()
+        .accessibilityValue("\(Int((min(max(value, 0), 1) * 100).rounded()))%")
+    }
+}

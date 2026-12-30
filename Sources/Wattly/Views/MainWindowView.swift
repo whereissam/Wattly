@@ -70,7 +70,10 @@ struct MainWindowView: View {
             sidebar
         } detail: {
             detail
+                .scrollContentBackground(.hidden)
+                .background(PageBackground().ignoresSafeArea())
         }
+        .tint(Brand.accent)
         .font(.system(size: 13 * viewModel.fontScale))
         .environment(\.fontScale, viewModel.fontScale)
         .frame(minWidth: 700, minHeight: 450)
@@ -87,19 +90,19 @@ struct MainWindowView: View {
                 let items = SidebarItem.allCases.filter { $0.group == group }
                 if group == .top {
                     ForEach(items) { item in
-                        Label { Text(item.rawValue) } icon: { item.icon }
+                        Label { Text(localized: item.rawValue) } icon: { item.icon.foregroundStyle(.secondary) }
                             .scaledFont(.body)
                             .tag(item)
                     }
                 } else {
                     Section {
                         ForEach(items) { item in
-                            Label { Text(item.rawValue) } icon: { item.icon }
+                            Label { Text(localized: item.rawValue) } icon: { item.icon.foregroundStyle(.secondary) }
                                 .scaledFont(.body)
                                 .tag(item)
                         }
                     } header: {
-                        Text(group.rawValue)
+                        Text(localized: group.rawValue)
                             .scaledFont(.subheadline, weight: .medium)
                     }
                 }
@@ -130,9 +133,6 @@ struct MainWindowView: View {
 
             if viewModel.chargeControlEnabled {
                 HStack(spacing: 4) {
-                    Circle()
-                        .fill(.green)
-                        .frame(width: 6, height: 6)
                     Text("Charge control active")
                         .scaledFont(.caption2)
                         .foregroundStyle(.secondary)

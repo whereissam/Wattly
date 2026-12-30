@@ -114,6 +114,6 @@ extension ScheduleEntry {
 
     public static func saveAll(_ entries: [ScheduleEntry]) {
         let data = try? JSONEncoder().encode(entries)
-        try? data?.write(to: fileURL, options: .atomic)
+        if let data { SharedContainer.write(data, to: fileURL) }
     }
 }

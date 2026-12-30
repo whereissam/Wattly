@@ -155,7 +155,7 @@ final class HelperService: NSObject, WattlyHelperProtocol {
             return
         }
 
-        let writeValue: UInt8 = enabled ? 0x01 : 0x00
+        let writeValue: UInt8 = enabled ? keys.forceDischargeOnByte : 0x00
         do {
             let oldValue = smc.readByte(key)
             try smc.writeKey(key, bytes: [writeValue])
@@ -292,7 +292,7 @@ final class HelperService: NSObject, WattlyHelperProtocol {
         var result: [String: String] = [:]
 
         // Standard probe keys
-        let probeKeys = ["BCLM", "CH0B", "CH0C", "CH0I", "BSFC", "B0FC", "B0St"]
+        let probeKeys = ["BCLM", "CH0B", "CH0C", "CH0I", "CHTE", "CHIE", "BSFC", "B0FC", "B0St"]
 
         // Keys from detected hardware
         let keys = hardware.smcKeys

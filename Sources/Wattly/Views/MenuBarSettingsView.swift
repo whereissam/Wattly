@@ -5,15 +5,10 @@ struct MenuBarSettingsView: View {
     @ObservedObject var viewModel: AppViewModel
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                iconStyleSection
-                Divider()
-                displaySection
-                Divider()
-                layoutSection
-            }
-            .padding(24)
+        SettingsPage {
+            iconStyleSection
+            displaySection
+            layoutSection
         }
         .navigationTitle("Menu Bar")
     }
@@ -24,38 +19,62 @@ struct MenuBarSettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader(Image(systemName: "paintpalette"), "Icon Style")
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
+            // Wraps onto a second row when the page is narrow or the text size
+            // is large, instead of pushing the last card past the edge.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 10)], spacing: 10) {
                 ForEach(MenuBarIconStyle.allCases) { style in
                     iconStyleCell(style)
                 }
             }
+
+            Text(localized: viewModel.resolvedIconStyle.summary)
+                .scaledFont(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
+    /// Each cell previews the real icon at the current charge level and limit.
     private func iconStyleCell(_ style: MenuBarIconStyle) -> some View {
         let isSelected = viewModel.resolvedIconStyle == style
-        return VStack(spacing: 6) {
-            Image(systemName: style.previewIcon)
-                .font(.system(size: 20))
-                .frame(height: 24)
-            Text(style.rawValue)
-                .font(.system(size: 9, weight: .medium))
+        let percent = viewModel.batteryStatus?.currentPercent ?? 80
+        let limit = viewModel.chargeControlEnabled ? viewModel.chargeLimitPercent : 80
+        return VStack(spacing: 8) {
+            Group {
+                if let glyph = MenuBarGlyph.image(style: style, percent: percent, limit: limit,
+                                                  isCharging: false, heatActive: false, scale: 1.4) {
+                    Image(nsImage: glyph).renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                }
+            }
+            .foregroundStyle(isSelected ? Brand.greenBright : .primary)
+            .frame(maxWidth: 64)
+            .frame(height: 26)
+            Text(localized: style.rawValue)
+                .scaledFont(size: 10, weight: .medium)
+                .foregroundStyle(isSelected ? .primary : .secondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 10)
+        .padding(.vertical, 12)
         .contentShape(Rectangle())
         .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(isSelected ? Color.accentColor.opacity(0.15) : Color.clear)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(isSelected ? Brand.accent.opacity(0.14) : Color.primary.opacity(0.03))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(isSelected ? Color.accentColor : Color.secondary.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(isSelected ? Brand.accent.opacity(0.8) : Color.primary.opacity(0.1),
+                              lineWidth: isSelected ? 1.5 : 1)
         )
         .onTapGesture {
             viewModel.menuBarIconStyle = style.rawValue
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(localized: style.rawValue))
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     // MARK: - Display
@@ -95,7 +114,7 @@ struct MenuBarSettingsView: View {
                     Divider()
 
                     SectionRow(Image(systemName: "clock"), "Update Interval") {
-                        StyledPicker(
+                        PillSegmentedPicker(
                             selection: $viewModel.menuBarUpdateInterval,
                             options: [1.0, 5.0, 15.0, 30.0],
                             label: { "\(Int($0))s" }
@@ -139,8 +158,12 @@ struct MenuBarSettingsView: View {
         let style = viewModel.resolvedIconStyle
 
         return HStack(spacing: viewModel.menuBarItemSpacing) {
-            Image(systemName: style.previewIcon)
-                .font(.system(size: 14))
+            if let glyph = MenuBarGlyph.image(
+                style: style, percent: percent,
+                limit: viewModel.chargeControlEnabled ? viewModel.chargeLimitPercent : nil,
+                isCharging: viewModel.batteryStatus?.isCharging ?? false, heatActive: false) {
+                Image(nsImage: glyph).renderingMode(.template)
+            }
 
             if viewModel.showPercentInMenuBar {
                 Text("\(percent)%")
@@ -154,6 +177,6 @@ struct MenuBarSettingsView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(.quaternary, in: Capsule())
+        .background(Color.primary.opacity(0.07), in: Capsule())
     }
 }

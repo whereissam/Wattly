@@ -8,17 +8,12 @@ struct ScheduleView: View {
     @State private var editingEntry: ScheduleEntry?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                schedulesSection
-                Divider()
-                quickAddSection
-                if let active = viewModel.activeSchedule {
-                    Divider()
-                    activeScheduleSection(active)
-                }
+        SettingsPage {
+            schedulesSection
+            quickAddSection
+            if let active = viewModel.activeSchedule {
+                activeScheduleSection(active)
             }
-            .padding(24)
         }
         .navigationTitle("Schedule")
         .sheet(isPresented: $showAddSheet) {
@@ -43,7 +38,7 @@ struct ScheduleView: View {
                         Text("Add")
                     }
                 }
-                .buttonStyle(.capsuleSmall)
+                .buttonStyle(.capsuleProminentSmall)
             }
 
             if viewModel.scheduleEntries.isEmpty {
@@ -107,7 +102,7 @@ struct ScheduleView: View {
 
             StatusPill(
                 text: "\(active.name) — \(scheduleDescription(active))",
-                color: .blue
+                color: Brand.accent
             )
         }
     }
@@ -125,8 +120,8 @@ struct ScheduleView: View {
                             .scaledFont(size: 8, weight: .medium)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)
-                            .background(.blue.opacity(0.2))
-                            .foregroundStyle(.blue)
+                            .background(Brand.accent.opacity(0.2))
+                            .foregroundStyle(Brand.accent)
                             .clipShape(Capsule())
                     }
                 }
@@ -135,9 +130,10 @@ struct ScheduleView: View {
                     .foregroundStyle(.secondary)
                 HStack(spacing: 2) {
                     ForEach(Weekday.allCases) { day in
-                        Text(day.initial)
-                            .scaledFont(size: 8, weight: entry.days.contains(day) ? .bold : .regular)
-                            .foregroundStyle(entry.days.contains(day) ? .primary : .quaternary)
+                        Text(day.localizedVeryShortName)
+                            .scaledFont(size: 9, weight: entry.days.contains(day) ? .bold : .regular)
+                            .foregroundStyle(entry.days.contains(day) ? AnyShapeStyle(Brand.accent) : AnyShapeStyle(.tertiary))
+                            .frame(minWidth: 12)
                     }
                 }
             }
@@ -204,49 +200,53 @@ private struct ScheduleEditSheet: View {
             Text(entry == nil ? "New Schedule" : "Edit Schedule")
                 .scaledFont(.headline)
 
-            Form {
-                TextField("Name", text: $name)
+            VStack(alignment: .leading, spacing: 12) {
+                TextField("Name", text: $name, prompt: Text("Name (optional)"))
+                    .textFieldStyle(.plain)
+                    .scaledFont(.body)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.1), lineWidth: 1))
 
-                HStack {
-                    Text("Mode")
-                    Spacer()
-                    StyledPicker(
-                        selection: $mode,
-                        options: [ScheduleMode.window, ScheduleMode.readyBy],
-                        label: { $0 == .window ? "Time Window" : "Ready By" }
-                    )
-                }
+                GroupedCard {
+                    sheetRow("Mode") {
+                        PillSegmentedPicker(
+                            selection: $mode,
+                            options: [ScheduleMode.window, ScheduleMode.readyBy],
+                            label: { $0 == .window ? "Time Window" : "Ready By" }
+                        )
+                    }
 
-                dayPicker
+                    dayPicker
 
-                if mode == .window {
-                    DatePicker("Start", selection: $startTime, displayedComponents: .hourAndMinute)
-                    DatePicker("End", selection: $endTime, displayedComponents: .hourAndMinute)
-                } else {
-                    DatePicker("Ready by", selection: $endTime, displayedComponents: .hourAndMinute)
-                    Toggle("One-time (auto-delete after 24h)", isOn: $isOneTime)
-                        .toggleStyle(.pill)
-                }
+                    Divider()
 
-                HStack {
-                    Text("Target percent")
-                    Spacer()
-                    Text("\(targetPercent)%")
-                        .monospacedDigit()
-                    Stepper("", value: $targetPercent, in: 20...100, step: 5)
-                        .labelsHidden()
-                }
+                    if mode == .window {
+                        sheetRow("Start") { TimeStepper(date: $startTime) }
+                        sheetRow("End") { TimeStepper(date: $endTime) }
+                    } else {
+                        sheetRow("Ready by") { TimeStepper(date: $endTime) }
+                        sheetRow("One-time (auto-delete after 24h)") {
+                            Toggle("", isOn: $isOneTime)
+                                .toggleStyle(.pill)
+                                .labelsHidden()
+                        }
+                    }
 
-                HStack {
-                    Text("Outside limit")
-                    Spacer()
-                    Text("\(outsidePercent)%")
-                        .monospacedDigit()
-                    Stepper("", value: $outsidePercent, in: 20...100, step: 5)
-                        .labelsHidden()
+                    Divider()
+
+                    sheetRow("Target percent") {
+                        ValueStepper(value: $targetPercent, range: 20...100, step: 5, label: { "\($0)%" })
+                    }
+                    sheetRow("Outside limit") {
+                        ValueStepper(value: $outsidePercent, range: 20...100, step: 5, label: { "\($0)%" })
+                    }
                 }
             }
-            .formStyle(.grouped)
+
+            Spacer(minLength: 0)
 
             HStack {
                 Button("Cancel") { dismiss() }
@@ -257,29 +257,42 @@ private struct ScheduleEditSheet: View {
                     save()
                     dismiss()
                 }
-                .buttonStyle(.capsule)
+                .buttonStyle(.capsuleProminent)
                 .keyboardShortcut(.defaultAction)
             }
         }
         .padding(24)
-        .frame(width: 420, height: 500)
+        .frame(width: 440, height: 540)
         .onAppear { loadEntry() }
     }
 
+    private func sheetRow<Control: View>(_ title: String, @ViewBuilder control: () -> Control) -> some View {
+        HStack(spacing: 12) {
+            Text(localized: title)
+                .scaledFont(.callout)
+            Spacer(minLength: 12)
+            control()
+        }
+    }
+
+    /// Weekday chips in the user's language; selected days are filled green.
     private var dayPicker: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
             ForEach(Weekday.allCases) { day in
+                let on = days.contains(day)
                 Button {
-                    if days.contains(day) { days.remove(day) }
-                    else { days.insert(day) }
+                    if on { days.remove(day) } else { days.insert(day) }
                 } label: {
-                    Text(day.initial)
-                        .scaledFont(.caption, weight: .medium)
-                        .frame(width: 28, height: 28)
+                    Text(day.localizedVeryShortName)
+                        .scaledFont(.caption, weight: on ? .semibold : .regular)
+                        .foregroundStyle(on ? Color.black.opacity(0.85) : .secondary)
+                        .frame(maxWidth: .infinity, minHeight: 28)
+                        .background(Circle().fill(on ? AnyShapeStyle(Brand.accentFill) : AnyShapeStyle(Color.primary.opacity(0.06))))
+                        .contentShape(Circle())
                 }
-                .buttonStyle(.bordered)
-                .tint(days.contains(day) ? .blue : .gray)
-                .controlSize(.small)
+                .buttonStyle(.plain)
+                .accessibilityLabel(day.localizedName)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
     }
@@ -327,5 +340,47 @@ private struct ScheduleEditSheet: View {
 
     private func dateFrom(_ comps: DateComponents) -> Date {
         Calendar.current.date(from: DateComponents(hour: comps.hour ?? 0, minute: comps.minute ?? 0)) ?? Date()
+    }
+}
+
+
+// MARK: - Weekday names
+
+extension Weekday {
+    /// One- or two-character day name in the user's language (日 一 二… / S M T…).
+    var localizedVeryShortName: String {
+        Calendar.current.veryShortStandaloneWeekdaySymbols[rawValue - 1]
+    }
+
+    var localizedName: String {
+        Calendar.current.standaloneWeekdaySymbols[rawValue - 1]
+    }
+}
+
+// MARK: - Time stepper
+
+/// Time of day in 15-minute steps, styled like `ValueStepper` instead of the
+/// stock date picker field.
+struct TimeStepper: View {
+    @Binding var date: Date
+
+    private var minutes: Binding<Int> {
+        Binding(
+            get: {
+                let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+                return (c.hour ?? 0) * 60 + (c.minute ?? 0)
+            },
+            set: { new in
+                let m = (new % 1440 + 1440) % 1440
+                date = Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: date) ?? date
+            }
+        )
+    }
+
+    var body: some View {
+        ValueStepper(value: minutes, range: 0...1425, step: 15) { m in
+            let d = Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
+            return d.formatted(date: .omitted, time: .shortened)
+        }
     }
 }

@@ -190,7 +190,7 @@ struct DiagnosticsView: View {
         lines.append("--- Hardware ---")
         if let hw = viewModel.hardwareInfo {
             lines.append("Model: \(hw.modelIdentifier)")
-            lines.append("Chip: \(hw.chipFamily.rawValue)")
+            lines.append("Chip: \(hw.chipName) (family: \(hw.chipFamily.rawValue))")
             lines.append("Support: \(hw.support.rawValue)")
             let keys = hw.smcKeys
             var smcKeyNames: [String] = []

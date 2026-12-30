@@ -98,3 +98,17 @@ extension View {
         modifier(ScaledFontModifier(style: nil, size: size, weight: weight, design: design, monospacedDigit: monospacedDigit))
     }
 }
+
+// MARK: - Runtime-localized text
+
+extension Text {
+    /// Text for a `String` that may be a localization key, e.g. a title passed
+    /// into a shared component as a plain String. Looks it up in Localizable;
+    /// falls back to the string itself (dynamic data such as device names).
+    ///
+    /// Rendered verbatim: no Markdown, so device-supplied text (USB product
+    /// names, adapter names) can never turn into links or styled text.
+    init(localized string: String) {
+        self.init(verbatim: Bundle.main.localizedString(forKey: string, value: string, table: nil))
+    }
+}
