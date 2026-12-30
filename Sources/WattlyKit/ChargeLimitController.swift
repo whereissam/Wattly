@@ -208,6 +208,11 @@ public final class ChargeLimitController: @unchecked Sendable {
             self?.onDegradedTooLong?()
         }
 
+        // A discharge left on by a previous run (crash, relaunch, update) is
+        // invisible to this one: the Mac reports no adapter, so nothing would
+        // stop it at the limit. Clear it; evaluate() starts it again if needed.
+        Task { await Self.retryingRateLimit { try await self.helperClient.setForceDischarge(enabled: false) } }
+
         monitor.start { [weak self] event, status in
             self?.handlePowerEvent(event, status: status)
         }
@@ -279,6 +284,13 @@ public final class ChargeLimitController: @unchecked Sendable {
             startPeriodicCheck()
 
         case .acDisconnected:
+            // Forced discharge makes macOS report the adapter as gone while it
+            // is still plugged in. That is our own doing, not an unplug: keep
+            // watching so the drain stops at the limit.
+            if lock.withLock({ _dischargeActive || _dischargePending }) {
+                evaluate(status: status)
+                return
+            }
             // On battery — ensure charging is not inhibited, stop periodic checks
             stopPeriodicCheck()
             resumeChargingIfNeeded()
@@ -328,7 +340,9 @@ public final class ChargeLimitController: @unchecked Sendable {
         }
 
         // Only relevant when AC is connected
-        guard status.isACConnected else { return }
+        // While force-discharging, macOS reports no adapter (see handlePowerEvent).
+        let adapterPresent = status.isACConnected || currentlyDischarging
+        guard adapterPresent else { return }
 
         let current = status.currentPercent
 
@@ -356,7 +370,7 @@ public final class ChargeLimitController: @unchecked Sendable {
         }
 
         // --- Active discharge: drain to limit when above it ---
-        if dischargeOn && status.isACConnected && current > limit && !currentlyDischarging {
+        if dischargeOn && adapterPresent && current > limit && !currentlyDischarging {
             startDischarge()
         } else if currentlyDischarging && current <= limit {
             stopDischarge()
