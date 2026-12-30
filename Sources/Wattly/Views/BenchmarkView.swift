@@ -53,7 +53,7 @@ struct BenchmarkView: View {
                 runningContent
             } else {
                 if let message = viewModel.benchmarkMessage {
-                    StatusPill(text: message, color: .blue)
+                    StatusPill(text: message, color: Brand.accent)
                 }
                 idleHint
             }

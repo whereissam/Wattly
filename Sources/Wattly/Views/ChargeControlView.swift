@@ -100,7 +100,7 @@ struct ChargeControlView: View {
                     ),
                     range: 20...100,
                     step: 5,
-                    tint: .accentColor,
+                    tint: Brand.accent,
                     disabled: !viewModel.experimentalEnabled,
                     suffix: "%"
                 )
@@ -161,7 +161,7 @@ struct ChargeControlView: View {
                         set: { viewModel.updateDischargeEnabled($0) }
                     ),
                     disabled: viewModel.isDischargeDisabledByPolicy,
-                    tint: .accentColor
+                    tint: Brand.accent
                 )
 
                 if viewModel.isDischargeDisabledByPolicy {
@@ -181,7 +181,7 @@ struct ChargeControlView: View {
     // MARK: - Sailing Mode
 
     private var sailingModeSection: some View {
-        controlCard(tint: .blue) {
+        controlCard(tint: Brand.accent) {
             VStack(alignment: .leading, spacing: 14) {
                 toggleHeader(
                     icon: Image(systemName: "sailboat"),
@@ -191,7 +191,7 @@ struct ChargeControlView: View {
                         get: { viewModel.sailingModeEnabled },
                         set: { viewModel.updateSailingMode($0) }
                     ),
-                    tint: .accentColor
+                    tint: Brand.accent
                 )
 
                 if viewModel.sailingModeEnabled {
@@ -412,7 +412,7 @@ private struct ControlSwitch: View {
         } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule()
-                    .fill(isOn ? Color.accentColor : Color.primary.opacity(0.12))
+                    .fill(isOn ? Brand.accent : Color.primary.opacity(0.12))
                     .frame(width: 46, height: 28)
 
                 Circle()

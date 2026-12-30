@@ -163,6 +163,7 @@ targets:
         INFOPLIST_FILE: SupportFiles/Info.plist
         GENERATE_INFOPLIST_FILE: false
         CODE_SIGN_ENTITLEMENTS: Resources/Wattly.entitlements
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     dependencies:
       - target: WattlyKit
       - target: USBKit

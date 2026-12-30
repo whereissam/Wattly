@@ -1,6 +1,27 @@
 import SwiftUI
 import WattlyKit
 
+// MARK: - Brand
+
+/// Wattly's look, taken from the app icon: graphite surfaces and one accent,
+/// the icon's battery green. No other hue is used for decoration; red/orange
+/// are reserved for warnings.
+enum Brand {
+    /// Battery green (icon fill, bottom stop).
+    static let green = Color(red: 0x2F / 255, green: 0xBF / 255, blue: 0x5B / 255)
+    /// Battery green (icon fill, top stop).
+    static let greenBright = Color(red: 0x5B / 255, green: 0xE0 / 255, blue: 0x7E / 255)
+    /// The single accent colour for selection, switches and progress.
+    static let accent = green
+    /// Vertical fill used for switches and the battery bar, like the icon's cell.
+    static let accentFill = LinearGradient(colors: [greenBright, green], startPoint: .top, endPoint: .bottom)
+
+    /// Graphite, from the icon background.
+    static let canvasDark = Color(red: 0x15 / 255, green: 0x18 / 255, blue: 0x1D / 255)
+    static let cardTopDark = Color(red: 0x27 / 255, green: 0x2C / 255, blue: 0x34 / 255)
+    static let cardBottomDark = Color(red: 0x1D / 255, green: 0x21 / 255, blue: 0x27 / 255)
+}
+
 // MARK: - Glass Card Modifier
 
 /// Unified card background used across Dashboard, ChargeControl, Insights, and Settings.
@@ -49,16 +70,28 @@ struct GlassCardModifier: ViewModifier {
         }
     }
 
-    private var fill: Color {
-        let dark = colorScheme == .dark
+    /// Dark mode: a graphite gradient like the app icon's background.
+    private var fill: AnyShapeStyle {
+        if colorScheme == .dark {
+            let opacity: Double = style == .subtle ? 0.75 : 1
+            return AnyShapeStyle(LinearGradient(
+                colors: [Brand.cardTopDark.opacity(opacity), Brand.cardBottomDark.opacity(opacity)],
+                startPoint: .top, endPoint: .bottom))
+        }
         switch style {
-        case .prominent, .standard: return dark ? .white.opacity(0.055) : .white.opacity(0.85)
-        case .subtle: return dark ? .white.opacity(0.035) : .black.opacity(0.03)
+        case .prominent, .standard: return AnyShapeStyle(Color.white.opacity(0.85))
+        case .subtle: return AnyShapeStyle(Color.black.opacity(0.03))
         }
     }
 
-    private var border: Color {
-        colorScheme == .dark ? .white.opacity(0.08) : .black.opacity(0.07)
+    /// A lit top edge fading out toward the bottom, instead of a flat grey outline.
+    private var border: AnyShapeStyle {
+        if colorScheme == .dark {
+            return AnyShapeStyle(LinearGradient(
+                colors: [.white.opacity(0.13), .white.opacity(0.03)],
+                startPoint: .top, endPoint: .bottom))
+        }
+        return AnyShapeStyle(Color.black.opacity(0.07))
     }
 
     private var shadowOpacity: Double {
@@ -98,8 +131,10 @@ struct PageBackground: View {
     var primary: Color = .blue
     var secondary: Color = .green
 
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
-        Color(nsColor: .windowBackgroundColor)
+        colorScheme == .dark ? Brand.canvasDark : Color(nsColor: .windowBackgroundColor)
     }
 }
 

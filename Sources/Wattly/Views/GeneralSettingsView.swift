@@ -237,7 +237,7 @@ struct GeneralSettingsView: View {
             }
 
             if viewModel.controlState?.isPreventingSleep == true {
-                StatusPill(text: "Sleep prevention active.", color: .blue)
+                StatusPill(text: "Sleep prevention active.", color: Brand.accent)
             }
         }
     }

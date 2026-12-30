@@ -151,7 +151,7 @@ struct DashboardView: View {
                 if viewModel.chargeControlEnabled {
                     Text("Limit: \(viewModel.chargeLimitPercent)%")
                         .scaledFont(.caption)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Brand.accent)
                 }
             }
         }
@@ -400,7 +400,12 @@ struct DashboardView: View {
     private var dashboardHero: some View {
         VStack(alignment: .leading, spacing: 18) {
             heroHeadline
-            dashboardProgress(value: Double(viewModel.batteryStatus?.currentPercent ?? 0), total: 100, tint: batteryTint)
+            dashboardProgress(
+                value: Double(viewModel.batteryStatus?.currentPercent ?? 0),
+                total: 100,
+                tint: batteryTint,
+                limit: viewModel.chargeControlEnabled ? Double(viewModel.chargeLimitPercent) : nil
+            )
             heroStatsRow
             heroPillsRow
         }
@@ -438,7 +443,7 @@ struct DashboardView: View {
             statTile(
                 title: "Cycles",
                 value: "\(viewModel.batteryStatus?.cycleCount ?? 0)",
-                tint: .blue
+                tint: Brand.accent
             )
             statTile(
                 title: "Temperature",
@@ -473,18 +478,32 @@ struct DashboardView: View {
             .contentTransition(.numericText())
     }
 
-    private func dashboardProgress(value: Double, total: Double, tint: Color) -> some View {
+    /// Progress bar. The brand-green bar gets the icon's gradient, and `limit`
+    /// draws the icon's dotted line at the charge limit.
+    private func dashboardProgress(value: Double, total: Double, tint: Color, limit: Double? = nil) -> some View {
         GeometryReader { proxy in
             let safeTotal = max(total, 1)
             let ratio = max(0, min(value / safeTotal, 1))
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.primary.opacity(0.08))
                 Capsule()
-                    .fill(tint)
+                    .fill(tint == Brand.accent
+                          ? AnyShapeStyle(LinearGradient(colors: [Brand.green, Brand.greenBright],
+                                                         startPoint: .leading, endPoint: .trailing))
+                          : AnyShapeStyle(tint))
                     .frame(width: max(8, proxy.size.width * ratio))
+                if let limit {
+                    let x = proxy.size.width * max(0, min(limit / safeTotal, 1))
+                    Path { path in
+                        path.move(to: CGPoint(x: x, y: -4))
+                        path.addLine(to: CGPoint(x: x, y: proxy.size.height + 4))
+                    }
+                    .stroke(Color.white.opacity(0.9),
+                            style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.1, 4]))
+                }
             }
         }
-        .frame(height: 8)
+        .frame(height: 10)
         .animation(.smooth(duration: 0.6), value: value)
         .accessibilityHidden(true)
     }
@@ -496,7 +515,7 @@ struct DashboardView: View {
                 .foregroundStyle(.secondary)
             Text(value)
                 .scaledFont(.title3, weight: .semibold, monospacedDigit: true)
-                .foregroundStyle(tint == .green || tint == .blue ? Color.primary : tint)
+                .foregroundStyle(tint == .green || tint == .blue || tint == Brand.accent ? Color.primary : tint)
                 .contentTransition(.numericText())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -522,12 +541,8 @@ struct DashboardView: View {
         return "The Mac is currently running from battery reserve."
     }
 
-    private var batteryTint: Color {
-        if viewModel.batteryStatus?.isACConnected == true {
-            return .green
-        }
-        return .blue
-    }
+    /// The battery bar always uses the brand green; status is told by the text, not the hue.
+    private var batteryTint: Color { Brand.accent }
 
     private var heroTemperatureValue: String {
         guard let temp = viewModel.batteryStatus?.temperature, temp > 0 else { return "--" }

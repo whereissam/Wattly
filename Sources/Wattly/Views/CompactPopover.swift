@@ -343,7 +343,7 @@ struct CompactPopover: View {
                 ),
                 range: 20...100,
                 step: 5,
-                tint: .blue,
+                tint: Brand.accent,
                 disabled: !viewModel.experimentalEnabled,
                 suffix: "%"
             )
@@ -420,13 +420,13 @@ struct CompactPopover: View {
                      ? "Charging to 100% — reverts on unplug"
                      : "Charging to 100%")
                     .scaledFont(.caption)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Brand.accent)
                 Spacer()
                 Button("Cancel") {
                     viewModel.cancelChargeOverride()
                 }
                 .buttonStyle(.capsuleSmall)
-                .foregroundStyle(.blue)
+                .foregroundStyle(Brand.accent)
             }
         } else if let state = viewModel.controlState, state.isDischarging {
             HStack {
@@ -444,10 +444,10 @@ struct CompactPopover: View {
             HStack(spacing: 4) {
                 Image(systemName: "calendar.badge.clock")
                     .scaledFont(.caption)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Brand.accent)
                 Text(schedule.name)
                     .scaledFont(.caption)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Brand.accent)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else if viewModel.controlState?.confidence == .degraded {
@@ -625,7 +625,7 @@ struct CompactPopover: View {
                         .scaledFont(.caption)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(showTimeline ? .blue : .secondary)
+                .foregroundStyle(showTimeline ? Brand.accent : .secondary)
             }
 
             if showTimeline {

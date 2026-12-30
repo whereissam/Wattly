@@ -16,21 +16,23 @@ struct PillSegmentedPicker<SelectionValue: Hashable>: View {
                 } label: {
                     Text(localized: label(option))
                         .scaledFont(.caption, weight: selection == option ? .semibold : .regular)
-                        .foregroundStyle(selection == option ? .primary : .secondary)
+                        .foregroundStyle(selection == option ? Brand.greenBright : .secondary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(
-                            selection == option
-                                ? AnyShapeStyle(.quaternary)
-                                : AnyShapeStyle(.clear),
-                            in: Capsule()
+                            Capsule().fill(selection == option ? Brand.accent.opacity(0.16) : .clear)
                         )
+                        .overlay(
+                            Capsule().strokeBorder(selection == option ? Brand.accent.opacity(0.55) : .clear, lineWidth: 1)
+                        )
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(3)
-        .background(.quaternary.opacity(0.5), in: Capsule())
+        .background(Capsule().fill(Color.primary.opacity(0.06)))
+        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
     }
 }
 

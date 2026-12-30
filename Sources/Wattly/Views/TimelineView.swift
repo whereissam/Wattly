@@ -79,7 +79,7 @@ struct ActivityTimelineView: View {
         case "red": return .red
         case "orange": return .orange
         case "yellow": return .yellow
-        case "blue": return .blue
+        case "blue": return Brand.accent
         default: return .secondary
         }
     }
@@ -152,7 +152,7 @@ struct CompactTimelineView: View {
         case "red": return .red
         case "orange": return .orange
         case "yellow": return .yellow
-        case "blue": return .blue
+        case "blue": return Brand.accent
         default: return .secondary
         }
     }

@@ -90,7 +90,7 @@ struct SetupWizardView: View {
         HStack(spacing: 8) {
             ForEach(SetupWizardStep.allCases, id: \.rawValue) { step in
                 Circle()
-                    .fill(step == currentStep ? Color.accentColor : Color.secondary.opacity(0.3))
+                    .fill(step == currentStep ? Brand.accent : Color.secondary.opacity(0.3))
                     .frame(width: 8, height: 8)
             }
         }
@@ -282,7 +282,7 @@ struct SetupWizardView: View {
             Spacer()
 
             Image(lucide: Lucide.bell, pointSize: 40)
-                .foregroundStyle(.blue)
+                .foregroundStyle(Brand.accent)
 
             Text("Notifications")
                 .scaledFont(.title3, weight: .semibold)
@@ -298,7 +298,7 @@ struct SetupWizardView: View {
                                    text: "Charge limit reached")
                 notificationBullet(icon: "thermometer.sun.fill", color: .orange,
                                    text: "Heat protection activated")
-                notificationBullet(icon: "arrow.triangle.2.circlepath", color: .blue,
+                notificationBullet(icon: "arrow.triangle.2.circlepath", color: Brand.accent,
                                    text: "Calibration phase changes")
                 notificationBullet(icon: "exclamationmark.triangle.fill", color: .yellow,
                                    text: "Smart alerts for battery health")
@@ -516,7 +516,7 @@ struct SetupWizardView: View {
                         .foregroundStyle(.primary)
                     Spacer()
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(isSelected ? Color.accentColor : Color.secondary.opacity(0.5))
+                        .foregroundStyle(isSelected ? Brand.accent : Color.secondary.opacity(0.5))
                 }
 
                 ForEach(items.filter { !$0.isEmpty }, id: \.self) { item in
@@ -536,7 +536,7 @@ struct SetupWizardView: View {
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(isSelected ? Color.accentColor : Color.secondary.opacity(0.15),
+                    .stroke(isSelected ? Brand.accent : Color.secondary.opacity(0.15),
                             lineWidth: isSelected ? 2 : 1)
             )
             .contentShape(RoundedRectangle(cornerRadius: 12))
@@ -571,7 +571,7 @@ struct SetupWizardView: View {
                            color: notificationStatus == .authorized ? .green : .secondary)
                 summaryRow(label: "Settings",
                            value: chosenMode == .recommended ? "Recommended" : "Manual",
-                           color: chosenMode == .recommended ? .green : .blue)
+                           color: chosenMode == .recommended ? .green : Brand.accent)
             }
             .padding(16)
             .frame(maxWidth: 300)

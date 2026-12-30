@@ -5,7 +5,7 @@ struct StyledSlider: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
     var step: Double = 1
-    var tint: Color = .accentColor
+    var tint: Color = Brand.accent
     var disabled: Bool = false
     var suffix: String = ""
     var intOnly: Bool = true
@@ -92,7 +92,7 @@ struct StyledSlider: View {
                     .frame(height: trackHeight)
 
                 Capsule()
-                    .fill(disabled ? Color(.separatorColor) : Color.accentColor)
+                    .fill(disabled ? Color(.separatorColor) : Brand.accent)
                     .frame(width: max(thumbX, 0), height: trackHeight)
 
                 Circle()

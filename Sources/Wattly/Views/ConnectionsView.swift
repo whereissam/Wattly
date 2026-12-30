@@ -378,7 +378,7 @@ private struct PortCard: View {
     private func tint(for severity: Diagnostic.Severity) -> Color {
         switch severity {
         case .good: return .green
-        case .info: return .blue
+        case .info: return Brand.accent
         case .warning: return .orange
         }
     }
