@@ -11,6 +11,16 @@
         }
       }
     },
+    "%.0f°C, above your %lld°C limit. Charging resumes when it cools.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.0f°C，高於你設定的 %lld°C。降溫後恢復充電。"
+          }
+        }
+      }
+    },
     "%.1f%% wear": {
       "localizations": {
         "zh-Hant": {
@@ -721,6 +731,16 @@
         }
       }
     },
+    "Back to %lld%% after you unplug.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拔掉電源後回到 %lld%%。"
+          }
+        }
+      }
+    },
     "Balanced": {
       "localizations": {
         "zh-Hant": {
@@ -997,6 +1017,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "電量計已成功重新校正。"
+          }
+        }
+      }
+    },
+    "Battery health": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池健康度"
           }
         }
       }
@@ -2801,6 +2831,16 @@
         }
       }
     },
+    "Draining to %lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放電到 %lld%%"
+          }
+        }
+      }
+    },
     "Draining to limit": {
       "localizations": {
         "zh-Hant": {
@@ -3447,6 +3487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "健康度"
+          }
+        }
+      }
+    },
+    "Health %lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "健康度 %lld%%"
           }
         }
       }
@@ -4441,6 +4491,16 @@
         }
       }
     },
+    "More actions": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多動作"
+          }
+        }
+      }
+    },
     "More info": {
       "localizations": {
         "zh-Hant": {
@@ -5421,6 +5481,16 @@
         }
       }
     },
+    "Plugged in, but running on the battery until %lld%%. Then the adapter takes over.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接著電源，但先用電池供電到 %lld%%，之後改用轉接器。"
+          }
+        }
+      }
+    },
     "Plugged in, paused": {
       "localizations": {
         "zh-Hant": {
@@ -5571,6 +5641,26 @@
         }
       }
     },
+    "Probably charged while Wattly wasn't running. Charging is paused, so it comes down as you use the Mac.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多半是 Wattly 沒執行時充上去的。充電已暫停，使用時電量會慢慢降下來。"
+          }
+        }
+      }
+    },
+    "Probably charged while Wattly wasn't running. Charging is paused; Discharge brings it down now.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多半是 Wattly 沒執行時充上去的。充電已暫停，按「放電」可馬上降下來。"
+          }
+        }
+      }
+    },
     "Projected": {
       "localizations": {
         "zh-Hant": {
@@ -5706,7 +5796,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "電池電量計的原始讀數；macOS 顯示的是平滑後的數值"
+            "value": "電量計原始讀數；macOS 顯示的是平滑後的數值"
           }
         }
       }

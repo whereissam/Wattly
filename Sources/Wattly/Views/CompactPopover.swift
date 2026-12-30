@@ -10,7 +10,7 @@ struct CompactPopover: View {
     @State private var showTimeline = false
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 14) {
             bannerStack
             headerSection
 
@@ -18,13 +18,17 @@ struct CompactPopover: View {
                 hairline
                 statsContent
             } else {
-                actionPills
+                batteryBar
                 if let explanation {
                     explanationCard(explanation)
+                } else if let line = quietStatus {
+                    Text(localized: line.text)
+                        .scaledFont(.caption)
+                        .foregroundStyle(line.tint == .secondary ? AnyShapeStyle(.secondary) : AnyShapeStyle(line.tint))
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                limitSlider
+                actionBar
                 if viewModel.experimentalEnabled {
-                    hairline
                     modeCard
                 }
             }
@@ -109,19 +113,19 @@ struct CompactPopover: View {
 
     private var headerSection: some View {
         HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
-                    .scaledFont(size: 40, weight: .semibold, design: .rounded, monospacedDigit: true)
+                    .scaledFont(size: 30, weight: .semibold, design: .rounded, monospacedDigit: true)
                     .contentTransition(.numericText())
 
                 HStack(spacing: 6) {
-                    Image(systemName: viewModel.batteryStatus?.isACConnected == true ? "powerplug.fill" : "battery.75percent")
-                        .scaledFont(.caption2, weight: .semibold)
-                        .foregroundStyle(viewModel.batteryStatus?.isCharging == true ? AnyShapeStyle(Brand.greenBright) : AnyShapeStyle(.secondary))
+                    Circle()
+                        .fill(statusTint)
+                        .frame(width: 6, height: 6)
                     Text(localized: statusHeadline)
                         .scaledFont(.caption, weight: .medium)
                         .foregroundStyle(.secondary)
-                    // The raw gauge reading, as a quiet aside rather than a second big number.
+                        .lineLimit(1)
                     if viewModel.showHardwarePercent,
                        let raw = viewModel.batteryStatus?.rawPercent,
                        raw != viewModel.batteryStatus?.currentPercent {
@@ -129,12 +133,6 @@ struct CompactPopover: View {
                             .scaledFont(.caption, monospacedDigit: true)
                             .foregroundStyle(.tertiary)
                             .help("Raw battery gauge reading; macOS shows a smoothed value")
-                    }
-                    if viewModel.controlState?.confidence == .degraded {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .scaledFont(.caption2)
-                            .foregroundStyle(.yellow)
-                            .help("macOS may be overriding charge control")
                     }
                 }
             }
@@ -144,58 +142,67 @@ struct CompactPopover: View {
             if let status = viewModel.batteryStatus {
                 ZStack {
                     Circle()
-                        .stroke(Color.primary.opacity(0.08), lineWidth: 4)
+                        .stroke(Color.primary.opacity(0.08), lineWidth: 3.5)
                     Circle()
                         .trim(from: 0, to: status.healthPercent / 100.0)
                         .stroke(status.healthPercent >= 80 ? Brand.accent : healthColor(status.healthPercent),
-                                style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                                style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    VStack(spacing: 0) {
-                        Text("\(Int(status.healthPercent))%")
-                            .scaledFont(size: 12, weight: .semibold, monospacedDigit: true)
-                        Text("Health")
-                            .scaledFont(size: 8, weight: .medium)
-                            .foregroundStyle(.secondary)
-                    }
+                    Text("\(Int(status.healthPercent))")
+                        .scaledFont(size: 13, weight: .semibold, design: .rounded, monospacedDigit: true)
                 }
-                .frame(width: 50, height: 50)
+                .frame(width: 40, height: 40)
+                .help("Battery health")
+                .accessibilityLabel("Health \(Int(status.healthPercent))%")
             }
         }
     }
 
-    // MARK: - Action pills
+    private var statusTint: Color {
+        if viewModel.controlState?.isHeatProtectionActive == true { return .orange }
+        if viewModel.controlState?.isDischarging == true || isDraining { return .orange }
+        if viewModel.chargeOverride != nil || viewModel.batteryStatus?.isCharging == true { return Brand.greenBright }
+        return Color.primary.opacity(0.35)
+    }
 
-    /// Limit, Discharge, Top Up and Open, as one row of pills (AlDente-style):
-    /// the things you reach for, each showing whether it is on.
-    private var actionPills: some View {
-        HStack(spacing: 6) {
-            HStack(spacing: 3) {
-                Text("Limit")
-                    .foregroundStyle(.secondary)
-                Text("\(viewModel.chargeLimitPercent)%")
-                    .foregroundStyle(viewModel.chargeControlEnabled ? AnyShapeStyle(Brand.greenBright) : AnyShapeStyle(.secondary))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-            }
-            .scaledFont(.caption, weight: .semibold)
-            .lineLimit(1)
-            .fixedSize()
-            .padding(.horizontal, 10)
-            .frame(height: 28)
-            .background(Color.primary.opacity(0.07), in: Capsule())
+    /// Discharge on and above the limit: draining (or about to, right after a relaunch).
+    private var isDraining: Bool {
+        let pct = viewModel.batteryStatus?.currentPercent ?? 0
+        return viewModel.controlState?.isDischarging == true
+            || (viewModel.dischargeEnabled && viewModel.chargeControlEnabled && pct > viewModel.chargeLimitPercent)
+    }
 
-            Spacer(minLength: 0)
+    // MARK: - Battery bar
 
+    /// The battery and the limit in one control: the fill is the charge, the
+    /// white marker is the limit (drag it), and charge above the limit shows orange.
+    private var batteryBar: some View {
+        LimitBatteryBar(
+            percent: viewModel.batteryStatus?.currentPercent ?? 0,
+            limit: viewModel.chargeLimitPercent,
+            enabled: viewModel.experimentalEnabled,
+            onChange: { viewModel.updateChargeLimit($0) }
+        )
+    }
+
+    // MARK: - Actions
+
+    /// Discharge and Top Up as one grouped control, with the timed actions in a menu.
+    private var actionBar: some View {
+        HStack(spacing: 0) {
             if viewModel.supportsDischarge {
                 Button {
                     viewModel.updateDischargeEnabled(!viewModel.dischargeEnabled)
                 } label: {
-                    pillLabel("Discharge", icon: "minus.circle")
+                    Label("Discharge", systemImage: "arrow.down")
+                        .labelStyle(TightLabelStyle())
                 }
-                .buttonStyle(PopoverPillStyle(isOn: viewModel.dischargeEnabled, tint: .orange))
+                .buttonStyle(SegmentStyle(isOn: viewModel.dischargeEnabled, tint: .orange))
                 .disabled(!viewModel.chargeControlEnabled || viewModel.isDischargeDisabledByPolicy
                           || (!viewModel.dischargeEnabled && !viewModel.canStartDischarge))
                 .help("Drain to the limit while plugged in")
+
+                segmentDivider
             }
 
             Button {
@@ -205,35 +212,49 @@ struct CompactPopover: View {
                     viewModel.startTopUp()
                 }
             } label: {
-                pillLabel("Top Up", icon: "plus.circle")
+                Label("Top Up", systemImage: "bolt.fill")
+                    .labelStyle(TightLabelStyle())
             }
-            .buttonStyle(PopoverPillStyle(isOn: viewModel.chargeOverride != nil, tint: Brand.greenBright))
+            .buttonStyle(SegmentStyle(isOn: viewModel.chargeOverride != nil, tint: Brand.greenBright))
             .disabled(viewModel.chargeOverride == nil
                       && (!viewModel.chargeControlEnabled || viewModel.chargeLimitPercent >= 100
                           || !viewModel.isAdapterPluggedIn))
             .help("Charge to 100% once, back to your limit after unplugging")
 
-            Button {
-                (NSApp.delegate as? AppDelegate)?.showMainWindow()
-            } label: {
-                Image(systemName: "square.grid.2x2")
-                    .scaledFont(.caption, weight: .semibold)
-                    .frame(width: 28, height: 28)
+            let actions = quickActionItems
+            if !actions.isEmpty {
+                segmentDivider
+                Menu {
+                    ForEach(actions, id: \.label) { item in
+                        Button(action: item.action) {
+                            Label { Text(localized: item.label) } icon: { Image(systemName: item.icon) }
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .scaledFont(.callout, weight: .semibold)
+                        .frame(width: 40)
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize(horizontal: true, vertical: false)
+                .help("More actions")
             }
-            .buttonStyle(PopoverPillStyle(isOn: false, tint: .primary, square: true))
-            .help("Open Wattly")
-            .accessibilityLabel("Open Wattly")
         }
+        .frame(height: 34)
+        .background(Color.primary.opacity(0.06))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
     }
 
-    private func pillLabel(_ title: LocalizedStringKey, icon: String) -> some View {
-        HStack(spacing: 4) {
-            Text(title)
-            Image(systemName: icon)
-        }
-        .scaledFont(.caption, weight: .semibold)
-        .lineLimit(1)
-        .fixedSize()
+    private var segmentDivider: some View {
+        Rectangle()
+            .fill(Color.primary.opacity(0.10))
+            .frame(width: 1)
+            .padding(.vertical, 8)
     }
 
     // MARK: - Explanation card
@@ -258,7 +279,7 @@ struct CompactPopover: View {
             return Explanation(
                 icon: "thermometer.sun.fill",
                 title: String(localized: "Paused: the battery is warm"),
-                body: String(format: String(localized: "The battery is at %.0f°C, above your %lld°C heat limit. Charging resumes once it cools down."),
+                body: String(format: String(localized: "%.0f°C, above your %lld°C limit. Charging resumes when it cools."),
                              temp, Int(viewModel.heatThresholdCelsius)),
                 tint: .orange)
         }
@@ -267,26 +288,25 @@ struct CompactPopover: View {
                 icon: "bolt.fill",
                 title: String(localized: "Topping up to 100%"),
                 body: override.mode == .untilUnplug
-                    ? String(localized: "Charging to 100% once. It goes back to \(override.previousLimit)% after you unplug.")
-                    : String(localized: "Charging to 100% once. \(override.remainingDescription)"),
+                    ? String(localized: "Back to \(override.previousLimit)% after you unplug.")
+                    : override.remainingDescription,
                 tint: Brand.greenBright)
         }
-        if viewModel.controlState?.isDischarging == true {
+        if isDraining {
             return Explanation(
                 icon: "arrow.down.circle.fill",
-                title: String(localized: "Draining back to \(limit)%"),
-                body: String(localized: "The battery is at \(pct)%, above your \(limit)% limit. It stays plugged in, but the Mac runs on the battery until it reaches \(limit)%; then the adapter takes over again."),
+                title: String(localized: "Draining to \(limit)%"),
+                body: String(localized: "Plugged in, but running on the battery until \(limit)%. Then the adapter takes over."),
                 tint: .orange)
         }
         if viewModel.chargeControlEnabled, limit < 100, pct > limit {
-            let why = String(localized: "The battery is at \(pct)%, above your \(limit)% limit. This happens when it charged while Wattly wasn't running, for example while the Mac was off. Charging stays paused, so it comes down as you use the Mac.")
-            let hint = viewModel.supportsDischarge
-                ? " " + String(localized: "Tap Discharge to bring it down now.")
-                : ""
-            return Explanation(icon: "info.circle.fill",
-                               title: String(localized: "Above your limit"),
-                               body: why + hint,
-                               tint: .secondary)
+            return Explanation(
+                icon: "info.circle.fill",
+                title: String(localized: "Above your limit"),
+                body: viewModel.supportsDischarge
+                    ? String(localized: "Probably charged while Wattly wasn't running. Charging is paused; Discharge brings it down now.")
+                    : String(localized: "Probably charged while Wattly wasn't running. Charging is paused, so it comes down as you use the Mac."),
+                tint: .secondary)
         }
         if let state = viewModel.controlState, state.confidence == .degraded {
             let reason = state.reasons.first
@@ -305,10 +325,11 @@ struct CompactPopover: View {
     private func explanationCard(_ e: Explanation) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: e.icon)
-                .scaledFont(.title3)
+                .scaledFont(.callout, weight: .semibold)
                 .foregroundStyle(e.tint == .secondary ? AnyShapeStyle(.secondary) : AnyShapeStyle(e.tint))
-                .frame(width: 24)
-            VStack(alignment: .leading, spacing: 4) {
+                .frame(width: 18)
+                .padding(.top, 1)
+            VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(e.title)
                         .scaledFont(.callout, weight: .semibold)
@@ -324,37 +345,11 @@ struct CompactPopover: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(12)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .transition(.opacity)
-    }
-
-    // MARK: - Limit slider
-
-    private var limitSlider: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            StyledSlider(
-                value: Binding(
-                    get: { Double(viewModel.chargeLimitPercent) },
-                    set: { viewModel.updateChargeLimit(Int($0)) }
-                ),
-                range: 20...100,
-                step: 5,
-                tint: Brand.accent,
-                disabled: !viewModel.experimentalEnabled,
-                suffix: "%",
-                showsValue: false
-            )
-            if explanation == nil, let line = quietStatus {
-                Text(localized: line.text)
-                    .scaledFont(.caption)
-                    .foregroundStyle(line.tint == .secondary ? AnyShapeStyle(.secondary) : AnyShapeStyle(line.tint))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
     }
 
     /// One quiet line under the slider when nothing needs a card.
@@ -374,33 +369,15 @@ struct CompactPopover: View {
     // MARK: - Mode card
 
     private var modeCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            PillSegmentedPicker(
-                selection: Binding(
-                    get: { viewModel.currentMode },
-                    set: { mode in withAnimation(.snappy(duration: 0.22)) { viewModel.setMode(mode) } }
-                ),
-                options: modeOptions,
-                label: { $0.displayName }
-            )
-            .frame(maxWidth: .infinity)
-
-            let actions = quickActionItems
-            if !actions.isEmpty {
-                HStack(spacing: 6) {
-                    ForEach(actions, id: \.label) { item in
-                        Button(action: item.action) {
-                            Label { Text(localized: item.label) } icon: { Image(systemName: item.icon) }
-                                .labelStyle(TightLabelStyle())
-                                .lineLimit(1)
-                                .fixedSize()
-                        }
-                        .buttonStyle(.capsuleSmall)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
+        PillSegmentedPicker(
+            selection: Binding(
+                get: { viewModel.currentMode },
+                set: { mode in withAnimation(.snappy(duration: 0.22)) { viewModel.setMode(mode) } }
+            ),
+            options: modeOptions,
+            label: { $0.displayName }
+        )
+        .frame(maxWidth: .infinity)
     }
 
     /// The three presets, plus Custom while the settings match none of them,
@@ -571,6 +548,21 @@ struct CompactPopover: View {
     private var footerSection: some View {
         HStack {
             Button {
+                (NSApp.delegate as? AppDelegate)?.showMainWindow()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "macwindow")
+                        .scaledFont(.caption)
+                    Text("Open Wattly")
+                        .scaledFont(.caption)
+                }
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+
+            Spacer()
+
+            Button {
                 withAnimation(.easeInOut(duration: 0.15)) { showStats.toggle() }
             } label: {
                 HStack(spacing: 4) {
@@ -643,23 +635,104 @@ private struct TightLabelStyle: LabelStyle {
 }
 
 
-/// Capsule pill for the popover's action row: outlined when off, tinted when on.
-private struct PopoverPillStyle: ButtonStyle {
+/// One segment of the grouped action control: plain when off, tinted when on.
+private struct SegmentStyle: ButtonStyle {
     let isOn: Bool
     let tint: Color
-    var square = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .scaledFont(.caption, weight: .semibold)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
             .foregroundStyle(isOn ? AnyShapeStyle(tint) : AnyShapeStyle(.primary))
-            .padding(.horizontal, square ? 0 : 10)
-            .frame(height: 28)
-            .background(
-                Capsule().fill(isOn ? tint.opacity(0.18) : Color.primary.opacity(configuration.isPressed ? 0.14 : 0.07))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(isOn ? tint.opacity(0.18) : Color.primary.opacity(configuration.isPressed ? 0.08 : 0))
+            .opacity(isEnabled ? 1 : 0.38)
+            .contentShape(Rectangle())
+    }
+}
+
+/// The battery as a bar with the charge limit on it. Drag anywhere to move
+/// the limit (5% steps, 20–100%); arrow keys / VoiceOver adjust it too.
+private struct LimitBatteryBar: View {
+    let percent: Int
+    let limit: Int
+    let enabled: Bool
+    let onChange: (Int) -> Void
+    @State private var dragLimit: Int?
+
+    private let trackHeight: CGFloat = 26
+    private let labelHeight: CGFloat = 18
+
+    var body: some View {
+        let shown = dragLimit ?? limit
+        GeometryReader { geo in
+            let w = geo.size.width
+            let x: (Int) -> CGFloat = { w * CGFloat(min(max($0, 0), 100)) / 100 }
+            let fillWidth = x(percent)
+            let withinLimit = x(min(percent, shown))
+
+            ZStack(alignment: .topLeading) {
+                // Track with the charge fill; charge above the limit in orange.
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Color.primary.opacity(0.08))
+                    .overlay(alignment: .leading) {
+                        HStack(spacing: 0) {
+                            LinearGradient(colors: [Brand.accent, Brand.greenBright],
+                                           startPoint: .leading, endPoint: .trailing)
+                                .frame(width: withinLimit)
+                            if enabled && percent > shown {
+                                Color.orange.opacity(0.8)
+                                    .frame(width: max(0, fillWidth - withinLimit))
+                            }
+                        }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .frame(height: trackHeight)
+                    .offset(y: labelHeight)
+
+                if enabled {
+                    // Limit marker and its label.
+                    Capsule()
+                        .fill(.white)
+                        .frame(width: 4, height: trackHeight + 8)
+                        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                        .position(x: min(max(x(shown), 2), w - 2), y: labelHeight + trackHeight / 2)
+                    Text("Limit \(shown)%")
+                        .scaledFont(.caption2, weight: .semibold, monospacedDigit: true)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                        .position(x: min(max(x(shown), 34), w - 34), y: labelHeight / 2 - 2)
+                }
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        guard enabled, w > 0 else { return }
+                        let raw = Double(value.location.x / w) * 100
+                        dragLimit = min(100, max(20, Int((raw / 5).rounded()) * 5))
+                    }
+                    .onEnded { _ in
+                        if let d = dragLimit, d != limit { onChange(d) }
+                        dragLimit = nil
+                    }
             )
-            .overlay(Capsule().strokeBorder(isOn ? tint.opacity(0.45) : Color.primary.opacity(0.10), lineWidth: 1))
-            .opacity(isEnabled ? 1 : 0.4)
-            .contentShape(Capsule())
+        }
+        .frame(height: labelHeight + trackHeight + 4)
+        .animation(.snappy(duration: 0.2), value: percent)
+        .accessibilityElement()
+        .accessibilityLabel("Charge Limit")
+        .accessibilityValue("\(shown)%, battery \(percent)%")
+        .accessibilityAdjustableAction { direction in
+            guard enabled else { return }
+            switch direction {
+            case .increment: onChange(min(100, limit + 5))
+            case .decrement: onChange(max(20, limit - 5))
+            @unknown default: break
+            }
+        }
     }
 }
