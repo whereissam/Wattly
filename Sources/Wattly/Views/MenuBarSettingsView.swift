@@ -24,7 +24,7 @@ struct MenuBarSettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader(Image(systemName: "paintpalette"), "Icon Style")
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 5), spacing: 10) {
                 ForEach(MenuBarIconStyle.allCases) { style in
                     iconStyleCell(style)
                 }
@@ -32,30 +32,48 @@ struct MenuBarSettingsView: View {
         }
     }
 
+    /// Each cell previews the real icon at the current charge level and limit.
     private func iconStyleCell(_ style: MenuBarIconStyle) -> some View {
         let isSelected = viewModel.resolvedIconStyle == style
-        return VStack(spacing: 6) {
-            Image(systemName: style.previewIcon)
-                .font(.system(size: 20))
-                .frame(height: 24)
+        let percent = viewModel.batteryStatus?.currentPercent ?? 80
+        let limit = viewModel.chargeControlEnabled ? viewModel.chargeLimitPercent : 80
+        return VStack(spacing: 8) {
+            Group {
+                if let glyph = MenuBarGlyph.image(style: style, percent: percent, limit: limit,
+                                                  isCharging: false, heatActive: false, scale: 1.4) {
+                    Image(nsImage: glyph).renderingMode(.template)
+                } else {
+                    Image(systemName: style.iconName(percent: percent, isCharging: false,
+                                                     limitActive: false, heatActive: false))
+                        .font(.system(size: 20))
+                }
+            }
+            .foregroundStyle(isSelected ? Brand.greenBright : .primary)
+            .frame(height: 26)
             Text(localized: style.rawValue)
-                .scaledFont(size: 9, weight: .medium)
+                .scaledFont(size: 10, weight: .medium)
+                .foregroundStyle(isSelected ? .primary : .secondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 10)
+        .padding(.vertical, 12)
         .contentShape(Rectangle())
         .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(isSelected ? Brand.accent.opacity(0.15) : Color.clear)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(isSelected ? Brand.accent.opacity(0.14) : Color.primary.opacity(0.03))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(isSelected ? Brand.accent : Color.secondary.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(isSelected ? Brand.accent.opacity(0.8) : Color.primary.opacity(0.1),
+                              lineWidth: isSelected ? 1.5 : 1)
         )
         .onTapGesture {
             viewModel.menuBarIconStyle = style.rawValue
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(localized: style.rawValue))
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     // MARK: - Display

@@ -561,6 +561,16 @@
         }
       }
     },
+    "Bar": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "細條"
+          }
+        }
+      }
+    },
     "Based on observed data. Actual degradation varies.": {
       "localizations": {
         "zh-Hant": {
@@ -3571,6 +3581,16 @@
         }
       }
     },
+    "Limit Battery": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池＋上限"
+          }
+        }
+      }
+    },
     "Limit Percent": {
       "localizations": {
         "zh-Hant": {
@@ -4167,6 +4187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "現在"
+          }
+        }
+      }
+    },
+    "Number": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "數字"
           }
         }
       }
@@ -5121,6 +5151,16 @@
         }
       }
     },
+    "Ring": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圓環"
+          }
+        }
+      }
+    },
     "Rules": {
       "localizations": {
         "zh-Hant": {
@@ -5427,6 +5467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "排程器"
+          }
+        }
+      }
+    },
+    "Segments": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分段"
           }
         }
       }
@@ -6677,6 +6727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "監控熱壓力、CPU 降頻與電池溫度，規則觸發時通知你。"
+          }
+        }
+      }
+    },
+    "Wattly": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly"
           }
         }
       }

@@ -154,7 +154,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             heatActive: heatActive
         )
 
-        button.image = Self.menuBarImage(systemName: name)
+        let limit = viewModel.chargeControlEnabled ? viewModel.chargeLimitPercent : nil
+        button.image = MenuBarGlyph.image(
+            style: style, percent: percent, limit: limit,
+            isCharging: isCharging, heatActive: heatActive
+        ) ?? Self.menuBarImage(systemName: name)
     }
 }
 
