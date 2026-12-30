@@ -77,15 +77,17 @@ enum WidgetFormat {
 /// Subtle gradient container background that adds depth to widgets.
 struct WidgetGradientBackground: View {
     var tint: Color? = nil
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         ContainerRelativeShape()
             .fill(
                 LinearGradient(
-                    colors: [
-                        Color(white: 0.12),
-                        Color(white: 0.08),
-                    ],
+                    // Follows the system appearance; a fixed dark fill left
+                    // the (black) light-mode text unreadable.
+                    colors: scheme == .dark
+                        ? [Color(white: 0.12), Color(white: 0.08)]
+                        : [Color(white: 1.0), Color(white: 0.94)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )

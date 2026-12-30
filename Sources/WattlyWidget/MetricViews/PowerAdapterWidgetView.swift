@@ -1,81 +1,70 @@
 import SwiftUI
 import WidgetKit
 import BatteryKit
+import WattlyKit
 
 struct PowerAdapterWidgetView: View {
     let entry: BatteryEntry
     let family: WidgetFamily
 
+    private var status: BatteryStatus? { entry.status }
+    private var connected: Bool { status?.isACConnected == true }
+
     var body: some View {
-        switch family {
-        case .systemMedium:
-            mediumLayout
-        default:
-            smallLayout
+        if family == .systemMedium {
+            HStack(spacing: 12) {
+                column(large: true)
+                WidgetPanel(label: connected ? "ADAPTER" : "BATTERY") {
+                    if connected { adapterDetails } else { batteryDetails }
+                }
+            }
+        } else {
+            column(large: false)
         }
     }
 
-    private var smallLayout: some View {
+    private func column(large: Bool) -> some View {
+        WidgetValueColumn(
+            icon: "powerplug.fill", title: "Power Adapter", tint: connected ? .green : .secondary,
+            value: connected ? (status?.adapterWatts.map { String(format: "%.0f", $0) } ?? "--") : String(localized: "Not Connected"),
+            unit: connected ? "W" : nil,
+            valueColor: connected ? .primary : .secondary,
+            caption: connected ? status?.adapterName : String(localized: "Running on battery"),
+            large: large)
+    }
+
+    private var adapterDetails: some View {
         VStack(spacing: 6) {
-            Image(systemName: "powerplug.fill")
-                .font(.title2)
-                .foregroundStyle(entry.status?.isACConnected == true ? .green : .secondary)
-
-            if entry.status?.isACConnected == true {
-                if let watts = entry.status?.adapterWatts {
-                    Text(String(format: "%.0fW", watts))
-                        .font(.system(.title2, design: .rounded, weight: .semibold))
-                        .monospacedDigit()
-                }
-                if let name = entry.status?.adapterName, !name.isEmpty {
-                    Text(name)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            } else {
-                Text("No AC")
-                    .font(.system(.callout, design: .rounded, weight: .medium))
-                    .foregroundStyle(.secondary)
-            }
+            if let v = status?.adapterVoltage { row("Voltage", String(format: "%.1f V", v)) }
+            if let a = status?.adapterAmperage { row("Current", String(format: "%.2f A", a)) }
+            if let s = status { row("Battery", "\(s.currentPercent)%") }
         }
+        .frame(maxHeight: .infinity, alignment: .center)
     }
 
-    private var mediumLayout: some View {
-        HStack(spacing: 16) {
-            Image(systemName: "powerplug.fill")
-                .font(.largeTitle)
-                .foregroundStyle(entry.status?.isACConnected == true ? .green : .secondary)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Power Adapter")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                if entry.status?.isACConnected == true {
-                    if let name = entry.status?.adapterName, !name.isEmpty {
-                        Text(name)
-                            .font(.callout)
-                    }
-                    if let watts = entry.status?.adapterWatts {
-                        Text(String(format: "%.0fW", watts))
-                            .font(.system(.title, design: .rounded, weight: .semibold))
-                            .monospacedDigit()
-                    }
-                    if let v = entry.status?.adapterVoltage,
-                       let a = entry.status?.adapterAmperage {
-                        Text(String(format: "%.1fV / %.1fA", v, a))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                } else {
-                    Text("Not Connected")
-                        .font(.system(.title3, design: .rounded, weight: .medium))
+    private var batteryDetails: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let s = status {
+                Text("\(s.currentPercent)%")
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                WidgetLimitBar(percent: s.currentPercent, limit: nil, height: 6)
+                if let tte = s.timeToEmpty, tte > 0 {
+                    Text(String(localized: "\(WidgetFormat.minutes(tte)) remaining"))
+                        .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.secondary)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    private func row(_ label: String, _ value: String) -> some View {
+        HStack {
+            Text(widgetL(label)).foregroundStyle(.secondary)
+            Spacer()
+            Text(value).monospacedDigit()
+        }
+        .font(.system(size: 11, weight: .medium))
     }
 }

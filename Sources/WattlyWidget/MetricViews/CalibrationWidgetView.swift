@@ -7,80 +7,40 @@ struct CalibrationWidgetView: View {
     let family: WidgetFamily
 
     var body: some View {
-        switch family {
-        case .systemMedium:
-            mediumLayout
-        default:
-            smallLayout
+        if family == .systemMedium {
+            HStack(spacing: 12) {
+                column(large: true)
+                WidgetPanel(label: "ADVICE") {
+                    Text(advice)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                }
+            }
+        } else {
+            column(large: false)
         }
     }
 
-    private var smallLayout: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "checkmark.seal.fill")
-                .font(.title2)
-                .foregroundStyle(calibrationColor)
+    private var date: Date? { entry.sharedState?.lastCalibrationDate }
 
-            if let date = entry.sharedState?.lastCalibrationDate {
-                Text(date.formatted(date: .abbreviated, time: .omitted))
-                    .font(.caption)
-                    .fontWeight(.medium)
-
-                let days = daysAgo(date)
-                Text("\(days)d ago")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-
-                if days > 90 {
-                    Label("Recalibrate", systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.yellow)
-                }
-            } else {
-                Text("Never")
-                    .font(.system(.callout, design: .rounded, weight: .medium))
-                    .foregroundStyle(.secondary)
-            }
-        }
+    private func column(large: Bool) -> some View {
+        WidgetValueColumn(
+            icon: date == nil ? "clock.badge.questionmark" : "checkmark.seal.fill",
+            title: "Last Calibration", tint: calibrationColor,
+            value: date.map { String(localized: "\(daysAgo($0)) days ago") } ?? String(localized: "Never"),
+            valueColor: date == nil ? .secondary : .primary,
+            caption: date?.formatted(date: .abbreviated, time: .omitted) ?? String(localized: "No calibration recorded"),
+            captionColor: .secondary,
+            large: large)
     }
 
-    private var mediumLayout: some View {
-        HStack(spacing: 16) {
-            Image(systemName: "checkmark.seal.fill")
-                .font(.largeTitle)
-                .foregroundStyle(calibrationColor)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Last Calibration")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                if let date = entry.sharedState?.lastCalibrationDate {
-                    Text(date.formatted(date: .abbreviated, time: .omitted))
-                        .font(.system(.title3, design: .rounded, weight: .medium))
-
-                    let days = daysAgo(date)
-                    Text("\(days) days ago")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-
-                    if days > 90 {
-                        Label("Consider recalibrating", systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption2)
-                            .foregroundStyle(.yellow)
-                    }
-                } else {
-                    Text("Never")
-                        .font(.system(.title3, design: .rounded, weight: .medium))
-                        .foregroundStyle(.secondary)
-                    Text("No calibration recorded")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 4)
+    private var advice: String {
+        guard let date else { return String(localized: "Calibrating every few months keeps the percentage accurate.") }
+        return daysAgo(date) > 90
+            ? String(localized: "It has been over 90 days. Consider recalibrating.")
+            : String(localized: "The percentage reading is up to date.")
     }
 
     private var calibrationColor: Color {
