@@ -113,7 +113,7 @@ final class AppViewModel: ObservableObject {
     @AppStorage("showWattsInMenuBar") var showWattsInMenuBar: Bool = true
     @AppStorage("showHardwarePercent") var showHardwarePercent: Bool = true
     @AppStorage("menuBarUpdateInterval") var menuBarUpdateInterval: Double = 30.0
-    @AppStorage("menuBarIconStyle") var menuBarIconStyle: String = "Battery Level"
+    @AppStorage("menuBarIconStyle") var menuBarIconStyle: String = "Wattly"
     @AppStorage("menuBarItemSpacing") var menuBarItemSpacing: Double = 2.0
     @AppStorage("showMenuBarSparkline") var showMenuBarSparkline: Bool = false
 
@@ -161,7 +161,7 @@ final class AppViewModel: ObservableObject {
 
     /// Resolved menu bar icon style from the persisted string.
     var resolvedIconStyle: MenuBarIconStyle {
-        MenuBarIconStyle(rawValue: menuBarIconStyle) ?? .batteryLevel
+        MenuBarIconStyle(stored: menuBarIconStyle)
     }
 
     /// Font scale factor derived from `uiTextSize` for the custom scaled-font system.

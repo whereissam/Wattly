@@ -24,11 +24,16 @@ struct MenuBarSettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader(Image(systemName: "paintpalette"), "Icon Style")
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 5), spacing: 10) {
+            HStack(spacing: 10) {
                 ForEach(MenuBarIconStyle.allCases) { style in
                     iconStyleCell(style)
                 }
             }
+
+            Text(localized: viewModel.resolvedIconStyle.summary)
+                .scaledFont(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -42,10 +47,6 @@ struct MenuBarSettingsView: View {
                 if let glyph = MenuBarGlyph.image(style: style, percent: percent, limit: limit,
                                                   isCharging: false, heatActive: false, scale: 1.4) {
                     Image(nsImage: glyph).renderingMode(.template)
-                } else {
-                    Image(systemName: style.iconName(percent: percent, isCharging: false,
-                                                     limitActive: false, heatActive: false))
-                        .font(.system(size: 20))
                 }
             }
             .foregroundStyle(isSelected ? Brand.greenBright : .primary)
@@ -157,8 +158,12 @@ struct MenuBarSettingsView: View {
         let style = viewModel.resolvedIconStyle
 
         return HStack(spacing: viewModel.menuBarItemSpacing) {
-            Image(systemName: style.previewIcon)
-                .font(.system(size: 14))
+            if let glyph = MenuBarGlyph.image(
+                style: style, percent: percent,
+                limit: viewModel.chargeControlEnabled ? viewModel.chargeLimitPercent : nil,
+                isCharging: viewModel.batteryStatus?.isCharging ?? false, heatActive: false) {
+                Image(nsImage: glyph).renderingMode(.template)
+            }
 
             if viewModel.showPercentInMenuBar {
                 Text("\(percent)%")

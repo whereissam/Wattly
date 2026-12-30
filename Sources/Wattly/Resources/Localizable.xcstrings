@@ -181,12 +181,42 @@
         }
       }
     },
+    "A compact ring; the gap marks your charge limit.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精簡圓環，缺口標出你的充電上限。"
+          }
+        }
+      }
+    },
+    "A minimal bar; the tick marks your charge limit.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "極簡細條，刻度標出你的充電上限。"
+          }
+        }
+      }
+    },
     "A periodic summary of your battery's health change, cycles, average stress, and charge sessions.": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "定期摘要電池健康度變化、循環次數、平均負荷與充電紀錄。"
+          }
+        }
+      }
+    },
+    "A sideways battery like the one macOS shows, with your charge limit marked.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "像 macOS 內建的橫向電池，並標出你的充電上限。"
           }
         }
       }
@@ -3441,6 +3471,16 @@
         }
       }
     },
+    "Just the percentage. Outlined while charging.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只顯示百分比，充電時改為外框。"
+          }
+        }
+      }
+    },
     "Keep charging state on quit": {
       "localizations": {
         "zh-Hant": {
@@ -3577,16 +3617,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "上限 %lld%%"
-          }
-        }
-      }
-    },
-    "Limit Battery": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "電池＋上限"
           }
         }
       }
@@ -5471,16 +5501,6 @@
         }
       }
     },
-    "Segments": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分段"
-          }
-        }
-      }
-    },
     "Serious": {
       "localizations": {
         "zh-Hant": {
@@ -6117,6 +6137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac 目前使用電池電力運作。"
+          }
+        }
+      }
+    },
+    "The Wattly cell: charge level, with a dotted line at your charge limit.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly 電池格：顯示電量，虛線標出你的充電上限。"
           }
         }
       }
