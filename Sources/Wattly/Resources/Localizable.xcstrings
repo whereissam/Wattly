@@ -41,6 +41,16 @@
         }
       }
     },
+    "%lld cycles": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 次循環"
+          }
+        }
+      }
+    },
     "%lld days ago": {
       "localizations": {
         "zh-Hant": {
@@ -766,7 +776,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "電池循環次數"
+            "value": "電池循環"
           }
         }
       }

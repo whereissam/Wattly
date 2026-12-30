@@ -40,7 +40,7 @@ struct PowerSankeyView: View {
         return links
     }
 
-    private let tileWidth: CGFloat = 64
+    private let tileWidth: CGFloat = 52
     private let gap: CGFloat = 8
 
     var body: some View {
@@ -54,7 +54,7 @@ struct PowerSankeyView: View {
                     .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             } else {
                 diagram(links)
-                    .frame(height: 150)
+                    .frame(height: 200)
             }
             if let note {
                 Text(note)
@@ -89,12 +89,10 @@ struct PowerSankeyView: View {
                 ForEach(Array(links.enumerated()), id: \.element.id) { index, link in
                     let b = bands[index]
                     ribbon(from: b.left, to: b.right, x0: bandLeft, x1: bandRight)
-                        .fill(LinearGradient(colors: [bandColor(link).opacity(0.55), bandColor(link).opacity(0.25)],
+                        .fill(LinearGradient(colors: [bandColor(link).opacity(0.16), bandColor(link).opacity(0.34)],
                                              startPoint: .leading, endPoint: .trailing))
                     Text(watts(link.watts))
                         .scaledFont(.callout, weight: .semibold, monospacedDigit: true)
-                        .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(.regularMaterial, in: Capsule())
                         .fixedSize()
                         .position(x: (bandLeft + bandRight) / 2, y: (b.left.midY + b.right.midY) / 2)
                 }
@@ -120,13 +118,13 @@ struct PowerSankeyView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             if node == .adapter, let rated = data.adapterRatedWatts {
-                Text("\(Int(rated.rounded())) W")
-                    .scaledFont(.caption2, monospacedDigit: true)
-                    .foregroundStyle(.tertiary)
+                Text("\(Int(rated.rounded()))W")
+                    .scaledFont(.caption, weight: .semibold, monospacedDigit: true)
+                    .foregroundStyle(.secondary)
             }
         }
-        .frame(width: tileWidth - 6, height: max(frame.height, 44))
-        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .frame(width: tileWidth - 4, height: max(frame.height, 44))
+        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .position(x: x + tileWidth / 2, y: frame.midY)
     }
 
@@ -138,6 +136,9 @@ struct PowerSankeyView: View {
         let usable = height - gap * CGFloat(max(0, nodes.count - 1))
         var y: CGFloat = 0
         var result: [Link.Node: CGRect] = [:]
+        if side == \Link.from, nodes.count == 1, let only = nodes.first {
+            return [only: CGRect(x: 0, y: 0, width: tileWidth, height: height)]
+        }
         for node in nodes {
             let share = wattsThrough(node, links, side) / total
             let h = max(52, usable * CGFloat(share))
@@ -184,9 +185,9 @@ struct PowerSankeyView: View {
         max(links.reduce(0) { $0 + $1.watts }, data.adapterRatedWatts ?? 0, 30)
     }
 
+    /// Coloured by where the power goes: into the battery green, into the Mac blue.
     private func bandColor(_ link: Link) -> Color {
-        link.from == .adapter || link.to == .battery && data.direction == .charging
-            ? Brand.accent : Color(red: 0.45, green: 0.62, blue: 0.95)
+        link.to == .battery ? Brand.greenBright : Color(red: 0.45, green: 0.62, blue: 0.95)
     }
 
     private func ribbon(from l: CGRect, to r: CGRect, x0: CGFloat, x1: CGFloat) -> Path {

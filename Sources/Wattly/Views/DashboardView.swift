@@ -11,65 +11,91 @@ struct DashboardView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let columns = dashboardColumnCount(for: proxy.size.width)
+            let wide = proxy.size.width >= 900
 
             ZStack {
                 dashboardBackground
                     .ignoresSafeArea()
 
                 ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 16) {
-                        dashboardHero
-                            .modifier(DashboardRevealModifier(index: 0, isPresented: isPresented))
-
-                        // Facts as label/value rows, the way a spec sheet reads.
-                        MasonryLayout(columns: columns, spacing: 16) {
-                            dashboardCard(index: 1) { batterySpecsCard }
-                            dashboardCard(index: 2) { healthCard }
-                            dashboardCard(index: 3) { powerAdapterCard }
-                        }
-
-                        if let flow = viewModel.powerFlow {
-                            dashboardCard(index: 4) {
-                                MetricCard(title: "Power Flow", icon: Image(systemName: "arrow.left.arrow.right"), iconColor: .secondary) {
-                                    PowerSankeyView(data: flow)
+                    VStack(alignment: .leading, spacing: 18) {
+                        // Row 1: three spec sheets, equal height.
+                        if wide {
+                            HStack(alignment: .top, spacing: 14) {
+                                batterySpecsCard.frame(maxHeight: .infinity, alignment: .top)
+                                healthCard.frame(maxHeight: .infinity, alignment: .top)
+                                powerAdapterCard.frame(maxHeight: .infinity, alignment: .top)
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            VStack(spacing: 14) {
+                                HStack(alignment: .top, spacing: 14) {
+                                    batterySpecsCard.frame(maxHeight: .infinity, alignment: .top)
+                                    healthCard.frame(maxHeight: .infinity, alignment: .top)
                                 }
+                                .fixedSize(horizontal: false, vertical: true)
+                                powerAdapterCard
                             }
                         }
 
                         HStack {
-                            SectionHeader(Image(systemName: "chart.xyaxis.line"), "History")
                             Spacer()
                             PillSegmentedPicker(selection: $range, options: HistoryRange.allCases,
                                                 label: { $0.label })
                         }
-                        .padding(.top, 4)
+                        .padding(.bottom, -8)
 
-                        // Value on top, chart underneath.
-                        MasonryLayout(columns: min(columns, 2), spacing: 16) {
-                            dashboardCard(index: 4) { levelChartCard }
-                            dashboardCard(index: 5) { temperatureChartCard }
-                            dashboardCard(index: 6) { powerChartCard }
-                            dashboardCard(index: 7) { capacityChartCard }
-                        }
-
-                        MasonryLayout(columns: columns, spacing: 16) {
-                            dashboardCard(index: 9) { lastCalibrationCard }
+                        // Row 2+: two chart columns, power flow on the right.
+                        if wide {
+                            HStack(alignment: .top, spacing: 18) {
+                                VStack(spacing: 18) {
+                                    levelChartCard
+                                    cyclesChartCard
+                                }
+                                VStack(spacing: 18) {
+                                    temperatureChartCard
+                                    capacityChartCard
+                                }
+                                VStack(spacing: 18) {
+                                    powerFlowColumn
+                                    powerChartCard
+                                }
+                                .frame(width: min(300, proxy.size.width * 0.27))
+                            }
+                        } else {
+                            VStack(spacing: 18) {
+                                HStack(alignment: .top, spacing: 18) { levelChartCard; temperatureChartCard }
+                                HStack(alignment: .top, spacing: 18) { powerFlowColumn; powerChartCard }
+                                HStack(alignment: .top, spacing: 18) { cyclesChartCard; capacityChartCard }
+                            }
                         }
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 16)
                     .padding(.bottom, 26)
+                    .modifier(DashboardRevealModifier(index: 0, isPresented: isPresented))
                 }
             }
             .navigationTitle("Dashboard")
             .onAppear {
                 guard !isPresented else { return }
-                withAnimation(.smooth(duration: 0.75)) {
+                withAnimation(.smooth(duration: 0.6)) {
                     isPresented = true
                 }
             }
         }
+    }
+
+    private var powerFlowColumn: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Power Flow")
+                .scaledFont(.caption, weight: .medium)
+                .foregroundStyle(.secondary)
+            if let flow = viewModel.powerFlow {
+                PowerSankeyView(data: flow)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Spec sheets
@@ -182,8 +208,10 @@ struct DashboardView: View {
     }
 
     private var levelChartCard: some View {
-        chartCard(title: "Battery Level", value: "\(viewModel.batteryStatus?.currentPercent ?? 0)%",
-                  detail: viewModel.chargeControlEnabled ? String(localized: "Limit \(viewModel.chargeLimitPercent)%") : nil) {
+        chartCard(title: "Battery Level", value: "\(viewModel.batteryStatus?.currentPercent ?? 0) %",
+                  detail: chargeStatusLabel,
+                  secondTitle: LocalizedStringKey(timeLabel), secondValue: timeValue,
+                  icon: viewModel.batteryStatus?.isCharging == true ? "battery.100percent.bolt" : "battery.100percent") {
             let samples = rangedSamples
             if samples.count >= 2 {
                 Chart {
@@ -213,7 +241,8 @@ struct DashboardView: View {
 
     private var temperatureChartCard: some View {
         chartCard(title: "Battery Temperature", value: heroTemperatureValue,
-                  detail: viewModel.batteryStatus.map { temperatureLabel($0.temperature) }) {
+                  detail: viewModel.batteryStatus.map { temperatureLabel($0.temperature) },
+                  icon: "thermometer.medium") {
             let samples = rangedSamples.filter { $0.temperature > 0 }
             if samples.count >= 2 {
                 let temps = samples.map(\.temperature)
@@ -242,7 +271,8 @@ struct DashboardView: View {
         let flow = viewModel.powerFlow
         let value = (flow?.systemWattsKnown == true) ? String(format: "%.1f W", flow!.systemWatts) : "—"
         return chartCard(title: "Power Consumption", value: value,
-                         detail: flow?.systemWattsKnown == true ? nil : String(localized: "Not measurable on the adapter")) {
+                         detail: flow?.systemWattsKnown == true ? nil : String(localized: "Not measurable on the adapter"),
+                         icon: "gauge.with.dots.needle.33percent") {
             let samples = rangedSamples.compactMap { s in s.watts.map { (s.date, $0) } }
             if samples.count >= 2 {
                 let avg = samples.map(\.1).reduce(0, +) / Double(samples.count)
@@ -281,7 +311,8 @@ struct DashboardView: View {
     private var capacityChartCard: some View {
         chartCard(title: "Maximum Capacity",
                   value: viewModel.batteryStatus.map { String(format: "%.1f%%", $0.healthPercent) } ?? "--",
-                  detail: viewModel.batteryStatus.map { "\($0.maxCapacity) / \($0.designCapacity) mAh" }) {
+                  detail: viewModel.batteryStatus.map { "\($0.maxCapacity) / \($0.designCapacity) mAh" },
+                  icon: "heart.fill") {
             let samples = BatteryHistory.shared.allSamples.suffix(90)
             if samples.count >= 2 {
                 let values = samples.map(\.healthPercent)
@@ -312,32 +343,89 @@ struct DashboardView: View {
         }
     }
 
-    /// Label + big value + optional detail, with the chart beneath.
-    private func chartCard<ChartContent: View>(title: LocalizedStringKey, value: String, detail: String?,
-                                               @ViewBuilder chart: () -> ChartContent) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .scaledFont(.caption, weight: .medium)
-                        .foregroundStyle(.secondary)
-                    Text(value)
-                        .scaledFont(size: 24, weight: .semibold, design: .rounded, monospacedDigit: true)
-                        .contentTransition(.numericText())
-                        .lineLimit(1)
+    private var cyclesChartCard: some View {
+        chartCard(title: "Battery Cycles",
+                  value: String(localized: "\(viewModel.batteryStatus?.cycleCount ?? 0) cycles"),
+                  detail: BatteryHistory.shared.cyclesDelta(days: 30).map { String(localized: "+\($0) in 30 days") },
+                  icon: "arrow.counterclockwise") {
+            let samples = Array(BatteryHistory.shared.allSamples.suffix(90))
+            if samples.count >= 2 {
+                let lo = (samples.map(\.cycleCount).min() ?? 0) - 1
+                let hi = (samples.map(\.cycleCount).max() ?? 1) + 1
+                Chart(samples, id: \.date) { s in
+                    AreaMark(x: .value("Day", s.date), yStart: .value("Base", lo), yEnd: .value("Cycles", s.cycleCount))
+                        .foregroundStyle(areaFill)
+                    LineMark(x: .value("Day", s.date), y: .value("Cycles", s.cycleCount))
+                        .foregroundStyle(Brand.greenBright)
+                        .lineStyle(StrokeStyle(lineWidth: 2))
                 }
-                Spacer()
-                if let detail {
-                    Text(localized: detail)
-                        .scaledFont(.caption, monospacedDigit: true)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                .chartYScale(domain: lo...hi)
+                .chartYAxis {
+                    AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { v in
+                        AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
+                        AxisValueLabel { if let d = v.as(Int.self) { Text("\(d)") } }
+                    }
+                }
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: 3)) { _ in
+                        AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                    }
+                }
+            } else {
+                collectingPlaceholder
+            }
+        }
+    }
+
+    /// AlDente-style: label and value on the page, chart in its own box.
+    private func chartCard<ChartContent: View>(title: LocalizedStringKey, value: String, detail: String?,
+                                               secondTitle: LocalizedStringKey? = nil, secondValue: String? = nil,
+                                               icon: String? = nil,
+                                               @ViewBuilder chart: () -> ChartContent) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .bottom, spacing: 22) {
+                headerValue(title, value)
+                if let secondTitle, let secondValue {
+                    headerValue(secondTitle, secondValue)
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 4) {
+                    if let icon {
+                        Image(systemName: icon)
+                            .scaledFont(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let detail {
+                        Text(localized: detail)
+                            .scaledFont(.caption, monospacedDigit: true)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
             }
+            .padding(.horizontal, 4)
+
             chart()
-                .frame(height: 130)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 12)
+                .frame(height: 170)
+                .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
         }
-        .glassCard(.standard)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func headerValue(_ title: LocalizedStringKey, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .scaledFont(.caption, weight: .medium)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .scaledFont(size: 19, weight: .semibold, design: .rounded, monospacedDigit: true)
+                .contentTransition(.numericText())
+                .lineLimit(1)
+        }
     }
 
     private var areaFill: LinearGradient {
