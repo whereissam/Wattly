@@ -90,14 +90,14 @@ struct MainWindowView: View {
                 let items = SidebarItem.allCases.filter { $0.group == group }
                 if group == .top {
                     ForEach(items) { item in
-                        Label { Text(item.rawValue) } icon: { item.icon }
+                        Label { Text(item.rawValue) } icon: { item.icon.foregroundStyle(.secondary) }
                             .scaledFont(.body)
                             .tag(item)
                     }
                 } else {
                     Section {
                         ForEach(items) { item in
-                            Label { Text(item.rawValue) } icon: { item.icon }
+                            Label { Text(item.rawValue) } icon: { item.icon.foregroundStyle(.secondary) }
                                 .scaledFont(.body)
                                 .tag(item)
                         }
