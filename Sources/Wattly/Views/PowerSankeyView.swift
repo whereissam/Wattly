@@ -72,7 +72,7 @@ struct PowerSankeyView: View {
 
     private func diagram(_ links: [Link]) -> some View {
         GeometryReader { geo in
-            let total = max(links.reduce(0) { $0 + $1.watts }, 0.1)
+            let total = reference(links)
             let height = geo.size.height
             let usable = height - gap * CGFloat(max(0, distinct(links.map(\.to)).count - 1))
             let leftNodes = distinct(links.map(\.from))
@@ -89,10 +89,12 @@ struct PowerSankeyView: View {
                 ForEach(Array(links.enumerated()), id: \.element.id) { index, link in
                     let b = bands[index]
                     ribbon(from: b.left, to: b.right, x0: bandLeft, x1: bandRight)
-                        .fill(LinearGradient(colors: [tint(link.from).opacity(0.30), tint(link.to).opacity(0.18)],
+                        .fill(LinearGradient(colors: [bandColor(link).opacity(0.55), bandColor(link).opacity(0.25)],
                                              startPoint: .leading, endPoint: .trailing))
                     Text(watts(link.watts))
                         .scaledFont(.callout, weight: .semibold, monospacedDigit: true)
+                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .background(.regularMaterial, in: Capsule())
                         .fixedSize()
                         .position(x: (bandLeft + bandRight) / 2, y: (b.left.midY + b.right.midY) / 2)
                 }
@@ -138,10 +140,14 @@ struct PowerSankeyView: View {
         var result: [Link.Node: CGRect] = [:]
         for node in nodes {
             let share = wattsThrough(node, links, side) / total
-            let h = max(44, usable * CGFloat(share))
+            let h = max(52, usable * CGFloat(share))
             result[node] = CGRect(x: 0, y: y, width: tileWidth, height: h)
             y += h + gap
         }
+        // Centre the column vertically.
+        let shift = max(0, (height - (y - gap)) / 2)
+        for (node, f) in result { result[node] = f.offsetBy(dx: 0, dy: shift) }
+        y += shift
         // Scale back into the available height if the minimums pushed it over.
         let used = y - gap
         if used > height {
@@ -160,15 +166,27 @@ struct PowerSankeyView: View {
         var rightOffset: [Link.Node: CGFloat] = [:]
         return links.map { link in
             let lf = leftFrames[link.from]!, rf = rightFrames[link.to]!
-            let lShare = link.watts / max(wattsThrough(link.from, links, \.from), 0.1)
-            let rShare = link.watts / max(wattsThrough(link.to, links, \.to), 0.1)
-            let lh = lf.height * CGFloat(lShare), rh = rf.height * CGFloat(rShare)
-            let ly = lf.minY + (leftOffset[link.from] ?? 0)
-            let ry = rf.minY + (rightOffset[link.to] ?? 0)
+            let thick = max(4, usable * CGFloat(link.watts / total))
+            let lStack = links.filter { $0.from == link.from }.reduce(0) { $0 + max(4, usable * CGFloat($1.watts / total)) }
+            let rStack = links.filter { $0.to == link.to }.reduce(0) { $0 + max(4, usable * CGFloat($1.watts / total)) }
+            let lh = thick, rh = thick
+            let ly = lf.midY - lStack / 2 + (leftOffset[link.from] ?? 0)
+            let ry = rf.midY - rStack / 2 + (rightOffset[link.to] ?? 0)
             leftOffset[link.from, default: 0] += lh
             rightOffset[link.to, default: 0] += rh
             return (CGRect(x: 0, y: ly, width: 0, height: lh), CGRect(x: 0, y: ry, width: 0, height: rh))
         }
+    }
+
+    /// Band widths are a share of this: the adapter's rating (or 30 W), so a
+    /// 10 W draw on a 68 W adapter is a thin band, not the whole box.
+    private func reference(_ links: [Link]) -> Double {
+        max(links.reduce(0) { $0 + $1.watts }, data.adapterRatedWatts ?? 0, 30)
+    }
+
+    private func bandColor(_ link: Link) -> Color {
+        link.from == .adapter || link.to == .battery && data.direction == .charging
+            ? Brand.accent : Color(red: 0.45, green: 0.62, blue: 0.95)
     }
 
     private func ribbon(from l: CGRect, to r: CGRect, x0: CGFloat, x1: CGFloat) -> Path {
