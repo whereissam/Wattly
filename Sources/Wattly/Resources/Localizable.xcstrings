@@ -11,6 +11,16 @@
         }
       }
     },
+    "%.1f%% wear": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "耗損 %.1f%%"
+          }
+        }
+      }
+    },
     "%lld W adapter": {
       "localizations": {
         "zh-Hant": {

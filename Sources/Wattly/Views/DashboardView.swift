@@ -86,7 +86,8 @@ struct DashboardView: View {
                 )
 
                 if let status = viewModel.batteryStatus {
-                    dashboardProgress(value: min(status.healthPercent, 100), total: 100, tint: healthColor)
+                    dashboardProgress(value: min(status.healthPercent, 100), total: 100,
+                                      tint: status.healthPercent >= 80 ? Brand.accent : healthColor)
                         .padding(.vertical, 4)
 
                     Text("\(status.maxCapacity) / \(status.designCapacity) mAh")
@@ -94,11 +95,6 @@ struct DashboardView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                if let delta = BatteryHistory.shared.healthDelta(days: 30) {
-                    Text(String(format: "%+.2f%%/30d", delta))
-                        .scaledFont(.caption)
-                        .foregroundStyle(delta < 0 ? .red : .green)
-                }
 
             }
         }
@@ -233,7 +229,7 @@ struct DashboardView: View {
     }
 
     private var powerConsumptionCard: some View {
-        MetricCard(title: "Power Consumption", icon: Image(lucide: Lucide.gauge), iconColor: .orange) {
+        MetricCard(title: "Power Consumption", icon: Image(lucide: Lucide.gauge), iconColor: .secondary) {
             VStack(alignment: .leading, spacing: 4) {
                 if let status = viewModel.batteryStatus {
                     let flow = PowerFlowData.from(status)
@@ -271,12 +267,13 @@ struct DashboardView: View {
                         x: .value("Hour", sample.hourStart),
                         y: .value("Watts", sample.averageWatts)
                     )
-                    .foregroundStyle(.orange.opacity(0.15))
+                    .foregroundStyle(LinearGradient(colors: [Brand.accent.opacity(0.28), Brand.accent.opacity(0.02)],
+                                                    startPoint: .top, endPoint: .bottom))
                     LineMark(
                         x: .value("Hour", sample.hourStart),
                         y: .value("Watts", sample.averageWatts)
                     )
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Brand.accent)
                     .lineStyle(StrokeStyle(lineWidth: 1.5))
                 }
                 .chartXAxis(.hidden)
@@ -284,7 +281,7 @@ struct DashboardView: View {
                 .frame(height: 40)
 
                 if let avg = PowerHistory.shared.averageWatts(overLast: 24) {
-                    Text(String(format: "Last 24h avg: %.1f W", avg))
+                    Text(String(format: String(localized: "Last 24h avg: %.1f W"), avg))
                         .scaledFont(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -339,7 +336,7 @@ struct DashboardView: View {
                         .foregroundStyle(.secondary)
 
                     let wear = max(0, 100.0 - status.healthPercent)
-                    Text(String(format: "%.1f%% wear", wear))
+                    Text(String(format: String(localized: "%.1f%% wear"), wear))
                         .scaledFont(.caption)
                         .foregroundStyle(wear > 20 ? .orange : .secondary)
                 } else {
@@ -419,10 +416,6 @@ struct DashboardView: View {
                 .contentTransition(.numericText())
 
             VStack(alignment: .leading, spacing: 6) {
-                DashboardStatusPill(
-                    title: viewModel.batteryStatus?.isACConnected == true ? "On power adapter" : "On battery",
-                    tint: nil
-                )
                 Text(localized: heroSummary)
                     .scaledFont(.callout)
                     .foregroundStyle(.secondary)

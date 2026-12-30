@@ -104,19 +104,19 @@ struct PowerFlowView: View {
         switch data.direction {
         case .idle:
             return data.adapterRatedWatts != nil
-                ? [Edge(from: .adapter, to: .mac, color: .green, watts: data.adapterWatts)]
+                ? [Edge(from: .adapter, to: .mac, color: Brand.accent, watts: data.adapterWatts)]
                 : []
         case .discharging:
-            return [Edge(from: .battery, to: .mac, color: .orange, watts: data.batteryWatts)]
+            return [Edge(from: .battery, to: .mac, color: Color.primary.opacity(0.6), watts: data.batteryWatts)]
         case .charging:
             return [
-                Edge(from: .adapter, to: .mac, color: .green, watts: data.systemWatts),
-                Edge(from: .adapter, to: .battery, color: .green, watts: data.batteryWatts),
+                Edge(from: .adapter, to: .mac, color: Brand.accent, watts: data.systemWatts),
+                Edge(from: .adapter, to: .battery, color: Brand.accent, watts: data.batteryWatts),
             ]
         case .supplementing:
             return [
-                Edge(from: .adapter, to: .mac, color: .green, watts: data.adapterWatts),
-                Edge(from: .battery, to: .mac, color: .orange, watts: data.batteryWatts),
+                Edge(from: .adapter, to: .mac, color: Brand.accent, watts: data.adapterWatts),
+                Edge(from: .battery, to: .mac, color: Color.primary.opacity(0.6), watts: data.batteryWatts),
             ]
         }
     }
@@ -218,17 +218,17 @@ struct PowerFlowView: View {
             } else {
                 value = "Unplugged"
             }
-            return NodeInfo(icon: "powerplug.fill", title: "Adapter", value: value, color: .green, active: connected)
+            return NodeInfo(icon: "powerplug.fill", title: "Adapter", value: value, color: Brand.accent, active: connected)
         case .battery:
             let value: String
             let color: Color
             switch data.direction {
             case .charging:
                 value = "+" + watts(data.batteryWatts)
-                color = .green
+                color = Brand.accent
             case .discharging, .supplementing:
                 value = "−" + watts(data.batteryWatts)
-                color = .orange
+                color = .primary
             case .idle:
                 value = "Resting"
                 color = .secondary

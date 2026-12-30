@@ -56,8 +56,9 @@ struct StyledPicker<SelectionValue: Hashable>: View {
     }
 }
 
-/// Numeric setting: the value plus a native stepper. Use for numbers in a range
-/// (a long dropdown of 2%, 3%, 4% … is hard to scan).
+/// Numeric setting: − value + in one graphite capsule. Use for numbers in a range
+/// (a long dropdown of 2%, 3%, 4% … is hard to scan). Replaces the native
+/// stepper, whose tiny grey arrows didn't match the rest of the app.
 struct ValueStepper<Value: Strideable & Comparable>: View where Value.Stride: SignedNumeric {
     @Binding var value: Value
     let range: ClosedRange<Value>
@@ -65,13 +66,24 @@ struct ValueStepper<Value: Strideable & Comparable>: View where Value.Stride: Si
     let label: (Value) -> String
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 0) {
+            stepButton("minus", enabled: value > range.lowerBound) {
+                value = max(range.lowerBound, value.advanced(by: -step))
+            }
             Text(localized: label(value))
-                .scaledFont(.body, weight: .medium, monospacedDigit: true)
-                .frame(minWidth: 40, alignment: .trailing)
-            Stepper("", value: $value, in: range, step: step)
-                .labelsHidden()
+                .scaledFont(.callout, weight: .semibold, monospacedDigit: true)
+                .lineLimit(1)
+                .fixedSize()
+                .frame(minWidth: 44)
+                .contentTransition(.numericText())
+            stepButton("plus", enabled: value < range.upperBound) {
+                value = min(range.upperBound, value.advanced(by: step))
+            }
         }
+        .padding(2)
+        .background(Capsule().fill(Color.primary.opacity(0.06)))
+        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.09), lineWidth: 1))
+        .animation(.snappy(duration: 0.15), value: value)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label(value))
         .accessibilityAdjustableAction { direction in
@@ -81,5 +93,18 @@ struct ValueStepper<Value: Strideable & Comparable>: View where Value.Stride: Si
             @unknown default: break
             }
         }
+    }
+
+    private func stepButton(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 10, weight: .bold))
+                .frame(width: 24, height: 22)
+                .foregroundStyle(enabled ? AnyShapeStyle(Brand.greenBright) : AnyShapeStyle(.tertiary))
+                .background(Circle().fill(Color.primary.opacity(enabled ? 0.07 : 0)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
     }
 }
