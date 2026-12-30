@@ -83,6 +83,7 @@ private final class FetchOperation: @unchecked Sendable {
             switch LinkProtocol.decodeReply(buffer) {
             case .success(let s): finish(.success(s))
             case .failure(.wrongCode): finish(.failure(.wrongCode))
+            case .failure(.locked): finish(.failure(.locked))
             case .failure: finish(.failure(.badReply))
             }
         }
@@ -97,5 +98,5 @@ private final class FetchOperation: @unchecked Sendable {
 }
 
 public enum LinkClientFailure: Error, Sendable, Equatable {
-    case unreachable, wrongCode, badReply
+    case unreachable, wrongCode, locked, badReply
 }

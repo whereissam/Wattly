@@ -4,7 +4,7 @@ import WattlyLinkKit
 /// Finds Macs running Wattly and fetches their snapshot while a Mac is open.
 @MainActor
 final class MacLinkModel: ObservableObject {
-    enum Status: Equatable { case idle, loading, ok, wrongCode, unreachable, badReply }
+    enum Status: Equatable { case idle, loading, ok, wrongCode, locked, unreachable, badReply }
 
     @Published private(set) var peers: [LinkPeer] = []
     @Published private(set) var snapshot: LinkSnapshot?
@@ -50,6 +50,7 @@ final class MacLinkModel: ObservableObject {
             switch await LinkClient.fetch(peer.endpoint, code: code) {
             case .success(let s): snapshot = s; status = .ok
             case .failure(.wrongCode): forgetCode(for: peer); status = .wrongCode; return
+            case .failure(.locked): status = .locked
             case .failure(.unreachable): status = .unreachable
             case .failure(.badReply): status = .badReply
             }

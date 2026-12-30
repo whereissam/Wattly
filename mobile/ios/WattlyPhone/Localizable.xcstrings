@@ -671,6 +671,16 @@
           }
         }
       }
+    },
+    "Too many wrong codes. This Mac is refusing connections for a while.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錯誤配對碼太多次，這台 Mac 暫時拒絕連線。"
+          }
+        }
+      }
     }
   }
 }

@@ -2,6 +2,11 @@ import Foundation
 
 /// Wire format between the iPhone app and the Mac.
 ///
+/// Security model: local network only, opt-in on the Mac, read-only data
+/// (battery, charger, USB-C ports). The code and reply are not encrypted and the
+/// Mac is identified by its Bonjour name only; see docs/todo.md Step 41 for the
+/// planned PAKE + TLS pairing. Guessing the code is rate-limited (`AttemptLimiter`).
+///
 /// The phone opens a TCP connection to the Mac's Bonjour service and sends one
 /// line, `WATTLY1 <pairing code>\n`. The Mac answers with the JSON snapshot, or
 /// a one-line JSON error, and closes the connection. A pairing code shown on the
@@ -18,6 +23,7 @@ public enum LinkProtocol {
     }
 
     public enum ClientError: Error, Equatable, Sendable {
+        case locked
         case wrongCode
         case badReply
         case server(String)
@@ -64,10 +70,16 @@ public enum LinkProtocol {
         return d
     }()
 
-    /// Server side: the bytes to send back for a request.
-    public static func reply(to request: Data, expectedCode: String, snapshot: () -> LinkSnapshot?) -> Data {
-        guard let code = parseRequest(request) else { return errorData("bad-request") }
-        guard codesMatch(code, expectedCode) else { return errorData("wrong-code") }
+    /// Server side: the bytes to send back for a request. Malformed requests and
+    /// wrong codes count against `limiter`; while it is locked nothing is checked.
+    public static func reply(to request: Data, expectedCode: String, limiter: inout AttemptLimiter,
+                             now: Date = Date(), snapshot: () -> LinkSnapshot?) -> Data {
+        if limiter.isLocked(at: now) { return errorData("locked") }
+        guard let code = parseRequest(request), codesMatch(code, expectedCode) else {
+            limiter.recordFailure(at: now)
+            return errorData("wrong-code")
+        }
+        limiter.recordSuccess()
         guard let snap = snapshot(), let data = try? encoder.encode(snap) else { return errorData("not-ready") }
         return data
     }
@@ -76,12 +88,47 @@ public enum LinkProtocol {
     public static func decodeReply(_ data: Data) -> Result<LinkSnapshot, ClientError> {
         if let snap = try? decoder.decode(LinkSnapshot.self, from: data) { return .success(snap) }
         if let err = try? decoder.decode(ErrorReply.self, from: data) {
-            return .failure(err.error == "wrong-code" ? .wrongCode : .server(err.error))
+            switch err.error {
+            case "wrong-code": return .failure(.wrongCode)
+            case "locked": return .failure(.locked)
+            default: return .failure(.server(err.error))
+            }
         }
         return .failure(.badReply)
     }
 
     static func errorData(_ message: String) -> Data {
         (try? encoder.encode(ErrorReply(error: message))) ?? Data()
+    }
+}
+
+/// Slows down code guessing: after `freeAttempts` wrong codes in a row every
+/// request is refused for a lockout that doubles each further failure (capped).
+/// A correct code resets it. Global rather than per address, so rotating source
+/// addresses does not help; the cost is that a guesser also locks out the phone.
+public struct AttemptLimiter: Sendable, Equatable {
+    public static let freeAttempts = 5
+    public static let baseLockout: TimeInterval = 5
+    public static let maxLockout: TimeInterval = 3600
+
+    public private(set) var failures = 0
+    public private(set) var lockedUntil: Date?
+
+    public init() {}
+
+    public func isLocked(at now: Date) -> Bool {
+        lockedUntil.map { now < $0 } ?? false
+    }
+
+    public mutating func recordFailure(at now: Date) {
+        failures += 1
+        guard failures >= Self.freeAttempts else { return }
+        let exponent = Double(failures - Self.freeAttempts)
+        lockedUntil = now.addingTimeInterval(min(Self.baseLockout * pow(2, exponent), Self.maxLockout))
+    }
+
+    public mutating func recordSuccess() {
+        failures = 0
+        lockedUntil = nil
     }
 }

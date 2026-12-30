@@ -1441,6 +1441,12 @@
   timing × model capacity, %/min, time to 80/100%, thermal/Low Power; Mac tab finds Macs, pairs, shows ports,
   cable e-marker, PD profiles and highlights the iPhone's port. zh-Hant. 5 estimator tests; checked in the
   simulator against a demo Mac server.
+* [x] **Link: rate-limit code guessing** (2026-12-30, `feat/mobile-apps`) — `AttemptLimiter` in
+  `LinkProtocol.swift`: after 5 wrong codes, lockout 5 s doubling to 1 h; max 8 open connections in `LinkServer`.
+* [ ] **Link: encrypt and authenticate the Mac** — the code and snapshot travel in cleartext on the LAN and the
+  phone trusts the Bonjour name, so a fake "Mac" could collect the code. Impact is low (read-only charging data,
+  opt-in), but the fix is a design project: PAKE pairing (a 6-digit code as a TLS-PSK is brute-forceable offline)
+  that yields a long-term key, then TLS-PSK on `NWListener`/`NWConnection` with the Mac's key pinned.
 * [ ] **Check on real hardware** — needs the user's devices: Android watts/sign on their phone model; iPhone
   estimate vs. a USB-C meter; Mac link with the iPhone actually plugged into the Mac (which port the device tree
   lands on when a charger is on another port).

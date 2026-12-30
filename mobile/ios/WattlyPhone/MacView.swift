@@ -103,6 +103,8 @@ struct MacDetailView: View {
             ProgressView().padding(24)
         case .unreachable:
             CardBox { Label("Can't reach this Mac. Is it awake and on the same Wi-Fi?", systemImage: "wifi.exclamationmark").foregroundStyle(Palette.amber) }
+        case .locked:
+            CardBox { Label("Too many wrong codes. This Mac is refusing connections for a while.", systemImage: "lock.trianglebadge.exclamationmark").foregroundStyle(Palette.amber) }
         case .badReply:
             CardBox { Label("This Mac runs a different Wattly version. Update both apps.", systemImage: "exclamationmark.triangle").foregroundStyle(Palette.amber) }
         default:

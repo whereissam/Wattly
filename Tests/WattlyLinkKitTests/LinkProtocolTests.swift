@@ -2,6 +2,7 @@ import XCTest
 @testable import WattlyLinkKit
 
 final class LinkProtocolTests: XCTestCase {
+    private var limiter = AttemptLimiter()
     private func snapshot(devices: [String] = []) -> LinkSnapshot {
         LinkSnapshot(
             macName: "Studio", timestamp: Date(timeIntervalSince1970: 1_800_000_000),
@@ -27,18 +28,18 @@ final class LinkProtocolTests: XCTestCase {
     }
 
     func testCorrectCodeReturnsSnapshot() {
-        let reply = LinkProtocol.reply(to: LinkProtocol.request(code: "111111"), expectedCode: "111111") { self.snapshot() }
+        let reply = LinkProtocol.reply(to: LinkProtocol.request(code: "111111"), expectedCode: "111111", limiter: &limiter) { self.snapshot() }
         XCTAssertEqual(try LinkProtocol.decodeReply(reply).get(), snapshot())
     }
 
     func testWrongCodeIsReportedAndLeaksNothing() {
-        let reply = LinkProtocol.reply(to: LinkProtocol.request(code: "222222"), expectedCode: "111111") { self.snapshot() }
+        let reply = LinkProtocol.reply(to: LinkProtocol.request(code: "222222"), expectedCode: "111111", limiter: &limiter) { self.snapshot() }
         XCTAssertFalse(String(decoding: reply, as: UTF8.self).contains("Studio"))
         guard case .failure(.wrongCode) = LinkProtocol.decodeReply(reply) else { return XCTFail("expected wrongCode") }
     }
 
     func testNotReady() {
-        let reply = LinkProtocol.reply(to: LinkProtocol.request(code: "111111"), expectedCode: "111111") { nil }
+        let reply = LinkProtocol.reply(to: LinkProtocol.request(code: "111111"), expectedCode: "111111", limiter: &limiter) { nil }
         guard case .failure(.server("not-ready")) = LinkProtocol.decodeReply(reply) else { return XCTFail() }
     }
 
@@ -53,5 +54,38 @@ final class LinkProtocolTests: XCTestCase {
 
     func testBatteryWatts() {
         XCTAssertEqual(snapshot().battery!.watts, 25, accuracy: 1e-9)
+    }
+
+    func testLockoutAfterRepeatedWrongCodes() {
+        var l = AttemptLimiter()
+        let t = Date(timeIntervalSince1970: 0)
+        let wrong = LinkProtocol.request(code: "000000"), right = LinkProtocol.request(code: "111111")
+        for _ in 0..<AttemptLimiter.freeAttempts {
+            _ = LinkProtocol.reply(to: wrong, expectedCode: "111111", limiter: &l, now: t) { self.snapshot() }
+        }
+        // Locked: even the right code is refused without being checked.
+        let locked = LinkProtocol.reply(to: right, expectedCode: "111111", limiter: &l, now: t.addingTimeInterval(1)) { self.snapshot() }
+        guard case .failure(.locked) = LinkProtocol.decodeReply(locked) else { return XCTFail("expected locked") }
+        // After the lockout the right code works and resets the counter.
+        let ok = LinkProtocol.reply(to: right, expectedCode: "111111", limiter: &l, now: t.addingTimeInterval(6)) { self.snapshot() }
+        XCTAssertNoThrow(try LinkProtocol.decodeReply(ok).get())
+        XCTAssertEqual(l.failures, 0)
+    }
+
+    func testLockoutDoublesAndIsCapped() {
+        var l = AttemptLimiter()
+        let t = Date(timeIntervalSince1970: 0)
+        for _ in 0..<AttemptLimiter.freeAttempts { l.recordFailure(at: t) }
+        XCTAssertEqual(l.lockedUntil, t.addingTimeInterval(5))
+        l.recordFailure(at: t)
+        XCTAssertEqual(l.lockedUntil, t.addingTimeInterval(10))
+        for _ in 0..<40 { l.recordFailure(at: t) }
+        XCTAssertEqual(l.lockedUntil, t.addingTimeInterval(AttemptLimiter.maxLockout))
+    }
+
+    func testMalformedRequestCountsAsFailure() {
+        var l = AttemptLimiter()
+        _ = LinkProtocol.reply(to: Data("GET /\n".utf8), expectedCode: "111111", limiter: &l) { nil }
+        XCTAssertEqual(l.failures, 1)
     }
 }
