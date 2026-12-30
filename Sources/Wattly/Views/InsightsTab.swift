@@ -192,7 +192,7 @@ struct InsightsTab: View {
             let designCap = data.first?.designCapacity ?? 0
             let capacities = data.map(\.maxCapacity)
             let minCap = max((capacities.min() ?? 0) - 100, 0)
-            let maxCap = max((capacities.max() ?? 0) + 100, designCap > 0 ? designCap + 100 : 0, minCap + 200)
+            let maxCap = max((capacities.max() ?? 0) + 100, designCap > 0 ? designCap + 180 : 0, minCap + 200)
 
             Chart {
                 ForEach(data, id: \.date) { sample in
@@ -209,7 +209,9 @@ struct InsightsTab: View {
                     RuleMark(y: .value("Design", designCap))
                         .foregroundStyle(.orange.opacity(0.6))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [6, 3]))
-                        .annotation(position: .bottom, alignment: .leading, spacing: 3) {
+                        // Top-right: the y-axis labels sit on the left, and the 6,250
+                        // gridline lands almost on this rule, so a left label hit it.
+                        .annotation(position: .top, alignment: .trailing, spacing: 3) {
                             Text("Design: \(designCap) mAh")
                                 .scaledFont(.caption2, weight: .medium, monospacedDigit: true)
                                 .foregroundStyle(.orange)
