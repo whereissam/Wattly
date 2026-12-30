@@ -1,4 +1,5 @@
 import Foundation
+import SMCKit
 
 /// Chip family classification
 public enum ChipFamily: String, Sendable, Codable {
@@ -30,8 +31,10 @@ public struct SMCKeySet: Sendable {
     public let inhibitChargingKey: String?
     /// Fallback inhibit key (Apple Silicon: CH0B)
     public let inhibitChargingFallbackKey: String?
-    /// Key to force discharge (Apple Silicon: CH0I)
+    /// Key to force discharge (Apple Silicon: CH0I, or CHIE on newer firmware)
     public let forceDischargeKey: String?
+    /// Byte that turns force discharge on: 0x01 for CH0I, 0x08 for CHIE.
+    public var forceDischargeOnByte: UInt8 = 0x01
     /// Key to control MagSafe LED color (Apple Silicon: ACLC)
     /// Values: 0x01 = auto (macOS default), 0x03 = green, 0x04 = orange
     public let magSafeLEDKey: String?
@@ -155,6 +158,21 @@ public struct HardwareDetector: Sendable {
                 magSafeLEDKey: nil
             )
         case .m1, .m2, .m3, .m4:
+            // Newer SMC firmware (seen on M4 / macOS 15.7+) drops CH0B/CH0C/CH0I
+            // and uses CHTE (ui32: 0 = charge, 1 = inhibit) and CHIE
+            // (0x00 = normal, 0x08 = force discharge). Probe instead of guessing
+            // from the model: the same Mac changes keys with a firmware update.
+            if usesTahoeChargeKeys() {
+                var keys = SMCKeySet(
+                    chargeLimitKey: nil,
+                    inhibitChargingKey: "CHTE",
+                    inhibitChargingFallbackKey: nil,
+                    forceDischargeKey: "CHIE",
+                    magSafeLEDKey: "ACLC"
+                )
+                keys.forceDischargeOnByte = 0x08
+                return keys
+            }
             return SMCKeySet(
                 chargeLimitKey: nil,  // No hardware charge limit on AS
                 inhibitChargingKey: "CH0C",
@@ -171,6 +189,15 @@ public struct HardwareDetector: Sendable {
                 magSafeLEDKey: nil
             )
         }
+    }
+
+    /// True when the SMC has CHTE but not the older CH0C key. Reading is
+    /// allowed without root, so the app and the helper reach the same answer.
+    private func usesTahoeChargeKeys() -> Bool {
+        guard let smc = try? SMCClient() else { return false }
+        let hasLegacy = (try? smc.readKey("CH0C")) != nil || (try? smc.readKey("CH0B")) != nil
+        let hasTahoe = (try? smc.readKey("CHTE")) != nil
+        return hasTahoe && !hasLegacy
     }
 
     private func readSysctl(_ name: String) -> String? {

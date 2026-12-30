@@ -1373,3 +1373,8 @@
 * [x] **Shared components localize their text** — `Text(localized:)` for titles passed as `String` (cards, rows, sidebar, pickers, Power Flow); interpolated strings use `String(localized:)`
 * [x] **Charge status and reasons translated** (2026-12-30, `feat/zh-hant`) — `ChargeControlState.statusDescription` (e.g. "Sailing mode (75–80%)") and every `ChargeReason` description/suggestion now go through `String(localized:)`; the helper suggestion pointed at a Settings → Advanced page that doesn't exist and now says General → Install Helper
 * [ ] **Not yet localized** — notification bodies, App Intents/Shortcuts phrases, the widget, the `wattly` CLI, and the Connections tab's USB-C technical terms; check the remaining screens in zh-Hant on a real run
+## Step 39: Charge limit not enforced (SMC)
+
+* [x] **SMC calls all failed** (2026-12-30, `fix/smc-struct-layout`) — `SMCParamStruct` was declared packed in `rust/smc/src/lib.rs` and `smc.h` (74 bytes); AppleSMC expects the naturally aligned 80-byte struct, so every read and write was rejected. The charge limit was never enforced (battery charged to 94% with an 80% limit) and SMC power readings showed "—". Structs are now `repr(C)`, with size/offset tests and a C `_Static_assert`
+* [x] **Newer SMC charging keys** (2026-12-30, `fix/smc-struct-layout`) — Mac16,8 firmware has no `CH0B`/`CH0C`/`CH0I`; it uses `CHTE` (inhibit) and `CHIE` (force discharge, on = 0x08). `HardwareDetector` probes the SMC and picks the key set; helper protocol bumped to 8 so the app asks for a helper reinstall
+* [ ] Verify on this Mac after reinstalling the helper: charging stops at the limit and Discharge drains to it (needs the user's admin password for the helper install)
