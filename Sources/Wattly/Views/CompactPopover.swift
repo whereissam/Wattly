@@ -8,6 +8,7 @@ struct CompactPopover: View {
     @ObservedObject var viewModel: AppViewModel
     @State private var showStats = false
     @State private var showTimeline = false
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(spacing: 14) {
@@ -412,7 +413,7 @@ struct CompactPopover: View {
     // MARK: - Stats
 
     private var statsContent: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 12) {
             statRow(icon: "heart.fill", label: "Health",
                     value: viewModel.batteryStatus.map { String(format: "%.1f%%", $0.healthPercent) } ?? "–",
                     detail: viewModel.batteryStatus.map { "\($0.maxCapacity) / \($0.designCapacity) mAh" })
@@ -425,12 +426,12 @@ struct CompactPopover: View {
 
             statRow(icon: "arrow.triangle.2.circlepath", label: "Cycle Count",
                     value: viewModel.batteryStatus.map { "\($0.cycleCount)" } ?? "–",
-                    detail: "of ~1000 recommended")
+                    detail: "of ~1000")
 
             if let temp = viewModel.batteryStatus?.temperature, temp > 0 {
                 statRow(icon: "thermometer.medium", label: "Temperature",
                         value: String(format: "%.1f°C", temp),
-                        color: temperatureColor(temp))
+                        color: temp >= 35 ? temperatureColor(temp) : nil)
             }
 
             if let status = viewModel.batteryStatus, abs(status.amperage) > 0 {
@@ -458,23 +459,28 @@ struct CompactPopover: View {
             }
 
             // Back to controls
-            HStack {
-                Text("Activity")
-                    .scaledFont(.caption, weight: .medium)
-                    .foregroundStyle(.secondary)
-                Spacer()
-
-                Button {
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        showTimeline.toggle()
-                    }
-                } label: {
-                    Image(systemName: showTimeline ? "clock.fill" : "clock")
-                        .scaledFont(.caption)
+            // Same shape as the rows above: icon, label, control on the right.
+            Button {
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    showTimeline.toggle()
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(showTimeline ? Brand.accent : .secondary)
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .scaledFont(.caption, weight: .medium)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 18)
+                    Text("Activity")
+                        .scaledFont(.subheadline)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .scaledFont(.caption2, weight: .semibold)
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(showTimeline ? 90 : 0))
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
 
             if showTimeline {
                 CompactTimelineView(events: viewModel.recentTimelineEvents)
@@ -521,25 +527,30 @@ struct CompactPopover: View {
 
     private func statRow(icon: String, label: String, value: String,
                          detail: String? = nil, color: Color? = nil) -> some View {
-        HStack {
+        // Icon, label and value share the first baseline; the detail sits
+        // under the value. Icons are all the same quiet glyph; colour only
+        // on the value, and only when it means something.
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: icon)
-                .scaledFont(.caption)
-                .foregroundStyle(color ?? .secondary)
-                .frame(width: 16)
+                .scaledFont(.caption, weight: .medium)
+                .foregroundStyle(.secondary)
+                .frame(width: 18)
             Text(localized: label)
                 .scaledFont(.subheadline)
-            Spacer()
-            VStack(alignment: .trailing, spacing: 1) {
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 2) {
                 Text(value)
-                    .scaledFont(.subheadline, weight: .medium, monospacedDigit: true)
+                    .scaledFont(.subheadline, weight: .semibold, monospacedDigit: true)
                     .foregroundStyle(color ?? .primary)
                 if let detail {
                     Text(localized: detail)
-                        .scaledFont(size: 10)
+                        .scaledFont(.caption2, monospacedDigit: true)
                         .foregroundStyle(.tertiary)
+                        .lineLimit(1)
                 }
             }
         }
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Footer
@@ -547,7 +558,7 @@ struct CompactPopover: View {
     private var footerSection: some View {
         HStack {
             Button {
-                (NSApp.delegate as? AppDelegate)?.showMainWindow()
+                openMainWindow()
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "macwindow")
@@ -591,6 +602,14 @@ struct CompactPopover: View {
             .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 2)
+    }
+
+    /// Bring the window back, or open a new one if it was closed.
+    private func openMainWindow() {
+        if (NSApp.delegate as? AppDelegate)?.showMainWindow() != true {
+            openWindow(id: "main")
+            NSApp.activate(ignoringOtherApps: true)
+        }
     }
 
     // MARK: - Helpers
