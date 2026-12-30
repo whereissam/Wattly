@@ -133,10 +133,24 @@ final class FanLoopController: @unchecked Sendable {
                 curveEngine = engine
                 try applyManual(controller, rpm: evaluation.targetRPM)
             }
+            lastApplyError = nil
         } catch {
-            AuditLog.shared.log(action: "fan_apply", result: "error: \(error)")
+            // The loop ticks every second: log a failure when it first
+            // appears or changes, and at most once every 10 minutes while
+            // it repeats, instead of filling the audit log.
+            let message = "error: \(error)"
+            let now = Date()
+            if message != lastApplyError || now.timeIntervalSince(lastApplyErrorLogged) >= 600 {
+                AuditLog.shared.log(action: "fan_apply", result: message)
+                lastApplyErrorLogged = now
+            }
+            lastApplyError = message
         }
     }
+
+    /// Last fan_apply error and when it was written to the audit log.
+    private var lastApplyError: String?
+    private var lastApplyErrorLogged = Date.distantPast
 
     private func applyManual(_ controller: FanController, rpm: Double) throws {
         for fan in capabilities.fans {
