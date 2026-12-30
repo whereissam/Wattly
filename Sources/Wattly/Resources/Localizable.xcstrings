@@ -681,6 +681,16 @@
         }
       }
     },
+    "Back to %lld%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回到 %lld%"
+          }
+        }
+      }
+    },
     "Balanced": {
       "localizations": {
         "zh-Hant": {
@@ -1671,6 +1681,16 @@
         }
       }
     },
+    "Charge to 100%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充到 100%"
+          }
+        }
+      }
+    },
     "Charge to 100% by 8 AM daily, starting as late as possible.": {
       "localizations": {
         "zh-Hant": {
@@ -1697,6 +1717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "立即充到 100%，拔除電源後恢復平常的上限。"
+          }
+        }
+      }
+    },
+    "Charge to 100% once (before a trip), then return to your limit after you unplug, or after the time you pick.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單次充到 100%（例如出門前），拔掉電源或到了選定的時間後，自動回到你的上限。"
           }
         }
       }
@@ -1911,12 +1941,52 @@
         }
       }
     },
+    "Charging stops at %lld%.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充到 %lld% 就停止充電。"
+          }
+        }
+      }
+    },
+    "Charging stops at this level and the Mac runs on the adapter. Keeping the battery below 100% slows wear.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充到這個電量就停止充電，Mac 改用轉接器供電。讓電池不要長期停在 100%，可以減緩老化。"
+          }
+        }
+      }
+    },
     "Charging to 100%": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "正在充到 100%"
+          }
+        }
+      }
+    },
+    "Charging to 100% now. %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在充到 100%。%@"
+          }
+        }
+      }
+    },
+    "Charging to 100% now. It returns to %lld% after unplug.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在充到 100%。拔掉電源後回到 %lld%。"
           }
         }
       }
@@ -2271,6 +2341,16 @@
         }
       }
     },
+    "Current: %.1f°C": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前：%.1f°C"
+          }
+        }
+      }
+    },
     "Currently Active": {
       "localizations": {
         "zh-Hant": {
@@ -2491,6 +2571,16 @@
         }
       }
     },
+    "Difference:": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "差距："
+          }
+        }
+      }
+    },
     "Disabled": {
       "localizations": {
         "zh-Hant": {
@@ -2577,6 +2667,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "已停止放電。"
+          }
+        }
+      }
+    },
+    "Discharge to 10%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放電到 10%"
+          }
+        }
+      }
+    },
+    "Discharging to %lld% right now.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在放電到 %lld%。"
           }
         }
       }
@@ -3341,6 +3451,16 @@
         }
       }
     },
+    "Heat Protection is off.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高溫保護已關閉。"
+          }
+        }
+      }
+    },
     "Heat protection activated": {
       "localizations": {
         "zh-Hant": {
@@ -3761,6 +3881,16 @@
         }
       }
     },
+    "Instead of topping up at every small drop, let the battery float a few percent below the limit before charging again. Fewer tiny charge cycles.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不在每次小幅下降就補電，讓電池在上限下方浮動幾個百分點後才再充，減少零碎的充電循環。"
+          }
+        }
+      }
+    },
     "It stops automatically at 10%, or when you press Stop, then projects how long a full charge would last.": {
       "localizations": {
         "zh-Hant": {
@@ -3877,6 +4007,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "上次校正：–"
+          }
+        }
+      }
+    },
+    "Last calibration: %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次校正：%@"
+          }
+        }
+      }
+    },
+    "Last calibration: never": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次校正：從未"
           }
         }
       }
@@ -4381,6 +4531,16 @@
         }
       }
     },
+    "No limit: charges to 100%.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不設上限：會充到 100%。"
+          }
+        }
+      }
+    },
     "No rules. Add one to start watching.": {
       "localizations": {
         "zh-Hant": {
@@ -4437,6 +4597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "未安裝"
+          }
+        }
+      }
+    },
+    "Not active. Top Up returns to %lld% when you unplug.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未啟用。補滿後拔掉電源會回到 %lld%。"
           }
         }
       }
@@ -4891,6 +5061,16 @@
         }
       }
     },
+    "Pause charging above": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超過此溫度暫停充電"
+          }
+        }
+      }
+    },
     "Pause charging tonight": {
       "localizations": {
         "zh-Hant": {
@@ -4907,6 +5087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "暫停充電至明天上午 6 點。"
+          }
+        }
+      }
+    },
+    "Pause charging while the battery is hot. Heat is what wears a battery fastest.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池過熱時暫停充電。高溫是電池老化最快的原因。"
           }
         }
       }
@@ -5761,6 +5951,16 @@
         }
       }
     },
+    "Runs a full charge-discharge-recharge cycle to recalibrate the battery gauge. Keep your Mac plugged in throughout.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跑一次完整的充電、放電、再充電，重新校正電量計。過程中請保持接上電源。"
+          }
+        }
+      }
+    },
     "SMC Keys": {
       "localizations": {
         "zh-Hant": {
@@ -5817,6 +6017,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "已關閉航行模式。"
+          }
+        }
+      }
+    },
+    "Sailing Mode is off.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "航行模式已關閉。"
           }
         }
       }
@@ -7581,12 +7791,32 @@
         }
       }
     },
+    "When the battery is above the limit, run the Mac from the battery even though it is plugged in, until it drops to the limit.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電量高於上限時，即使接著電源也改用電池供電，直到降回上限。"
+          }
+        }
+      }
+    },
     "When thermal pressure reaches %@": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "熱壓力達到「%@」時"
+          }
+        }
+      }
+    },
+    "Will sail to %lld%.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "會降到 %lld% 再充。"
           }
         }
       }
