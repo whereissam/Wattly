@@ -50,10 +50,9 @@ struct CalibrationDetailView: View {
             if viewModel.isCalibrating, let state = viewModel.calibrationState {
                 calibrationSteps(state)
 
-                ProgressView(value: state.progress)
-                    .tint(.orange)
+                BrandProgressBar(value: state.progress)
 
-                StatusPill(text: state.phaseDescription, color: .orange)
+                StatusPill(text: state.phaseDescription, color: Brand.accent)
 
                 if let remaining = state.estimatedTimeRemaining, remaining > 60 {
                     let hours = Int(remaining) / 3600

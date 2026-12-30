@@ -40,8 +40,7 @@ struct CalibrationView: View {
                 }
 
                 // Progress bar
-                ProgressView(value: state.progress)
-                    .tint(.orange)
+                BrandProgressBar(value: state.progress)
 
                 // Description + time estimate
                 Text(state.phaseDescription)

@@ -9,6 +9,8 @@ struct StyledSlider: View {
     var disabled: Bool = false
     var suffix: String = ""
     var intOnly: Bool = true
+    /// Hide the editable value box when the caller shows the value itself.
+    var showsValue: Bool = true
 
     @State private var isDragging = false
     @State private var isEditing = false
@@ -18,7 +20,7 @@ struct StyledSlider: View {
     var body: some View {
         HStack(spacing: 10) {
             slider
-            valueField
+            if showsValue { valueField }
         }
         .opacity(disabled ? 0.4 : 1.0)
     }

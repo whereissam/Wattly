@@ -66,8 +66,7 @@ struct BenchmarkView: View {
 
         GroupedCard {
             VStack(alignment: .leading, spacing: 12) {
-                ProgressView(value: progress?.fraction ?? 0)
-                    .tint(.green)
+                BrandProgressBar(value: progress?.fraction ?? 0)
 
                 HStack(spacing: 0) {
                     metric("From", progress.map { "\($0.startPercent)%" } ?? "–")

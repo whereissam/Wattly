@@ -239,3 +239,28 @@ enum BatteryFormat {
     }
 }
 
+
+
+// MARK: - Progress bar
+
+/// Brand capsule bar in place of the stock linear ProgressView.
+/// `tint` nil = the green brand gradient.
+struct BrandProgressBar: View {
+    let value: Double          // 0...1
+    var tint: Color? = nil
+    var height: CGFloat = 6
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.08))
+                Capsule()
+                    .fill(tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(Brand.accentFill))
+                    .frame(width: max(height, proxy.size.width * min(max(value, 0), 1)))
+            }
+        }
+        .frame(height: height)
+        .accessibilityElement()
+        .accessibilityValue("\(Int((min(max(value, 0), 1) * 100).rounded()))%")
+    }
+}

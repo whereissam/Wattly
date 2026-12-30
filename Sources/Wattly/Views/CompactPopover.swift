@@ -11,25 +11,26 @@ struct CompactPopover: View {
     @State private var showWarnings = false
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 14) {
             bannerStack
             headerSection
 
+            hairline
             if showStats {
                 statsContent
-                    .padding(14)
-                    .glassCard(.subtle)
             } else {
                 limitCard
                 if viewModel.experimentalEnabled {
+                    hairline
                     modeCard
                 }
             }
 
+            hairline
             footerSection
         }
-        .padding(14)
-        .frame(width: 340)
+        .padding(16)
+        .frame(width: 320)
         .background(PageBackground().ignoresSafeArea())
     }
 
@@ -99,6 +100,13 @@ struct CompactPopover: View {
         .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
+    /// One quiet rule between sections; no nested cards.
+    private var hairline: some View {
+        Rectangle()
+            .fill(Color.primary.opacity(0.08))
+            .frame(height: 1)
+    }
+
     // MARK: - Header
 
     private var headerSection: some View {
@@ -155,7 +163,6 @@ struct CompactPopover: View {
                 .frame(width: 50, height: 50)
             }
         }
-        .padding(.horizontal, 4)
     }
 
     // MARK: - Limit card
@@ -164,21 +171,13 @@ struct CompactPopover: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Charge Limit")
-                    .scaledFont(.callout, weight: .semibold)
+                    .scaledFont(.callout, weight: .medium)
+                    .foregroundStyle(.secondary)
                 Spacer()
-                if viewModel.chargeControlEnabled && viewModel.supportsDischarge
-                    && viewModel.controlState?.isDischarging != true {
-                    Button {
-                        viewModel.updateDischargeEnabled(true)
-                    } label: {
-                        Label("Discharge", systemImage: "arrow.down")
-                            .lineLimit(1)
-                            .fixedSize()
-                    }
-                    .buttonStyle(.capsuleSmall)
-                    .disabled(!viewModel.canStartDischarge)
-                    .help("Drain back to the limit while plugged in")
-                }
+                Text("\(viewModel.chargeLimitPercent)%")
+                    .scaledFont(size: 22, weight: .semibold, design: .rounded, monospacedDigit: true)
+                    .foregroundStyle(viewModel.experimentalEnabled ? AnyShapeStyle(Brand.greenBright) : AnyShapeStyle(.secondary))
+                    .contentTransition(.numericText())
             }
 
             StyledSlider(
@@ -190,10 +189,28 @@ struct CompactPopover: View {
                 step: 5,
                 tint: Brand.accent,
                 disabled: !viewModel.experimentalEnabled,
-                suffix: "%"
+                suffix: "%",
+                showsValue: false
             )
 
-            condensedStatus
+            HStack(spacing: 8) {
+                condensedStatus
+                if viewModel.chargeControlEnabled && viewModel.supportsDischarge
+                    && viewModel.controlState?.isDischarging != true
+                    && viewModel.chargeOverride == nil {
+                    Button {
+                        viewModel.updateDischargeEnabled(true)
+                    } label: {
+                        Label("Discharge", systemImage: "arrow.down")
+                            .labelStyle(TightLabelStyle())
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                    .buttonStyle(.capsuleSmall)
+                    .disabled(!viewModel.canStartDischarge)
+                    .help("Drain back to the limit while plugged in")
+                }
+            }
 
             if shouldOfferWarningDetails {
                 warningToggleRow
@@ -202,8 +219,6 @@ struct CompactPopover: View {
                 reasonDisplay
             }
         }
-        .padding(14)
-        .glassCard(.subtle)
     }
 
     // MARK: - Mode card
@@ -215,7 +230,7 @@ struct CompactPopover: View {
                     get: { viewModel.currentMode },
                     set: { mode in withAnimation(.snappy(duration: 0.22)) { viewModel.setMode(mode) } }
                 ),
-                options: WattlyMode.selectableModes,
+                options: modeOptions,
                 label: { $0.displayName }
             )
             .frame(maxWidth: .infinity)
@@ -236,8 +251,14 @@ struct CompactPopover: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .padding(12)
-        .glassCard(.subtle)
+    }
+
+    /// The three presets, plus Custom while the settings match none of them,
+    /// so something is always shown as selected.
+    private var modeOptions: [WattlyMode] {
+        viewModel.currentMode == .custom
+            ? WattlyMode.selectableModes + [.custom]
+            : WattlyMode.selectableModes
     }
 
     private struct QuickAction {
@@ -586,7 +607,7 @@ struct CompactPopover: View {
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 2)
     }
 
     // MARK: - Helpers

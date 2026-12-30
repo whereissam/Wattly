@@ -414,6 +414,8 @@ struct DashboardView: View {
             Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
                 .scaledFont(size: 56, weight: .semibold, design: .rounded, monospacedDigit: true)
                 .contentTransition(.numericText())
+                .lineLimit(1)
+                .fixedSize()   // never break "100%" across lines; the summary wraps instead
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(heroSummary)
