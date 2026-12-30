@@ -155,6 +155,8 @@ public final class ChargeLimitController: @unchecked Sendable {
     private var _inhibitActive = false
     private var _dischargeEnabled = false
     private var _dischargeActive = false
+    /// A discharge start is waiting on the helper (see startDischarge).
+    private var _dischargePending = false
     private var _preventSleepUntilLimit = false
     private var _lastLEDValue: UInt8 = 0x01  // Track to avoid redundant writes
     private var _sailingModeEnabled = false
@@ -461,8 +463,20 @@ public final class ChargeLimitController: @unchecked Sendable {
     }
 
     private func startDischarge() {
+        // One attempt at a time: evaluate() runs on every battery update, and
+        // overlapping attempts kept colliding with the helper's 5 s write limit.
+        let (alreadyInhibited, inFlight) = lock.withLock { () -> (Bool, Bool) in
+            let busy = _dischargePending
+            _dischargePending = true
+            return (_inhibitActive, busy)
+        }
+        guard !inFlight else { return }
+
         Task {
-            guard await Self.retryingRateLimit({ try await self.helperClient.setInhibitCharging(enabled: true) }) else { return }
+            defer { lock.withLock { _dischargePending = false } }
+            if !alreadyInhibited {
+                guard await Self.retryingRateLimit({ try await self.helperClient.setInhibitCharging(enabled: true) }) else { return }
+            }
             // Back-to-back with the inhibit write, so it usually hits the
             // helper's one-write-per-5s limit; it was always rejected before.
             let discharging = await Self.retryingRateLimit { try await self.helperClient.setForceDischarge(enabled: true) }
