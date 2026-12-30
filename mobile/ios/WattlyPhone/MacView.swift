@@ -77,7 +77,7 @@ struct MacDetailView: View {
             VStack(spacing: 12) {
                 statusBanner
                 if let s = link.snapshot, s.macName == peer.name {
-                    ForEach(s.phones ?? [], id: \.name) { PhoneBatteryCard(phone: $0, mac: nil) }
+                    ForEach(Array((s.phones ?? []).enumerated()), id: \.offset) { PhoneBatteryCard(phone: $0.element, mac: nil) }
                     if s.phoneToolsInstalled == false { ToolsMissingCard() }
                     if let port = s.phonePort { PortCard(port: port, highlight: true) }
                     macPower(s)

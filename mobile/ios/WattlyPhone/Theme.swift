@@ -50,11 +50,12 @@ struct Pill: View {
 
 enum Fmt {
     static func watts(_ w: Double?) -> String {
-        guard let w else { return "—" }
+        guard let w, w.isFinite, abs(w) < 100_000 else { return "—" }
         return abs(w) >= 10 ? String(format: "%.1f W", w) : String(format: "%.2f W", w)
     }
     static func minutes(_ m: Double?) -> String {
-        guard let m, m.isFinite, m > 0 else { return "—" }
+        // Values come from the network too: reject anything that would trap in Int().
+        guard let m, m.isFinite, m > 0, m < 100_000 else { return "—" }
         let mm = Int(m.rounded())
         return mm >= 60 ? "\(mm / 60) h \(mm % 60) min" : "\(mm) min"
     }

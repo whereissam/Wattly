@@ -108,7 +108,8 @@ enum LinkMapper {
     }
 
     static func phone(_ p: ConnectedPhoneBattery) -> LinkPhone {
-        LinkPhone(name: p.name, productType: p.productType, percent: p.percent, isCharging: p.isCharging,
+        // The link is not encrypted yet, so never send the owner's device name ("Sam's iPhone").
+        LinkPhone(name: genericName(p.productType), productType: p.productType, percent: p.percent, isCharging: p.isCharging,
                   externalConnected: p.externalConnected, voltageMillivolts: p.voltageMillivolts,
                   amperageMilliamps: p.amperageMilliamps, powerInMilliwatts: p.powerInMilliwatts,
                   batteryPowerMilliwatts: p.batteryPowerMilliwatts, systemLoadMilliwatts: p.systemLoadMilliwatts,
@@ -145,6 +146,13 @@ enum LinkMapper {
         }
         return LinkPort(number: p.portNumber, name: p.name, active: p.connectionActive, headline: p.headline,
                         cable: cable, charger: charger, devices: devices, notes: notes)
+    }
+
+    static func genericName(_ productType: String?) -> String {
+        guard let t = productType else { return "iPhone" }
+        if t.hasPrefix("iPad") { return "iPad" }
+        if t.hasPrefix("iPod") { return "iPod" }
+        return "iPhone"
     }
 
     private static func flatten(_ tree: [ConnectedDevice]) -> [String] {

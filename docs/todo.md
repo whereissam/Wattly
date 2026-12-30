@@ -1457,7 +1457,9 @@
 * [ ] **Link: encrypt and authenticate the Mac** — the code and snapshot travel in cleartext on the LAN and the
   phone trusts the Bonjour name, so a fake "Mac" could collect the code. Impact is low (read-only charging data,
   opt-in), but the fix is a design project: PAKE pairing (a 6-digit code as a TLS-PSK is brute-forceable offline)
-  that yields a long-term key, then TLS-PSK on `NWListener`/`NWConnection` with the Mac's key pinned.
+  that yields a long-term key, then TLS-PSK on `NWListener`/`NWConnection` with the Mac's key pinned. Until then
+  the app sends the code automatically to the last Mac (needed for measured watts on the iPhone tab) and the
+  link carries no device names (phones are sent as "iPhone"/"iPad").
 * [ ] **Check on real hardware** — needs the user's devices: Android watts/sign on their phone model; iPhone
   estimate vs. a USB-C meter; Mac link with the iPhone actually plugged into the Mac (which port the device tree
   lands on when a charger is on another port).

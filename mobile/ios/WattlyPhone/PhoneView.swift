@@ -54,7 +54,7 @@ struct PhoneView: View {
         let w = p.chargerWatts ?? p.batteryWatts
         return VStack(spacing: 6) {
             HStack(alignment: .lastTextBaseline, spacing: 4) {
-                Text(verbatim: String(format: abs(w) >= 10 ? "%.1f" : "%.2f", w))
+                Text(verbatim: Fmt.watts(w).replacingOccurrences(of: " W", with: ""))
                     .font(.system(size: 84, weight: .bold, design: .rounded))
                     .foregroundStyle(p.isCharging ? Palette.lime : .primary)
                 Text(verbatim: "W").font(.system(size: 32)).foregroundStyle(Palette.dim)
