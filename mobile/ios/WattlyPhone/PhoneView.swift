@@ -18,7 +18,9 @@ struct PhoneView: View {
                     hero
                 }
                 statusCard
-                if let start = model.sessionStart, let level = model.level { sessionCard(start: start, level: level) }
+                if let start = model.sessionStart, let level = model.level, level > start.level || model.isCharging {
+                    sessionCard(start: start, level: level)
+                }
                 if measured == nil { limitsCard }
                 tipsCard
             }
@@ -68,7 +70,15 @@ struct PhoneView: View {
 
     private var heroCaption: LocalizedStringKey {
         if !model.isCharging { return model.isPlugged ? "Plugged in, not charging" : "Plug in to estimate charging watts" }
-        return model.estimatedWatts == nil ? "Measuring… needs two 1% steps" : "Estimated power into the battery"
+        guard let rate = model.rate else {
+            return model.estimator.stepSize == 5
+                ? "Measuring… iOS reports this battery in 5% steps, so the first number takes a while. Keep Wattly open."
+                : "Measuring… the first number shows after the battery gains a step. Keep Wattly open."
+        }
+        let since = rate.since.formatted(date: .omitted, time: .shortened)
+        return rate.quality == .precise
+            ? "Estimated power into the battery"
+            : "Rough average since \(since). Keep Wattly open for a closer number."
     }
 
     private var stateLabel: LocalizedStringKey {
@@ -84,23 +94,24 @@ struct PhoneView: View {
         CardBox(title: Device.text("This iPhone", "This iPad")) {
             KV(label: "Model", value: DeviceBattery.modelIdentifier)
             KV(label: "Battery size", value: "\(model.capacityMah) mAh" + (model.capacityIsGuess ? " ?" : ""))
-            KV(label: "Speed", value: model.estimator.percentPerMinute(now: model.now).map { String(format: "%.2f %%/min", $0) } ?? "—")
+            KV(label: "Speed", value: model.rate.map { String(format: "%.2f %%/min", $0.percentPerMinute) } ?? "—")
+            if let step = model.estimator.stepSize { KV(label: "Level steps", value: "\(step)%") }
             KV(label: "Thermal state", value: thermalLabel)
         }
     }
 
-    private func sessionCard(start: (time: Date, level: Int), level: Int) -> some View {
+    private func sessionCard(start: ChargeRateEstimator.Step, level: Int) -> some View {
         CardBox(title: "This charge") {
             KV(label: "Started", value: start.time.formatted(date: .omitted, time: .shortened) + " · \(start.level)%")
             KV(label: "Added", value: "+\(max(0, level - start.level))%")
-            if level < 80 { KV(label: "To 80%", value: Fmt.minutes(model.estimator.minutes(from: level, to: 80, now: model.now))) }
-            if level < 100 { KV(label: "To 100% (at this speed)", value: Fmt.minutes(model.estimator.minutes(from: level, to: 100, now: model.now))) }
+            if level < 80 { KV(label: "To 80%", value: Fmt.minutes(model.estimator.minutes(from: level, to: 80))) }
+            if level < 100 { KV(label: "To 100% (at this speed)", value: Fmt.minutes(model.estimator.minutes(from: level, to: 100))) }
         }
     }
 
     private var limitsCard: some View {
         CardBox(title: "Why an estimate?") {
-            Text("iOS does not let apps read charging watts, voltage, current or the cable. Wattly times each 1% step and multiplies by your battery size.")
+            Text("iOS does not let apps read charging watts, voltage, current or the cable. Wattly times how fast the level rises and multiplies by your battery size. iOS pauses apps in the background, so keep Wattly open while charging for the best number.")
                 .font(.subheadline).foregroundStyle(Palette.dim)
             Text(Device.text("For exact numbers and cable details, plug the iPhone into a Mac running Wattly and open the Mac tab.", "For exact numbers and cable details, plug the iPad into a Mac running Wattly and open the Mac tab."))
                 .font(.subheadline).foregroundStyle(Palette.dim)

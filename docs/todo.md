@@ -1454,6 +1454,11 @@
 * [x] **iPad** (2026-12-30, `feat/mobile-apps`) — universal app (`TARGETED_DEVICE_FAMILY 1,2`, all iPad
   orientations), iPad wording and tab label, readable-width cards, 8000 mAh fallback for unknown iPads; checked on
   the iPad Air 11" simulator in portrait and landscape. The Mac reader already reads USB-connected iPads.
+* [x] **iPhone-only estimate showed nothing** (2026-12-30, `feat/mobile-apps`) — after +10% on a wall charger the
+  iPhone tab stayed at "--". Causes: iOS pauses the app in the background, newer iOS reports the level in 5% steps,
+  and steps more than 15 min apart were thrown away. `ChargeRateEstimator` now keeps state across background and
+  relaunch (UserDefaults), shows a rough average when it missed the step times, a precise rate when it saw two
+  steps happen, and detects the step size; tests in `ChargeRateEstimatorTests`.
 * [ ] **Bundle the iPhone reader instead of Homebrew** — today the Mac needs `brew install libimobiledevice`.
   Shipping it inside the app (LGPL, dynamic link) or calling Apple's MobileDevice.framework needs a
   packaging/licensing decision.

@@ -62,16 +62,6 @@
         }
       }
     },
-    "Measuring… needs two 1% steps": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "測量中…需要經過兩個 1% 變化"
-          }
-        }
-      }
-    },
     "Estimated power into the battery": {
       "localizations": {
         "zh-Hant": {
@@ -228,16 +218,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "為什麼是估計值？"
-          }
-        }
-      }
-    },
-    "iOS does not let apps read charging watts, voltage, current or the cable. Wattly times each 1% step and multiplies by your battery size.": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iOS 不允許 App 讀取充電瓦數、電壓、電流或線材資訊。Wattly 計算每 1% 花多久，再乘上電池容量。"
           }
         }
       }
@@ -898,6 +878,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "「Mac」分頁顯示執行 Wattly 的 Mac 實際量測到的數值：充電器的功率規格、線材 e-marker 晶片（規格、廠商、速度），以及 iPad 接在 Mac 上時所用的那條線。"
+          }
+        }
+      }
+    },
+    "Measuring… iOS reports this battery in 5% steps, so the first number takes a while. Keep Wattly open.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "量測中… iOS 以 5% 為單位回報電量，第一個數字需要一點時間。請保持 Wattly 開著。"
+          }
+        }
+      }
+    },
+    "Measuring… the first number shows after the battery gains a step. Keep Wattly open.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "量測中… 電量上升一格後就會顯示第一個數字。請保持 Wattly 開著。"
+          }
+        }
+      }
+    },
+    "Rough average since %@. Keep Wattly open for a closer number.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自 %@ 起的粗略平均。保持 Wattly 開著可得到更準的數字。"
+          }
+        }
+      }
+    },
+    "Level steps": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電量刻度"
+          }
+        }
+      }
+    },
+    "iOS does not let apps read charging watts, voltage, current or the cable. Wattly times how fast the level rises and multiplies by your battery size. iOS pauses apps in the background, so keep Wattly open while charging for the best number.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 不讓 App 讀取充電瓦數、電壓、電流或線材。Wattly 量測電量上升的速度，再乘上電池容量。iOS 會暫停背景中的 App，充電時保持 Wattly 開著，數字最準。"
           }
         }
       }
