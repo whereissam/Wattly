@@ -134,9 +134,11 @@ struct AlertsView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Toggle("Enabled", isOn: rule.enabled)
+                // PillToggleStyle draws its label even under labelsHidden(); name it for VoiceOver only.
+                Toggle("", isOn: rule.enabled)
                     .toggleStyle(.pill)
                     .labelsHidden()
+                    .accessibilityLabel("Enabled")
             }
 
             Divider()
@@ -145,9 +147,10 @@ struct AlertsView: View {
                 thresholdRow(rule)
 
                 settingRow("Notify when cleared") {
-                    Toggle("Notify when cleared", isOn: rule.resolve)
+                    Toggle("", isOn: rule.resolve)
                         .toggleStyle(.pill)
                         .labelsHidden()
+                        .accessibilityLabel("Notify when cleared")
                 }
 
                 settingRow("Cooldown") {
