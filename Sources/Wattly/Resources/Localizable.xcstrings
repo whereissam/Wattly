@@ -351,6 +351,16 @@
         }
       }
     },
+    "Above your limit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高於上限"
+          }
+        }
+      }
+    },
     "Active": {
       "localizations": {
         "zh-Hant": {
@@ -1751,6 +1761,16 @@
         }
       }
     },
+    "Charge to 100% once, back to your limit after unplugging": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單次充到 100%，拔掉電源後回到上限"
+          }
+        }
+      }
+    },
     "Charge to 100% until you unplug, then revert to your normal limit.": {
       "localizations": {
         "zh-Hant": {
@@ -1991,26 +2011,6 @@
         }
       }
     },
-    "Charging to 100% now. %@": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在充到 100%。%@"
-          }
-        }
-      }
-    },
-    "Charging to 100% now. It returns to %lld%% after unplug.": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在充到 100%。拔掉電源後回到 %lld%%。"
-          }
-        }
-      }
-    },
     "Charging to 100% — reverts on unplug": {
       "localizations": {
         "zh-Hant": {
@@ -2027,6 +2027,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "正從 %lld%% 充到 100%%，拔除電源後恢復為 %lld%%。"
+          }
+        }
+      }
+    },
+    "Charging to 100%% now. %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在充到 100%%。%@"
+          }
+        }
+      }
+    },
+    "Charging to 100%% now. It returns to %lld%% after unplug.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在充到 100%%。拔掉電源後回到 %lld%%。"
+          }
+        }
+      }
+    },
+    "Charging to 100%% once. %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單次充到 100%%。%@"
+          }
+        }
+      }
+    },
+    "Charging to 100%% once. It goes back to %lld%% after you unplug.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單次充到 100%%。拔掉電源後回到 %lld%%。"
           }
         }
       }
@@ -2737,6 +2777,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "接上電源時主動放電回到上限"
+          }
+        }
+      }
+    },
+    "Drain to the limit while plugged in": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接著電源時放電到上限"
+          }
+        }
+      }
+    },
+    "Draining back to %lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在放電回到 %lld%%"
           }
         }
       }
@@ -4091,6 +4151,16 @@
         }
       }
     },
+    "Limit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限"
+          }
+        }
+      }
+    },
     "Limit %lld%%": {
       "localizations": {
         "zh-Hant": {
@@ -5217,6 +5287,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "已暫停（系統睡眠中）"
+          }
+        }
+      }
+    },
+    "Paused: the battery is warm": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停：電池偏熱"
+          }
+        }
+      }
+    },
+    "Paused: too warm": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停：過熱"
           }
         }
       }
@@ -6901,6 +6991,16 @@
         }
       }
     },
+    "Tap Discharge to bring it down now.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按「放電」可以馬上降下來。"
+          }
+        }
+      }
+    },
     "Target": {
       "localizations": {
         "zh-Hant": {
@@ -7087,6 +7187,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "轉接器正在供電給 Mac，電池靜置中：沒有充電也沒有放電。"
+          }
+        }
+      }
+    },
+    "The battery is at %.0f°C, above your %lld°C heat limit. Charging resumes once it cools down.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池目前 %.0f°C，高於你設定的 %lld°C。降溫後會恢復充電。"
+          }
+        }
+      }
+    },
+    "The battery is at %lld%%, above your %lld%% limit. It stays plugged in, but the Mac runs on the battery until it reaches %lld%%; then the adapter takes over again.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池目前 %1$lld%%，高於你設定的 %2$lld%% 上限。雖然接著電源，Mac 會先用電池供電，直到降到 %3$lld%%，之後再改回轉接器供電。"
+          }
+        }
+      }
+    },
+    "The battery is at %lld%%, above your %lld%% limit. This happens when it charged while Wattly wasn't running, for example while the Mac was off. Charging stays paused, so it comes down as you use the Mac.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池目前 %1$lld%%，高於你設定的 %2$lld%% 上限。通常是 Wattly 沒在執行時（例如關機時）充上去的。充電會保持暫停，使用 Mac 時電量就會慢慢降下來。"
           }
         }
       }
@@ -7437,6 +7567,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "已開始補充電量（旅行模式）"
+          }
+        }
+      }
+    },
+    "Topping up": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補充中"
+          }
+        }
+      }
+    },
+    "Topping up to 100%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在補充到 100%"
           }
         }
       }
