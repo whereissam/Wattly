@@ -164,6 +164,8 @@ public final class ChargeLimitController: @unchecked Sendable {
     private var _heatProtectionActive = false
     private var _lastInhibitReason: InhibitReason?
     private var _skipResetOnStop = false
+    /// Charging was blocked only because the Mac went to sleep.
+    private var _sleepInhibited = false
     private let lock = NSLock()
 
     private let monitor = PowerSourceMonitor()
@@ -208,17 +210,25 @@ public final class ChargeLimitController: @unchecked Sendable {
             self?.onDegradedTooLong?()
         }
 
-        // A discharge left on by a previous run (crash, relaunch, update) is
-        // invisible to this one: the Mac reports no adapter, so nothing would
-        // stop it at the limit. Clear it; evaluate() starts it again if needed.
-        Task { await Self.retryingRateLimit { try await self.helperClient.setForceDischarge(enabled: false) } }
+        // Read what a previous run left in the SMC (the helper keeps the
+        // limit across restarts). A leftover discharge is then known, so
+        // evaluate() stops it at the limit even though the Mac reports no
+        // adapter while it runs. Clearing it blindly here cost a write slot
+        // (one per 5 s) and delayed re-applying the limit after a relaunch.
+        Task {
+            await self.reconcileWithSMC()
+            self.evaluateNow()
+        }
 
         monitor.start { [weak self] event, status in
             self?.handlePowerEvent(event, status: status)
         }
 
         sleepWake.start(
-            onSleep: { [weak self] in self?.handleSleep() },
+            onSleep: { [weak self] done in
+                guard let self else { return done() }
+                self.handleSleep(done: done)
+            },
             onWake: { [weak self] in self?.handleWake() }
         )
 
@@ -645,42 +655,58 @@ public final class ChargeLimitController: @unchecked Sendable {
 
     // MARK: - Sleep/Wake
 
-    private func handleSleep() {
+    /// `done` lets the Mac sleep; it is called once "stop charging" has
+    /// reached the SMC, so the write can't be cut off by the sleep.
+    private func handleSleep(done: @escaping @Sendable () -> Void) {
         lock.lock()
         let wasMonitoring = (_state == .monitoring)
-        let shouldInhibitOnSleep = inhibitChargingOnSleep && _limitPercent < 100
+        let shouldInhibitOnSleep = inhibitChargingOnSleep && _limitPercent < 100 && !_inhibitActive
         _state = .paused
+        _sleepInhibited = false
         lock.unlock()
 
         stopPeriodicCheck()
         releaseSleepAssertion()
 
-        if shouldInhibitOnSleep && wasMonitoring {
-            Task {
-                await Self.retryingRateLimit { try await self.helperClient.setInhibitCharging(enabled: true) }
-            }
-        }
-
         if wasMonitoring {
             publishState()
+        }
+
+        guard shouldInhibitOnSleep && wasMonitoring else { return done() }
+        Task {
+            // One quick retry only: the system waits for us.
+            let ok = await Self.retryingRateLimit(attempts: 2, delayNanos: 2_000_000_000) {
+                try await self.helperClient.setInhibitCharging(enabled: true)
+            }
+            lock.withLock { _sleepInhibited = ok }
+            done()
         }
     }
 
     private func handleWake() {
-        lock.lock()
-        _state = .monitoring
-        // SMC registers may have been reset during sleep, so we can't trust
-        // _inhibitActive/_dischargeActive. Clear to force evaluate() to re-apply.
-        _inhibitActive = false
-        _dischargeActive = false
-        lock.unlock()
+        let wasSleepInhibited = lock.withLock { () -> Bool in
+            guard _state == .paused else { return false }
+            _state = .monitoring
+            let v = _sleepInhibited
+            _sleepInhibited = false
+            return v
+        }
 
         startPeriodicCheck()
         publishState()
 
-        // Adaptive re-verify: macOS often resets CH0C during the first seconds after wake.
-        // Step 1: Evaluate immediately
-        evaluateNow()
+        // The SMC may have changed while asleep: read it rather than guess.
+        // Charging we paused only for the sleep is resumed here; evaluate()
+        // blocks it again if the battery is at the limit.
+        Task {
+            if wasSleepInhibited {
+                if await Self.retryingRateLimit({ try await self.helperClient.setInhibitCharging(enabled: false) }) {
+                    lock.withLock { _inhibitActive = false }
+                }
+            }
+            await self.reconcileWithSMC()
+            self.evaluateNow()
+        }
 
         // Step 2: Re-check after 5s (macOS may overwrite our SMC write)
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5.0) { [weak self] in
@@ -703,10 +729,44 @@ public final class ChargeLimitController: @unchecked Sendable {
         let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
         timer.schedule(deadline: .now() + checkInterval, repeating: checkInterval)
         timer.setEventHandler { [weak self] in
-            self?.evaluateNow()
+            guard let self else { return }
+            Task {
+                await self.reconcileWithSMC()
+                self.evaluateNow()
+            }
         }
         timer.resume()
         checkTimer = timer
+    }
+
+    /// Take the charging keys' real state from the SMC instead of trusting
+    /// what we last wrote. Runs at start and on every 30 s check.
+    /// - The helper may have cleared them (update, reinstall, crash), and the
+    ///   cached "inhibiting" flag then let the Mac charge to 100%.
+    /// - The limit now survives an app restart (the helper keeps it), so a
+    ///   fresh start must know charging is already blocked, or it never
+    ///   resumes at the lower bound.
+    func reconcileWithSMC() async {
+        let keys = hardwareInfo.smcKeys
+        var smcInhibit: Bool?
+        var smcDischarge: Bool?
+        if let key = keys.inhibitChargingKey ?? keys.inhibitChargingFallbackKey,
+           let value = try? await helperClient.readSMCKey(key) {
+            smcInhibit = value != 0
+        }
+        if let key = keys.forceDischargeKey,
+           let value = try? await helperClient.readSMCKey(key) {
+            smcDischarge = value != 0
+        }
+        let changed = lock.withLock { () -> Bool in
+            // A write in flight is about to change the keys; don't race it.
+            guard !_dischargePending else { return false }
+            var changed = false
+            if let smcInhibit, smcInhibit != _inhibitActive { _inhibitActive = smcInhibit; changed = true }
+            if let smcDischarge, smcDischarge != _dischargeActive { _dischargeActive = smcDischarge; changed = true }
+            return changed
+        }
+        if changed { publishState() }
     }
 
     private func stopPeriodicCheck() {

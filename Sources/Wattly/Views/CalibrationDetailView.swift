@@ -1,7 +1,7 @@
 import SwiftUI
 import WattlyKit
 
-/// Full calibration view — AlDente-style vertical list layout.
+/// Full calibration view — vertical list layout.
 struct CalibrationDetailView: View {
     @ObservedObject var viewModel: AppViewModel
     @State private var showResetConfirmation = false

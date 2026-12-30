@@ -398,7 +398,7 @@ struct DashboardView: View {
         }
     }
 
-    /// AlDente-style: label and value on the page, chart in its own box.
+    /// Label and value on the page, chart in its own box.
     private func chartCard<ChartContent: View>(title: LocalizedStringKey, value: String, detail: String?,
                                                secondTitle: LocalizedStringKey? = nil, secondValue: String? = nil,
                                                icon: String? = nil,

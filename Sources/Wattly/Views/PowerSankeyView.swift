@@ -79,7 +79,7 @@ struct PowerSankeyView: View {
     // MARK: - Diagram
 
     /// Tiles on both sides; each band runs between its slice of the source
-    /// tile and the whole destination tile, so ends line up (AlDente-style).
+    /// tile and the whole destination tile, so ends line up.
     private func diagram(_ links: [Link]) -> some View {
         GeometryReader { geo in
             let height = geo.size.height

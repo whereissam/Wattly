@@ -2,7 +2,7 @@ import SwiftUI
 import ServiceManagement
 import WattlyKit
 
-/// General settings — AlDente-style vertical list layout.
+/// General settings — vertical list layout.
 struct GeneralSettingsView: View {
     @ObservedObject var viewModel: AppViewModel
 

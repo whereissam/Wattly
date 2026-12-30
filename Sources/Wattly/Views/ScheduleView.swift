@@ -1,7 +1,7 @@
 import SwiftUI
 import WattlyKit
 
-/// Schedule management — AlDente-style vertical list layout.
+/// Schedule management — vertical list layout.
 struct ScheduleView: View {
     @ObservedObject var viewModel: AppViewModel
     @State private var showAddSheet = false

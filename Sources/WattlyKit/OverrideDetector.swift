@@ -109,7 +109,10 @@ public final class OverrideDetector: @unchecked Sendable {
     public func detect() -> [OverrideCause] {
         var causes: [OverrideCause] = []
 
-        if isOptimizedChargingEnabled() {
+        // macOS's own report of Optimized Charging holding the battery right
+        // now, with the preference as a fallback where it can't be read.
+        let engaged = SystemChargeLimit.shared.optimizedChargingState?.engaged
+        if engaged ?? isOptimizedChargingEnabled() {
             causes.append(.optimizedChargingEnabled)
         }
 

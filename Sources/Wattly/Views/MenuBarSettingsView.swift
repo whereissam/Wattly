@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Menu bar display settings — AlDente-style vertical list layout.
+/// Menu bar display settings — vertical list layout.
 struct MenuBarSettingsView: View {
     @ObservedObject var viewModel: AppViewModel
 
