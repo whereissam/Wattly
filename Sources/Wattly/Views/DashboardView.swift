@@ -90,7 +90,8 @@ struct DashboardView: View {
         let flow = viewModel.powerFlow
         let watts = flow.map { $0.systemWattsKnown ? $0.systemWatts : max($0.batteryWatts, $0.adapterWatts) }
         return chartCard(title: "Power Flow",
-                         value: watts.map { String(format: "%.1f W", $0) } ?? "—",
+                         // "—" until there is a reading, not a 0.0 W that contradicts "measuring".
+                         value: watts.flatMap { $0 > 0.05 ? String(format: "%.1f W", $0) : nil } ?? "—",
                          detail: flow.map(flowState),
                          icon: "bolt.horizontal") {
             if let flow {
