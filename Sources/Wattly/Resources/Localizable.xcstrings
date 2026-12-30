@@ -4411,6 +4411,16 @@
         }
       }
     },
+    "Needs a few days of history. Wattly records one point a day.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要幾天的歷史資料。Wattly 每天記錄一個點。"
+          }
+        }
+      }
+    },
     "Never": {
       "localizations": {
         "zh-Hant": {
