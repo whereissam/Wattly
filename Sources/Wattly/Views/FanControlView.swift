@@ -78,6 +78,8 @@ struct FanControlView: View {
     @AppStorage("fanCustomCurvePoints") private var curvePointsJSON: String = ""
 
     @State private var points: [FanCurvePoint] = FanControlView.defaultPoints
+    /// Applies a manual speed shortly after the slider stops moving.
+    @State private var applyDebounce: Task<Void, Never>?
 
     init(viewModel: AppViewModel) {
         self.viewModel = viewModel
@@ -254,17 +256,16 @@ struct FanControlView: View {
                 Text("Manual target")
                     .scaledFont(.headline)
                 Spacer()
-                Text("\(Int(manualRPM)) rpm")
-                    .scaledFont(.title3, weight: .semibold, monospacedDigit: true)
             }
-            Slider(
-                value: $manualRPM,
-                in: sliderRange,
-                step: 50,
-                onEditingChanged: { editing in
-                    if !editing { Task { await fan.apply(.manual(rpm: manualRPM)) } }
+            StyledSlider(value: $manualRPM, range: sliderRange, step: 50, suffix: " rpm")
+                .onChange(of: manualRPM) { _, rpm in
+                    applyDebounce?.cancel()
+                    applyDebounce = Task {
+                        try? await Task.sleep(nanoseconds: 400_000_000)
+                        guard !Task.isCancelled else { return }
+                        await fan.apply(.manual(rpm: rpm))
+                    }
                 }
-            )
             Text("The thermal safety guard still overrides manual speeds if temperatures exceed the ceiling.")
                 .scaledFont(.caption)
                 .foregroundStyle(.secondary)
@@ -298,18 +299,20 @@ struct FanControlView: View {
                 Button {
                     addPoint()
                 } label: { Label("Add point", systemImage: "plus") }
+                    .buttonStyle(.capsuleSmall)
                 Button {
                     removeLastInteriorPoint()
                 } label: { Label("Remove point", systemImage: "minus") }
+                    .buttonStyle(.capsuleSmall)
                     .disabled(points.count <= 2)
                 Spacer()
                 Button {
                     Task { await applyCurve() }
                 } label: {
                     if fan.isApplying { ProgressView().controlSize(.small) }
-                    else { Text("Apply curve").fontWeight(.semibold) }
+                    else { Text("Apply curve") }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.capsuleProminentSmall)
             }
         }
         .glassCard(.standard)

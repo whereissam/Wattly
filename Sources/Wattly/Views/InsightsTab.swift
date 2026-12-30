@@ -133,6 +133,7 @@ struct InsightsTab: View {
                         if let v = value.as(Double.self) {
                             Text(String(format: "%.1f%%", v))
                                 .scaledFont(size: 9, design: .monospaced)
+                                .fixedSize()
                         }
                     }
                 }
@@ -176,6 +177,7 @@ struct InsightsTab: View {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
                                 .scaledFont(size: 9, design: .monospaced)
+                                .fixedSize()
                         }
                     }
                 }
@@ -234,6 +236,7 @@ struct InsightsTab: View {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
                                 .scaledFont(size: 9, design: .monospaced)
+                                .fixedSize()
                         }
                     }
                 }
@@ -375,7 +378,8 @@ struct InsightsTab: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(.quaternary.opacity(0.5), in: Capsule())
+        .background(Capsule().fill(Color.primary.opacity(0.06)))
+        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
     }
 
     // MARK: - Card Container

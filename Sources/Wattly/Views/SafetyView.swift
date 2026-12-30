@@ -65,12 +65,13 @@ struct SafetyView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionRow(Image(systemName: "shield"), "Discharge Protection",
                        tooltip: "Battery will never be drained below this level.") {
-                StyledPicker(
-                    selection: Binding(
+                ValueStepper(
+                    value: Binding(
                         get: { viewModel.hardFloor },
                         set: { viewModel.updateHardFloor($0) }
                     ),
-                    options: [10, 15, 20, 25, 30],
+                    range: 10...30,
+                    step: 5,
                     label: { "\($0)%" }
                 )
             }

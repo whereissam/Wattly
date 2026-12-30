@@ -42,7 +42,7 @@ struct CalibrationDetailView: View {
                             Text("Start Calibration")
                         }
                     }
-                    .buttonStyle(.capsuleSmall)
+                    .buttonStyle(.capsuleProminentSmall)
                     .disabled(!viewModel.canStartCalibration || viewModel.isCalibrationDisabledByPolicy)
                 }
             }
