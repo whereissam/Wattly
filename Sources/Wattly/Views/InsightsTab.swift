@@ -129,11 +129,10 @@ struct InsightsTab: View {
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
-                    AxisValueLabel {
+                    AxisValueLabel(horizontalSpacing: 8) {
                         if let v = value.as(Double.self) {
                             Text(String(format: maxHealth - minHealth < 4 ? "%.1f%%" : "%.0f%%", v))
                                 .scaledFont(.caption2, monospacedDigit: true)
-                                .fixedSize()
                         }
                     }
                 }
@@ -170,11 +169,10 @@ struct InsightsTab: View {
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
-                    AxisValueLabel {
+                    AxisValueLabel(horizontalSpacing: 8) {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
                                 .scaledFont(.caption2, monospacedDigit: true)
-                                .fixedSize()
                         }
                     }
                 }
@@ -227,11 +225,10 @@ struct InsightsTab: View {
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
-                    AxisValueLabel {
+                    AxisValueLabel(horizontalSpacing: 8) {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
                                 .scaledFont(.caption2, monospacedDigit: true)
-                                .fixedSize()
                         }
                     }
                 }
