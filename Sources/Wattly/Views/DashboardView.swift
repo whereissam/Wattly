@@ -293,6 +293,7 @@ struct DashboardView: View {
                             Text(String(format: String(localized: "avg %.1f W"), avg))
                                 .scaledFont(.caption2, monospacedDigit: true)
                                 .foregroundStyle(.orange)
+                                .fixedSize()
                         }
                 }
                 .chartYAxis {
@@ -441,8 +442,9 @@ struct DashboardView: View {
     }
 
     private var timeAxis: some AxisContent {
+        // 24-hour "14:16": no "下午" / "PM" eating the width in narrow charts.
         AxisMarks(values: .automatic(desiredCount: 3)) { _ in
-            AxisValueLabel(format: .dateTime.hour().minute())
+            AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(), collisionResolution: .greedy)
         }
     }
 
