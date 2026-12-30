@@ -100,7 +100,7 @@ struct DashboardView: View {
     // MARK: - Spec sheets
 
     private var batterySpecsCard: some View {
-        MetricCard(title: "Battery Specs", icon: Image(systemName: "bolt.fill"), iconColor: .secondary) {
+        MetricCard(title: "Battery Specs", icon: Image(systemName: "bolt.fill"), iconColor: .secondary, fillsHeight: true) {
             VStack(alignment: .leading, spacing: 7) {
                 if let status = viewModel.batteryStatus {
                     specRow("Current", String(format: "%.2f A", status.amperage / 1000))
@@ -121,7 +121,7 @@ struct DashboardView: View {
     }
 
     private var healthCard: some View {
-        MetricCard(title: "Battery Health", icon: Image(lucide: Lucide.heartPulse), iconColor: .secondary) {
+        MetricCard(title: "Battery Health", icon: Image(lucide: Lucide.heartPulse), iconColor: .secondary, fillsHeight: true) {
             VStack(alignment: .leading, spacing: 7) {
                 if let status = viewModel.batteryStatus {
                     specRow("Design capacity", "\(status.designCapacity) mAh")
@@ -142,7 +142,7 @@ struct DashboardView: View {
     }
 
     private var powerAdapterCard: some View {
-        MetricCard(title: "Power Adapter", icon: Image(systemName: "powerplug.fill"), iconColor: .secondary) {
+        MetricCard(title: "Power Adapter", icon: Image(systemName: "powerplug.fill"), iconColor: .secondary, fillsHeight: true) {
             VStack(alignment: .leading, spacing: 7) {
                 if viewModel.isAdapterPluggedIn, let status = viewModel.batteryStatus {
                     specRow("State", viewModel.controlState?.isDischarging == true
