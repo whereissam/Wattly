@@ -75,10 +75,12 @@ public final class LiveHistory: @unchecked Sendable {
         return samples.filter { $0.date >= cutoff }
     }
 
+    /// Queue the latest samples and wait until they are on disk.
     public func flush() {
         lock.lock()
-        defer { lock.unlock() }
         save()
+        lock.unlock()
+        writeQueue.sync {}
     }
 
     // MARK: - Persistence (caller holds the lock, or init)
@@ -90,8 +92,15 @@ public final class LiveHistory: @unchecked Sendable {
         samples = decoded.filter { $0.date >= cutoff }
     }
 
+    /// Encoded here, written on `writeQueue`: record() runs on the main
+    /// thread, and opening a file in the app-group container can block until
+    /// the user answers macOS's "access data from other apps" prompt.
     private func save() {
         guard let fileURL, let data = try? JSONEncoder().encode(samples) else { return }
-        try? data.write(to: fileURL, options: .atomic)
+        writeQueue.async {
+            try? data.write(to: fileURL, options: .atomic)
+        }
     }
+
+    private let writeQueue = DispatchQueue(label: "tw.wattly.live-history.write", qos: .utility)
 }
