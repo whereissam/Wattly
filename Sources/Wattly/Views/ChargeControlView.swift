@@ -14,10 +14,7 @@ struct ChargeControlView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     overviewCard
                     chargeLimitSection
-                    HStack(alignment: .top, spacing: 18) {
-                        automaticDischargeSection
-                        sailingModeSection
-                    }
+                    behaviourSection
                     overrideSection
                 }
                 .padding(20)
@@ -105,22 +102,6 @@ struct ChargeControlView: View {
                     suffix: "%"
                 )
 
-                HStack(spacing: 10) {
-                    inlineInfoPill(
-                        icon: "arrow.left.and.right",
-                        text: "Holding at \(viewModel.chargeLimitPercent)%",
-                        tint: .secondary
-                    )
-
-                    if viewModel.sailingModeEnabled {
-                        inlineInfoPill(
-                            icon: "sailboat",
-                            text: "Range \(max(viewModel.chargeLimitPercent - viewModel.sailingSpread, viewModel.hardFloor))-\(viewModel.chargeLimitPercent)%",
-                            tint: .secondary
-                        )
-                    }
-                }
-
                 if !viewModel.chargeControlEnabled {
                     statusPanel(
                         text: viewModel.experimentalEnabled
@@ -128,11 +109,9 @@ struct ChargeControlView: View {
                             : "Enable charge control first to make the slider active.",
                         tint: .secondary
                     )
-                } else if let state = viewModel.controlState {
-                    statusPanel(
-                        text: state.statusDescription,
-                        tint: state.confidence == .degraded ? .yellow : .secondary
-                    )
+                } else if let state = viewModel.controlState, state.confidence == .degraded {
+                    // The strategy card above already shows the status; repeat it only as a warning.
+                    statusPanel(text: state.statusDescription, tint: .yellow)
                 }
 
                 if viewModel.managedPolicy.isManaged {
@@ -147,10 +126,13 @@ struct ChargeControlView: View {
         }
     }
 
-    // MARK: - Automatic Discharge
+    // MARK: - Discharge & Sailing
 
-    private var automaticDischargeSection: some View {
-        controlCard(tint: .orange) {
+    /// Automatic Discharge and Sailing Mode as two full-width rows in one card.
+    /// They were two half-width cards: subtitles truncated, heights didn't
+    /// match, and each card repeated its subtitle in the body.
+    private var behaviourSection: some View {
+        controlCard(tint: Brand.accent) {
             VStack(alignment: .leading, spacing: 14) {
                 toggleHeader(
                     icon: Image(systemName: "arrow.down.circle"),
@@ -163,26 +145,14 @@ struct ChargeControlView: View {
                     disabled: viewModel.isDischargeDisabledByPolicy,
                     tint: Brand.accent
                 )
-
                 if viewModel.isDischargeDisabledByPolicy {
                     statusPanel(text: "Disabled by your organization", tint: .secondary)
                 } else if viewModel.controlState?.isDischarging == true {
                     statusPanel(text: "Discharging to \(viewModel.chargeLimitPercent)% right now.", tint: .secondary)
-                } else {
-                    Text("When enabled, Wattly can actively drain excess charge instead of waiting for natural use.")
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
                 }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .top)
-    }
 
-    // MARK: - Sailing Mode
+                Divider().opacity(0.6)
 
-    private var sailingModeSection: some View {
-        controlCard(tint: Brand.accent) {
-            VStack(alignment: .leading, spacing: 14) {
                 toggleHeader(
                     icon: Image(systemName: "sailboat"),
                     title: "Sailing Mode",
@@ -193,20 +163,15 @@ struct ChargeControlView: View {
                     ),
                     tint: Brand.accent
                 )
-
                 if viewModel.sailingModeEnabled {
                     HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Spread")
-                                .scaledFont(.caption, weight: .semibold)
-                                .foregroundStyle(.secondary)
-                            Text("Battery floats between \(max(viewModel.chargeLimitPercent - viewModel.sailingSpread, viewModel.hardFloor))% and \(viewModel.chargeLimitPercent)%.")
-                                .scaledFont(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-
-                        Spacer()
-
+                        Text("Battery floats between \(max(viewModel.chargeLimitPercent - viewModel.sailingSpread, viewModel.hardFloor))% and \(viewModel.chargeLimitPercent)%.")
+                            .scaledFont(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer(minLength: 12)
+                        Text("Spread")
+                            .scaledFont(.caption, weight: .semibold)
+                            .foregroundStyle(.secondary)
                         ValueStepper(
                             value: Binding(
                                 get: { viewModel.sailingSpread },
@@ -216,12 +181,10 @@ struct ChargeControlView: View {
                             label: { "\($0)%" }
                         )
                     }
-                } else {
-                    statusPanel(text: "Sailing Mode is off. The charge limit acts as a direct cap.", tint: .secondary)
+                    .padding(.leading, 36)
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .top)
     }
 
     // MARK: - Override

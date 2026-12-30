@@ -163,8 +163,10 @@ struct CardHeader: View {
                     Text(subtitle)
                         .scaledFont(.caption)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .layoutPriority(1)
         }
     }
 }
