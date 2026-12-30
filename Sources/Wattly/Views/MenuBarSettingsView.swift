@@ -177,6 +177,6 @@ struct MenuBarSettingsView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(.quaternary, in: Capsule())
+        .background(Color.primary.opacity(0.07), in: Capsule())
     }
 }

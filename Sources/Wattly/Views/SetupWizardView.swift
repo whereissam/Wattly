@@ -256,7 +256,7 @@ struct SetupWizardView: View {
                     helperInstallAttempted = true
                     viewModel.confirmInstallHelper()
                 }
-                .buttonStyle(.capsule)
+                .buttonStyle(.capsuleProminent)
                 .padding(.top, 4)
 
                 if helperInstallAttempted, let error = viewModel.helperInstallError {
@@ -327,7 +327,7 @@ struct SetupWizardView: View {
                 Button("Enable Notifications") {
                     requestNotifications()
                 }
-                .buttonStyle(.capsule)
+                .buttonStyle(.capsuleProminent)
                 .padding(.top, 4)
             }
 
@@ -470,7 +470,7 @@ struct SetupWizardView: View {
             }
         }
         .padding(12)
-        .background(.quaternary.opacity(0.5))
+        .background(Color.primary.opacity(0.05))
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .frame(maxWidth: 440)
         .padding(.top, 8)
@@ -613,7 +613,7 @@ struct SetupWizardView: View {
                     advanceStep()
                 }
             }
-            .buttonStyle(.capsule)
+            .buttonStyle(.capsuleProminent)
             .keyboardShortcut(.defaultAction)
         }
     }

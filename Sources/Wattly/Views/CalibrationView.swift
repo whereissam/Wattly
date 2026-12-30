@@ -81,7 +81,7 @@ struct CalibrationView: View {
                 Button("Start Calibration") {
                     viewModel.startCalibration()
                 }
-                .buttonStyle(.capsule)
+                .buttonStyle(.capsuleProminent)
                 .disabled(!viewModel.canStartCalibration || viewModel.isCalibrationDisabledByPolicy)
 
                 if viewModel.isCalibrationDisabledByPolicy {

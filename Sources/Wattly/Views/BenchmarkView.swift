@@ -44,7 +44,7 @@ struct BenchmarkView: View {
                             Text("Start Benchmark")
                         }
                     }
-                    .buttonStyle(.capsuleSmall)
+                    .buttonStyle(.capsuleProminentSmall)
                     .disabled(!viewModel.canStartBenchmark)
                 }
             }
@@ -113,7 +113,7 @@ struct BenchmarkView: View {
 
     private var metricDivider: some View {
         Rectangle()
-            .fill(.quaternary)
+            .fill(Color.primary.opacity(0.08))
             .frame(width: 1, height: 24)
     }
 

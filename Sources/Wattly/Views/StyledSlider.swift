@@ -41,7 +41,7 @@ struct StyledSlider: View {
                     .frame(width: 52)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+                    .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
             } else {
                 Text(localized: displayText)
                     .scaledFont(.subheadline, weight: .medium)
@@ -49,7 +49,7 @@ struct StyledSlider: View {
                     .frame(width: 52)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+                    .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
                     .onTapGesture {
                         guard !disabled else { return }
                         editText = intOnly ? "\(Int(value))" : String(format: "%.1f", value)

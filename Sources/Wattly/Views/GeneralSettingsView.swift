@@ -68,7 +68,7 @@ struct GeneralSettingsView: View {
                 .padding(.vertical, 10)
         }
         .buttonStyle(.plain)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
     }
 
     // MARK: - Helper Daemon
@@ -94,7 +94,7 @@ struct GeneralSettingsView: View {
                                 .textSelection(.enabled)
                                 .padding(8)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+                                .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6))
                             Button {
                                 let cmd = "./scripts/build.sh && open .build/bundle/Wattly.app"
                                 NSPasteboard.general.clearContents()
@@ -141,7 +141,7 @@ struct GeneralSettingsView: View {
                 Button("Install Helper") {
                     viewModel.installHelper()
                 }
-                .buttonStyle(.capsule)
+                .buttonStyle(.capsuleProminent)
                 .disabled(!isRunningFromAppBundle)
 
                 if let error = viewModel.helperInstallError {
@@ -381,7 +381,7 @@ private struct HelperInstallSheet: View {
                     viewModel.confirmInstallHelper()
                     dismiss()
                 }
-                .buttonStyle(.capsule)
+                .buttonStyle(.capsuleProminent)
                 .keyboardShortcut(.defaultAction)
             }
         }

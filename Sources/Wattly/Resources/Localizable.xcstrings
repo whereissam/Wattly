@@ -1811,6 +1811,16 @@
         }
       }
     },
+    "Charging · %lldW charger": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電中 · %lld W 充電器"
+          }
+        }
+      }
+    },
     "Check": {
       "localizations": {
         "zh-Hant": {
@@ -3901,6 +3911,16 @@
         }
       }
     },
+    "Name (optional)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名稱（選填）"
+          }
+        }
+      }
+    },
     "Never": {
       "localizations": {
         "zh-Hant": {
@@ -4137,6 +4157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "不是從 App 套件執行。請建置並從 .app 開啟後再安裝。"
+          }
+        }
+      }
+    },
+    "Nothing connected": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未連接"
           }
         }
       }
@@ -5701,6 +5731,16 @@
         }
       }
     },
+    "Slow USB device or charge-only cable": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低速 USB 裝置或僅充電線"
+          }
+        }
+      }
+    },
     "Small": {
       "localizations": {
         "zh-Hant": {
@@ -6571,12 +6611,32 @@
         }
       }
     },
+    "USB device": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB 裝置"
+          }
+        }
+      }
+    },
     "USB-C Ports": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "USB-C 連接埠"
+          }
+        }
+      }
+    },
+    "USB-C with video": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB-C（含影像輸出）"
           }
         }
       }

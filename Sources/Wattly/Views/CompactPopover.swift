@@ -156,7 +156,7 @@ struct CompactPopover: View {
                 VStack(spacing: 2) {
                     ZStack {
                         Circle()
-                            .stroke(.quaternary, lineWidth: 4)
+                            .stroke(Color.primary.opacity(0.1), lineWidth: 4)
                         Circle()
                             .trim(from: 0, to: status.healthPercent / 100.0)
                             .stroke(healthColor(status.healthPercent), style: StrokeStyle(lineWidth: 4, lineCap: .round))

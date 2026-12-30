@@ -18,13 +18,13 @@ public enum HeadlineGenerator {
         hasThunderbolt: Bool,
         hasDevice: Bool
     ) -> String {
-        guard connectionActive else { return "Nothing connected" }
+        guard connectionActive else { return String(localized: "Nothing connected") }
         if hasThunderbolt { return "Thunderbolt / USB4" }
-        if hasDisplay { return "USB-C with video" }
-        if let chargerMaxWatts { return "Charging \u{00B7} \(chargerMaxWatts)W charger" }
+        if hasDisplay { return String(localized: "USB-C with video") }
+        if let chargerMaxWatts { return String(localized: "Charging · \(chargerMaxWatts)W charger") }
         if let cable, !hasDevice, cable.dataSpeed == .usb2 || cable.dataSpeed == .unknown {
-            return "Slow USB device or charge-only cable"
+            return String(localized: "Slow USB device or charge-only cable")
         }
-        return "USB device"
+        return String(localized: "USB device")
     }
 }
