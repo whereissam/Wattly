@@ -111,7 +111,7 @@ public final class BatteryHistory: @unchecked Sendable {
 
     private func save() {
         if let data = try? JSONEncoder().encode(samples) {
-            try? data.write(to: Self.fileURL, options: .atomic)
+            SharedContainer.write(data, to: Self.fileURL)
         }
     }
 }
