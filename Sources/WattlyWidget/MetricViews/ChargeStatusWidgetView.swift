@@ -7,98 +7,69 @@ struct ChargeStatusWidgetView: View {
     let entry: BatteryEntry
     let family: WidgetFamily
 
+    private var shared: WidgetSharedState? { entry.sharedState }
+    private var percent: Int { entry.status?.currentPercent ?? 0 }
+    private var limit: Int? { shared?.chargeControlEnabled == true ? shared?.chargeLimitPercent : nil }
+
     var body: some View {
-        switch family {
-        case .systemMedium:
-            mediumLayout
-        default:
-            smallLayout
-        }
-    }
-
-    private var smallLayout: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "bolt.batteryblock")
-                .font(.title2)
-                .foregroundStyle(statusColor)
-
-            Text(chargeStatusLabel)
-                .font(.system(.callout, design: .rounded, weight: .medium))
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-
-            if let desc = entry.sharedState?.controlStateDescription {
-                Text(desc)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-            }
-
-            indicators
-        }
-    }
-
-    private var mediumLayout: some View {
-        HStack(spacing: 16) {
-            Image(systemName: "bolt.batteryblock")
-                .font(.largeTitle)
-                .foregroundStyle(statusColor)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Charge Status")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                Text(chargeStatusLabel)
-                    .font(.system(.title3, design: .rounded, weight: .medium))
-
-                if let desc = entry.sharedState?.controlStateDescription {
-                    Text(desc)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        if family == .systemMedium {
+            HStack(spacing: 12) {
+                column(large: true)
+                WidgetPanel(label: "CHARGE") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("\(percent)%")
+                            .font(.system(size: 22, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                        WidgetLimitBar(percent: percent, limit: limit, height: 6)
+                        indicators
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 }
-
-                indicators
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                column(large: false)
+                WidgetLimitBar(percent: percent, limit: limit, height: 5)
+            }
         }
-        .padding(.horizontal, 4)
+    }
+
+    private func column(large: Bool) -> some View {
+        WidgetValueColumn(
+            icon: "bolt.batteryblock.fill", title: "Charge Status", tint: statusColor,
+            value: chargeStatusLabel, valueColor: statusColor == .secondary ? .primary : statusColor,
+            caption: limit.map { String(localized: "Limit \($0)%") } ?? String(localized: "Charge control off"),
+            large: large)
     }
 
     @ViewBuilder
     private var indicators: some View {
-        if entry.sharedState?.confidenceDegraded == true {
-            Label("Confidence degraded", systemImage: "exclamationmark.triangle.fill")
-                .font(.caption2)
-                .foregroundStyle(.yellow)
-        }
-        if entry.sharedState?.isHeatProtectionActive == true {
+        if shared?.isHeatProtectionActive == true {
             Label("Heat protection active", systemImage: "thermometer.sun.fill")
-                .font(.caption2)
+                .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(.red)
+        } else if shared?.confidenceDegraded == true {
+            Label("Confidence degraded", systemImage: "exclamationmark.triangle.fill")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(.yellow)
         }
     }
 
     private var statusColor: Color {
-        if entry.sharedState?.isHeatProtectionActive == true { return .red }
+        if shared?.isHeatProtectionActive == true { return .red }
+        if shared?.topUpActive == true { return .green }
+        if shared?.isDischarging == true { return .orange }
         if entry.status?.isCharging == true { return .green }
         return .secondary
     }
 
     private var chargeStatusLabel: String {
-        if entry.sharedState?.isHeatProtectionActive == true {
-            return "Paused (Heat)"
-        }
-        if entry.sharedState?.isInhibiting == true {
-            return "Limit Reached"
-        }
-        if entry.status?.isCharging == true {
-            return "Charging"
-        }
-        if entry.status?.isACConnected == true {
-            return "On AC Power"
-        }
-        return "On Battery"
+        if shared?.isHeatProtectionActive == true { return String(localized: "Paused (Heat)") }
+        if shared?.topUpActive == true { return String(localized: "Topping up") }
+        if shared?.isDischarging == true { return String(localized: "Discharging") }
+        if shared?.isInhibiting == true { return String(localized: "Limit Reached") }
+        if entry.status?.isCharging == true { return String(localized: "Charging") }
+        if entry.status?.isACConnected == true { return String(localized: "On AC Power") }
+        return String(localized: "On Battery")
     }
 }

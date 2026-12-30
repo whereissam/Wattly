@@ -11,6 +11,8 @@ struct BatteryEntry: TimelineEntry {
     var hardwareInfo: HardwareInfo? = nil
     var sharedState: WidgetSharedState? = nil
     var selectedMetric: WidgetMetric = .batteryLevel
+    /// The last 24 hours of percent, temperature and system watts.
+    var live: [LiveSample] = []
 }
 
 struct BatteryTimelineProvider: TimelineProvider {
@@ -49,7 +51,8 @@ struct BatteryTimelineProvider: TimelineProvider {
             healthDelta30: history.healthDelta(days: 30),
             cyclesDelta30: history.cyclesDelta(days: 30),
             hardwareInfo: Self.cachedHardwareInfo,
-            sharedState: WidgetSharedState.load()
+            sharedState: WidgetSharedState.load(),
+            live: LiveHistory.shared.samples()
         )
     }
 }

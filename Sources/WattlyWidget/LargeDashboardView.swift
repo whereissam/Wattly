@@ -16,9 +16,9 @@ struct LargeDashboardView: View {
 
                 // Sparkline row
                 HStack(spacing: 10) {
-                    sparklineCard("Health", color: .green, unit: "%") { $0.healthPercent }
-                    sparklineCard("Cycles", color: .blue, unit: "") { Double($0.cycleCount) }
-                    sparklineCard("Capacity", color: .teal, unit: "mAh") { Double($0.maxCapacity) }
+                    sparklineCard("Health", color: .green, unit: "%", minSpan: 8) { $0.healthPercent }
+                    sparklineCard("Cycles", color: .blue, unit: "", minSpan: 20) { Double($0.cycleCount) }
+                    sparklineCard("Capacity", color: .teal, unit: "mAh", minSpan: 500) { Double($0.maxCapacity) }
                 }
                 .frame(maxHeight: .infinity)
 
@@ -88,10 +88,10 @@ struct LargeDashboardView: View {
     // MARK: - Sparkline Cards
 
     @ViewBuilder
-    private func sparklineCard(_ title: String, color: Color, unit: String, value: @escaping (BatterySample) -> Double) -> some View {
-        let samples = entry.samples
+    private func sparklineCard(_ title: String, color: Color, unit: String, minSpan: Double, value: @escaping (BatterySample) -> Double) -> some View {
+        let samples = entry.trend
         VStack(alignment: .leading, spacing: 4) {
-            Text(title.uppercased())
+            Text(widgetL(title).uppercased())
                 .font(.system(size: 8, weight: .semibold))
                 .foregroundStyle(.tertiary)
                 .tracking(0.3)
@@ -115,7 +115,7 @@ struct LargeDashboardView: View {
                 samples: samples,
                 color: color,
                 value: value,
-                showArea: true
+                minSpan: minSpan
             )
             .frame(maxHeight: .infinity)
         }
@@ -135,9 +135,9 @@ struct LargeDashboardView: View {
             )
             Spacer()
             metricPill(
-                icon: "arrow.triangle.2.circlepath",
-                value: "\(status.cycleCount)",
-                color: .blue
+                icon: "gauge.with.needle.fill",
+                value: systemWatts(status),
+                color: .orange
             )
             Spacer()
             metricPill(
@@ -147,20 +147,31 @@ struct LargeDashboardView: View {
             )
             Spacer()
             metricPill(
-                icon: "battery.100percent",
-                value: "\(status.maxCapacity)",
-                color: .teal
+                icon: "clock.fill",
+                value: timeLeft(status),
+                color: .indigo
             )
         }
+    }
+
+    private func systemWatts(_ status: BatteryStatus) -> String {
+        let flow = PowerFlowData.from(status)
+        return flow.systemWattsKnown ? String(format: "%.1fW", flow.systemWatts) : "--"
+    }
+
+    private func timeLeft(_ status: BatteryStatus) -> String {
+        if let m = status.timeToFull, m > 0 { return WidgetFormat.minutes(m) }
+        if let m = status.timeToEmpty, m > 0 { return WidgetFormat.minutes(m) }
+        return "--"
     }
 
     private func metricPill(icon: String, value: String, color: Color) -> some View {
         HStack(spacing: 3) {
             Image(systemName: icon)
-                .font(.system(size: 8))
+                .font(.system(size: 10))
                 .foregroundStyle(color.opacity(0.7))
             Text(value)
-                .font(.system(size: 10, weight: .medium, design: .rounded))
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         }

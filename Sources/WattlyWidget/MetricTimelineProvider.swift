@@ -45,7 +45,8 @@ struct MetricTimelineProvider: TimelineProvider {
             cyclesDelta30: history.cyclesDelta(days: 30),
             hardwareInfo: Self.cachedHardwareInfo,
             sharedState: WidgetSharedState.load(),
-            selectedMetric: metric
+            selectedMetric: metric,
+            live: LiveHistory.shared.samples()
         )
     }
 }

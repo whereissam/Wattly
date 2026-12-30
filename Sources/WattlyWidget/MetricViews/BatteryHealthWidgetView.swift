@@ -101,7 +101,7 @@ struct BatteryHealthWidgetView: View {
                     }
                     if let cycles = entry.cyclesDelta30 {
                         WidgetDeltaTag(
-                            text: String(format: "%+d cyc", cycles),
+                            text: String(format: String(localized: "%+d cyc"), cycles),
                             color: .blue
                         )
                     }
@@ -110,13 +110,13 @@ struct BatteryHealthWidgetView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             VStack(alignment: .trailing, spacing: 4) {
-                Text("30 DAYS")
+                Text("TREND")
                     .font(.system(size: 8, weight: .semibold))
                     .foregroundStyle(.tertiary)
                     .tracking(0.5)
 
                 WidgetSparkline(
-                    samples: entry.samples,
+                    samples: entry.trend,
                     color: .green,
                     value: { $0.healthPercent },
                     showArea: true

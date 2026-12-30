@@ -8,66 +8,24 @@ struct BatteryCyclesWidgetView: View {
     let family: WidgetFamily
 
     var body: some View {
-        switch family {
-        case .systemMedium:
-            mediumLayout
-        default:
-            smallLayout
-        }
-    }
-
-    private var smallLayout: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label("Cycles", systemImage: "arrow.triangle.2.circlepath")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-
-            Text("\(entry.status?.cycleCount ?? 0)")
-                .font(.system(.title2, design: .rounded, weight: .semibold))
-                .monospacedDigit()
-
-            Text("of ~1000")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-
-            if let delta = entry.cyclesDelta30 {
-                Text(String(format: "%+d/30d", delta))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private var mediumLayout: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                Label("Battery Cycles", systemImage: "arrow.triangle.2.circlepath")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                Text("\(entry.status?.cycleCount ?? 0)")
-                    .font(.system(.title, design: .rounded, weight: .semibold))
-                    .monospacedDigit()
-
-                Text("of ~1000 recommended")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-
-                if let delta = entry.cyclesDelta30 {
-                    Text(String(format: "%+d in 30 days", delta))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+        if family == .systemMedium {
+            HStack(spacing: 12) {
+                column(large: true)
+                WidgetPanel(label: "TREND") {
+                    WidgetLineChart(samples: entry.trend, color: .blue, minSpan: 20) { Double($0.cycleCount) }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            WidgetSparkline(
-                samples: entry.samples,
-                color: .blue,
-                value: { Double($0.cycleCount) }
-            )
-            .frame(maxWidth: .infinity)
+        } else {
+            column(large: false)
         }
-        .padding(.horizontal, 4)
+    }
+
+    private func column(large: Bool) -> some View {
+        WidgetValueColumn(
+            icon: "arrow.triangle.2.circlepath", title: "Cycles", tint: .blue,
+            value: entry.status.map { "\($0.cycleCount)" } ?? "--",
+            caption: String(localized: "of ~1000 recommended"),
+            detail: entry.cyclesDelta30.map { String(localized: "\(String(format: "%+d", $0)) in 30 days") },
+            large: large)
     }
 }

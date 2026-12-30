@@ -44,7 +44,8 @@ struct ConfigurableTimelineProvider: AppIntentTimelineProvider {
             cyclesDelta30: history.cyclesDelta(days: 30),
             hardwareInfo: hw,
             sharedState: shared,
-            selectedMetric: metric
+            selectedMetric: metric,
+            live: LiveHistory.shared.samples()
         )
     }
 }
