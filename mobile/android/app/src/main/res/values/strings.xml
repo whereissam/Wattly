@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wattly</string>
+    <string name="tab_live">Live</string>
+    <string name="tab_cables">Cables</string>
+    <string name="tab_about">About</string>
+
+    <string name="into_battery">into battery</string>
+    <string name="out_of_battery">from battery</string>
+    <string name="unit_w" translatable="false">W</string>
+    <string name="no_reading" translatable="false">—</string>
+
+    <string name="plug_none">On battery</string>
+    <string name="plug_ac">Wall charger</string>
+    <string name="plug_usb">USB port</string>
+    <string name="plug_wireless">Wireless</string>
+    <string name="plug_dock">Dock</string>
+
+    <string name="status_charging">Charging</string>
+    <string name="status_discharging">Discharging</string>
+    <string name="status_not_charging">Plugged in, not charging</string>
+    <string name="status_full">Full</string>
+    <string name="status_unknown">Unknown</string>
+
+    <string name="voltage">Voltage</string>
+    <string name="current">Current</string>
+    <string name="temperature">Temperature</string>
+    <string name="charger">Charger</string>
+    <string name="charger_rating">Charger rating</string>
+    <string name="charger_rating_detail">%1$s (%2$s × %3$s)</string>
+    <string name="time_to_full">Time to full</string>
+    <string name="health">Health</string>
+    <string name="cycles">Cycles</string>
+    <string name="capacity">Capacity (est.)</string>
+    <string name="technology">Chemistry</string>
+    <string name="last_5_min">Last 5 minutes</string>
+    <string name="battery_details">Battery</string>
+
+    <string name="session">This charge</string>
+    <string name="session_duration">Duration</string>
+    <string name="session_added">Added</string>
+    <string name="session_peak">Peak</string>
+    <string name="session_avg">Average</string>
+
+    <string name="health_good">Good</string>
+    <string name="health_overheat">Overheating</string>
+    <string name="health_dead">Dead</string>
+    <string name="health_over_voltage">Over voltage</string>
+    <string name="health_cold">Cold</string>
+    <string name="health_failure">Failure</string>
+    <string name="health_unknown">Unknown</string>
+
+    <string name="dx_on_battery">Running on battery</string>
+    <string name="dx_on_battery_detail">Plug in to see charging watts and how good your charger and cable are.</string>
+    <string name="dx_full">Battery full</string>
+    <string name="dx_full_detail" formatted="false">The battery is at 100% and is not taking charge.</string>
+    <string name="dx_not_charging">Plugged in, not charging</string>
+    <string name="dx_not_charging_detail">The phone is holding its charge (charge limit, adaptive charging, or protection).</string>
+    <string name="dx_usb_port">Slow: plugged into a USB port</string>
+    <string name="dx_usb_port_detail">Computer and hub ports usually give 2.5–7.5 W. A wall charger is much faster.</string>
+    <string name="dx_basic">Basic charging only (%1$s)</string>
+    <string name="dx_basic_detail">No fast charging was negotiated. The charger, or the cable, only supports 5 V. Try a USB-C PD charger with a USB-C to USB-C cable.</string>
+    <string name="dx_hot">Slowed down by heat (%1$s)</string>
+    <string name="dx_hot_detail">The phone limits charging above about 40 °C. Remove the case or stop gaming while charging.</string>
+    <string name="dx_taper">Slowing down near full (%1$d%%)</string>
+    <string name="dx_taper_detail">Above about 80%% the battery takes less power on purpose. This is normal and protects the battery.</string>
+    <string name="dx_wireless">Wireless charging</string>
+    <string name="dx_wireless_detail">Wireless loses energy as heat and is usually slower than a cable.</string>
+    <string name="dx_good">Charging well at %1$s</string>
+    <string name="dx_good_detail">Close to what the charger is rated for (%1$s). Your charger and cable are not the bottleneck.</string>
+    <string name="dx_below">Charging at %1$s of %2$s rated</string>
+    <string name="dx_below_detail" formatted="false">Well below the charger\'s rating. If this stays low below 80%, try another cable in the Cables tab.</string>
+    <string name="dx_measuring">Measuring…</string>
+    <string name="dx_measuring_detail">This phone does not report everything; the numbers shown are what it gives.</string>
+
+    <string name="cables_title">Cable tester</string>
+    <string name="cables_intro" formatted="false">A phone can\'t read the chip inside a cable, so Wattly measures what each cable actually delivers. Use the same charger, keep the battery below 80%, and test each cable for 25 seconds.</string>
+    <string name="cable_name_hint">Cable name (e.g. Anker 1 m)</string>
+    <string name="cable_start">Start test</string>
+    <string name="cable_cancel">Cancel</string>
+    <string name="cable_plug_first">Plug in the cable and charger first.</string>
+    <string name="cable_testing">Testing %1$s…</string>
+    <string name="cable_unplugged">Test stopped: cable was unplugged.</string>
+    <string name="cable_done">Saved.</string>
+    <string name="cable_empty">No cables tested yet.</string>
+    <string name="cable_result">peak %1$s · avg %2$s</string>
+    <string name="cable_charger">charger %1$s</string>
+    <string name="cable_best">Fastest</string>
+    <string name="cable_delete">Delete</string>
+    <string name="cable_high_level" formatted="false">Battery is above 80%; results will be lower than the cable can do.</string>
+
+    <string name="about_title">How the numbers work</string>
+    <string name="about_body">Watts = battery voltage × battery current, as reported by Android. This is the power going into the battery; the charger supplies a little more because the phone itself also uses power.\n\nCharger rating comes from the maximum current and voltage the phone negotiated with the charger.\n\nSome phones report current in different units or with the opposite sign; Wattly corrects for the common cases. If a reading looks wrong, it is the phone\'s own sensor.\n\nNothing leaves your phone. No account, no network.</string>
+</resources>

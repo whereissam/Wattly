@@ -11,6 +11,7 @@ struct GeneralSettingsView: View {
             quickActionsSection
             helperSection
             otherSection
+            PhoneLinkSection()
             shortcutsSection
 
             if viewModel.supportsMagSafeLED {

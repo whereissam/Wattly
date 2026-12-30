@@ -1,0 +1,61 @@
+import SwiftUI
+
+enum Palette {
+    static let bg = Color(red: 0.055, green: 0.063, blue: 0.075)
+    static let card = Color(red: 0.094, green: 0.106, blue: 0.125)
+    static let cardHigh = Color(red: 0.133, green: 0.149, blue: 0.176)
+    static let lime = Color(red: 0.784, green: 0.961, blue: 0.376)
+    static let amber = Color(red: 1, green: 0.71, blue: 0.28)
+    static let sky = Color(red: 0.43, green: 0.78, blue: 1)
+    static let dim = Color(red: 0.54, green: 0.57, blue: 0.61)
+}
+
+struct CardBox<Content: View>: View {
+    var title: LocalizedStringKey?
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let title {
+                Text(title).font(.caption.weight(.semibold)).textCase(.uppercase).kerning(1).foregroundStyle(Palette.dim)
+            }
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}
+
+struct KV: View {
+    let label: LocalizedStringKey
+    let value: String
+    var body: some View {
+        HStack {
+            Text(label).foregroundStyle(Palette.dim)
+            Spacer()
+            Text(verbatim: value).fontWeight(.medium).multilineTextAlignment(.trailing)
+        }
+        .font(.subheadline)
+    }
+}
+
+struct Pill: View {
+    let text: Text
+    var body: some View {
+        text.font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
+            .background(Palette.cardHigh, in: Capsule())
+    }
+}
+
+enum Fmt {
+    static func watts(_ w: Double?) -> String {
+        guard let w else { return "—" }
+        return abs(w) >= 10 ? String(format: "%.1f W", w) : String(format: "%.2f W", w)
+    }
+    static func minutes(_ m: Double?) -> String {
+        guard let m, m.isFinite, m > 0 else { return "—" }
+        let mm = Int(m.rounded())
+        return mm >= 60 ? "\(mm / 60) h \(mm % 60) min" : "\(mm) min"
+    }
+}

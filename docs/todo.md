@@ -1422,3 +1422,27 @@
 * [x] **Schedules charge while the Mac sleeps too** (2026-12-30, `feat/learned-topup-hotkeys`) — `ScheduleController.nextChargeStart` (a charge window opening or a ready-by charge starting, next 24 h); the helper wakes at whichever comes first, that or the learned top-up. `ScheduleNextChargeStartTests` (4)
 * [x] **Localize the widget** (2026-12-30, `feat/widget-zh-hant`) — `Sources/WattlyWidget/Resources/Localizable.xcstrings` (zh-Hant, every widget name, description, label and status); runtime strings go through `String(localized:)` / `widgetL()` in `WidgetDesignTokens.swift`
 * [x] **Widget layout pass** (2026-12-30, `feat/widget-zh-hant`) — all 16 widgets rendered offline (dark and light) and fixed: one layout for every metric (`WidgetComponents.swift`); medium sizes fill the right half with a 24-hour chart (temperature, watts, percent) or a detail panel; trend charts fit their range and space samples evenly, ending at today's reading; the dashboard shows live health and capacity instead of yesterday's sample; Charge Status says 放電中 while discharging; the light-mode background was fixed dark, leaving black text unreadable
+
+## Step 41: Phone apps — charging watts & cable info on iPhone and Android (2026-12-30, `feat/mobile-apps`)
+
+> Request: a phone app showing charging detail (瓦數 watts, 線材 cable) built on Wattly, for iPhone and Android.
+> Platform limits decide the design: Android's BatteryManager exposes live voltage/current, so watts are
+> measured on the phone. iOS exposes only battery % and charging state (no watts, no cable), so the iPhone
+> app estimates watts from % change and gets real cable/PD data by linking to Wattly on a Mac.
+
+* [x] **Android app** (2026-12-30, `feat/mobile-apps`) — `mobile/android`, Kotlin + Compose: live W/V/A, °C,
+  plug type, charger rating (max charging current/voltage extras), health, cycles, time to full, 5-min chart,
+  session stats, bottleneck diagnosis (`core/Diagnosis.kt`), cable tester, zh-TW. 21 JVM unit tests; checked on
+  the emulator (live screen, zh-TW, a full cable test).
+* [x] **WattlyLinkKit + Mac server** (2026-12-30, `feat/mobile-apps`) — `Sources/WattlyLinkKit` (snapshot, wire
+  protocol, Bonjour server/client, 8 tests); Mac: `PhoneLink.swift` + Settings › General › iPhone App (off by
+  default, 6-digit pairing code), zh-Hant strings.
+* [x] **iOS app** (2026-12-30, `feat/mobile-apps`) — `mobile/ios` (XcodeGen), SwiftUI: estimated W from 1% step
+  timing × model capacity, %/min, time to 80/100%, thermal/Low Power; Mac tab finds Macs, pairs, shows ports,
+  cable e-marker, PD profiles and highlights the iPhone's port. zh-Hant. 5 estimator tests; checked in the
+  simulator against a demo Mac server.
+* [ ] **Check on real hardware** — needs the user's devices: Android watts/sign on their phone model; iPhone
+  estimate vs. a USB-C meter; Mac link with the iPhone actually plugged into the Mac (which port the device tree
+  lands on when a charger is on another port).
+* [ ] **Store release** — needs the user's developer accounts: signing, Play Console / App Store Connect
+  listings, privacy labels (no data collected), icons/screenshots.

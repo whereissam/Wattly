@@ -1,0 +1,103 @@
+import SwiftUI
+
+struct PhoneView: View {
+    @ObservedObject var model: PhoneBatteryModel
+    @Binding var tab: Int
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                hero
+                statusCard
+                if let start = model.sessionStart, let level = model.level { sessionCard(start: start, level: level) }
+                limitsCard
+                tipsCard
+            }
+            .padding(16)
+        }
+        .background(Palette.bg)
+    }
+
+    private var hero: some View {
+        VStack(spacing: 6) {
+            HStack(alignment: .lastTextBaseline, spacing: 4) {
+                if model.estimatedWatts != nil {
+                    Text(verbatim: "≈").font(.system(size: 40, weight: .semibold)).foregroundStyle(Palette.dim)
+                }
+                Text(verbatim: model.estimatedWatts.map { String(format: $0 >= 10 ? "%.0f" : "%.1f", $0) } ?? "--")
+                    .font(.system(size: 84, weight: .bold, design: .rounded))
+                    .foregroundStyle(model.estimatedWatts == nil ? Palette.dim : model.isCharging ? Palette.lime : .primary)
+                Text(verbatim: "W").font(.system(size: 32)).foregroundStyle(Palette.dim)
+            }
+            Text(heroCaption).font(.subheadline).foregroundStyle(Palette.dim).multilineTextAlignment(.center)
+            HStack(spacing: 8) {
+                if let level = model.level { Pill(text: Text(verbatim: "\(level)%")) }
+                Pill(text: Text(stateLabel))
+                if model.lowPower { Pill(text: Text("Low Power")) }
+            }
+            .padding(.top, 8)
+        }
+        .padding(.top, 24)
+        .padding(.bottom, 8)
+    }
+
+    private var heroCaption: LocalizedStringKey {
+        if !model.isCharging { return model.isPlugged ? "Plugged in, not charging" : "Plug in to estimate charging watts" }
+        return model.estimatedWatts == nil ? "Measuring… needs two 1% steps" : "Estimated power into the battery"
+    }
+
+    private var stateLabel: LocalizedStringKey {
+        switch model.state {
+        case .charging: "Charging"
+        case .full: "Full"
+        case .unplugged: "On battery"
+        default: "Unknown"
+        }
+    }
+
+    private var statusCard: some View {
+        CardBox(title: "This iPhone") {
+            KV(label: "Model", value: DeviceBattery.modelIdentifier)
+            KV(label: "Battery size", value: "\(model.capacityMah) mAh" + (model.capacityIsGuess ? " ?" : ""))
+            KV(label: "Speed", value: model.estimator.percentPerMinute(now: model.now).map { String(format: "%.2f %%/min", $0) } ?? "—")
+            KV(label: "Thermal state", value: thermalLabel)
+        }
+    }
+
+    private func sessionCard(start: (time: Date, level: Int), level: Int) -> some View {
+        CardBox(title: "This charge") {
+            KV(label: "Started", value: start.time.formatted(date: .omitted, time: .shortened) + " · \(start.level)%")
+            KV(label: "Added", value: "+\(max(0, level - start.level))%")
+            if level < 80 { KV(label: "To 80%", value: Fmt.minutes(model.estimator.minutes(from: level, to: 80, now: model.now))) }
+            if level < 100 { KV(label: "To 100% (at this speed)", value: Fmt.minutes(model.estimator.minutes(from: level, to: 100, now: model.now))) }
+        }
+    }
+
+    private var limitsCard: some View {
+        CardBox(title: "Why an estimate?") {
+            Text("iOS does not let apps read charging watts, voltage, current or the cable. Wattly times each 1% step and multiplies by your battery size.")
+                .font(.subheadline).foregroundStyle(Palette.dim)
+            Text("For exact numbers and cable details, plug the iPhone into a Mac running Wattly and open the Mac tab.")
+                .font(.subheadline).foregroundStyle(Palette.dim)
+            Button { tab = 1 } label: { Label("Open Mac tab", systemImage: "laptopcomputer") }
+                .buttonStyle(.borderedProminent).tint(Palette.lime).foregroundStyle(.black)
+        }
+    }
+
+    private var tipsCard: some View {
+        CardBox(title: "Charge faster") {
+            Text("• Use a USB-C Power Delivery charger of 20 W or more.\n• Any USB-C to USB-C cable carries 60 W, enough for every iPhone; a slow USB-A cable or adapter is the usual bottleneck.\n• Above 80% iPhone slows down on purpose, and it slows down when hot.\n• Optimized Charging may pause at 80% overnight.")
+                .font(.subheadline).foregroundStyle(Palette.dim)
+        }
+    }
+
+    private var thermalLabel: String {
+        switch model.thermal {
+        case .nominal: String(localized: "Normal")
+        case .fair: String(localized: "Warm")
+        case .serious: String(localized: "Hot – charging slowed")
+        case .critical: String(localized: "Too hot")
+        @unknown default: "—"
+        }
+    }
+}

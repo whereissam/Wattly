@@ -139,6 +139,8 @@ final class AppViewModel: ObservableObject {
     private var liveSampleTask: Task<Void, Never>?
     /// Measured system draw (SMC `PSTR`), refreshed with the live samples.
     @Published private(set) var measuredSystemWatts: Double?
+    /// Measured DC-in power (SMC `VD0R` × `ID0R`), shared with the iPhone app.
+    private var measuredInputWatts: Double?
     private let powerReader: PowerReader? = (try? SMCClient()).map { PowerReader(backend: $0, pmsetThermProvider: { nil }) }
 
     /// Power flow for the current reading. During a forced discharge macOS
@@ -168,11 +170,12 @@ final class AppViewModel: ObservableObject {
         let reader = powerReader
         liveSampleTask = Task { [weak self] in
             while !Task.isCancelled {
-                let watts = await Task.detached(priority: .utility) {
-                    reader?.snapshot().systemPowerWatts
+                let snap = await Task.detached(priority: .utility) {
+                    reader?.snapshot()
                 }.value
                 await MainActor.run {
-                    self?.measuredSystemWatts = watts.flatMap { $0 > 0 ? $0 : nil }
+                    self?.measuredSystemWatts = snap?.systemPowerWatts.flatMap { $0 > 0 ? $0 : nil }
+                    self?.measuredInputWatts = snap?.inputPowerWatts
                     self?.refreshBattery()
                     self?.recordLiveSample()
                 }
@@ -398,6 +401,8 @@ final class AppViewModel: ObservableObject {
                 USBConnectionScanner(adapterWatts: watts).scan()
             }.value
             self.connections = snapshot
+            PhoneLink.shared.update(battery: self.batteryStatus, inputWatts: self.measuredInputWatts,
+                                    systemWatts: self.measuredSystemWatts, ports: snapshot)
         }
     }
 
