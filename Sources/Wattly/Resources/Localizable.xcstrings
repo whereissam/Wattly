@@ -3891,6 +3891,16 @@
         }
       }
     },
+    "Icon": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圖示"
+          }
+        }
+      }
+    },
     "Icon Style": {
       "localizations": {
         "zh-Hant": {
@@ -4447,6 +4457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "選單列"
+          }
+        }
+      }
+    },
+    "Menu bar icon": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選單列圖示"
           }
         }
       }

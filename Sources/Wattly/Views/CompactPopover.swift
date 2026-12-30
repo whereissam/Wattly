@@ -617,9 +617,9 @@ struct CompactPopover: View {
                     viewModel.menuBarIconStyle = style.rawValue
                 } label: {
                     if let glyph = iconPreview(style) {
-                        Label { Text(style.rawValue) } icon: { Image(nsImage: glyph) }
+                        Label { Text(localized: style.rawValue) } icon: { Image(nsImage: glyph) }
                     } else {
-                        Text(style.rawValue)
+                        Text(localized: style.rawValue)
                     }
                 }
                 .disabled(style == current)
