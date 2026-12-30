@@ -143,16 +143,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let percent = viewModel.batteryStatus?.currentPercent ?? 0
         let isCharging = viewModel.batteryStatus?.isCharging ?? false
-        let limitActive = viewModel.controlState?.isActive ?? false
         let heatActive = viewModel.controlState?.isHeatProtectionActive ?? false
         let style = viewModel.resolvedIconStyle
 
-        let name = style.iconName(
-            percent: percent,
-            isCharging: isCharging,
-            limitActive: limitActive,
-            heatActive: heatActive
-        )
+        let name = MenuBarIconStyle.fallbackSymbol(heatActive: heatActive)
 
         let limit = viewModel.chargeControlEnabled ? viewModel.chargeLimitPercent : nil
         button.image = MenuBarGlyph.image(

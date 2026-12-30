@@ -6,85 +6,49 @@ private let logger = Logger(subsystem: BundleIDs.app, category: "MenuBarIcon")
 
 // MARK: - Icon Style
 
+/// Menu bar icon styles. Every style answers the same three questions at a
+/// glance — how full the battery is, where the charge limit is, and what is
+/// happening (charging, heat protection) — and differs only in shape and size.
 enum MenuBarIconStyle: String, CaseIterable, Identifiable {
-    // Drawn by Wattly (MenuBarGlyph), built on the app icon: a battery holding
-    // at a dotted limit line.
+    /// The app icon's upright cell with its dotted limit line.
     case wattly = "Wattly"
-    case limitBattery = "Limit Battery"
+    /// A sideways battery like macOS's own, with the limit marked.
+    case battery = "Battery"
+    /// Compact ring; a gap marks the limit.
     case ring = "Ring"
+    /// Minimal bar; a tick marks the limit.
     case bar = "Bar"
+    /// Just the percentage in a badge.
     case number = "Number"
-    case segments = "Segments"
-    // SF Symbols.
-    case batteryLevel = "Battery Level"
-    case batteryBolt = "Battery Bolt"
-    case circle = "Circle"
-    case leaf = "Leaf"
 
     var id: String { rawValue }
 
-    /// Whether Wattly draws this style itself (see `MenuBarGlyph`).
-    var isCustomDrawn: Bool {
-        switch self {
-        case .wattly, .limitBattery, .ring, .bar, .number, .segments: return true
-        case .batteryLevel, .batteryBolt, .circle, .leaf: return false
+    /// Reads the stored setting, mapping the retired SF Symbol styles to their
+    /// closest drawn style.
+    init(stored: String) {
+        if let style = MenuBarIconStyle(rawValue: stored) { self = style; return }
+        switch stored {
+        case "Circle": self = .ring
+        case "Battery Level", "Battery Bolt", "Limit Battery": self = .battery
+        default: self = .wattly
         }
     }
 
-    /// SF Symbol name used in the style picker preview.
-    var previewIcon: String {
+    /// One line on what the style shows, under the picker.
+    var summary: String {
         switch self {
-        case .batteryLevel: return "battery.75percent"
-        case .batteryBolt: return "battery.100percent.bolt"
-        case .circle: return "circle.inset.filled"
-        case .leaf: return "leaf.fill"
-        case .wattly, .limitBattery: return "battery.75percent"
-        case .ring: return "circle.dashed"
-        case .bar: return "minus"
-        case .number: return "number.square.fill"
-        case .segments: return "chart.bar.fill"
+        case .wattly: return "The Wattly cell: charge level, with a dotted line at your charge limit."
+        case .battery: return "A sideways battery like the one macOS shows, with your charge limit marked."
+        case .ring: return "A compact ring; the gap marks your charge limit."
+        case .bar: return "A minimal bar; the tick marks your charge limit."
+        case .number: return "Just the percentage. Outlined while charging."
         }
     }
 
-    /// SF Symbol name for the given battery state.
-    func iconName(percent: Int, isCharging: Bool, limitActive: Bool, heatActive: Bool) -> String {
-        if heatActive { return "thermometer.sun.fill" }
-
-        switch self {
-        case .batteryLevel:
-            if isCharging { return "battery.100percent.bolt" }
-            if limitActive { return "battery.75percent.circle" }
-            switch percent {
-            case 0..<13: return "battery.0percent"
-            case 13..<38: return "battery.25percent"
-            case 38..<63: return "battery.50percent"
-            case 63..<88: return "battery.75percent"
-            default: return "battery.100percent"
-            }
-
-        case .batteryBolt:
-            if isCharging { return "battery.100percent.bolt" }
-            if limitActive { return "bolt.slash.fill" }
-            return "bolt.fill"
-
-        case .circle:
-            if isCharging { return "circle.circle.fill" }
-            if limitActive { return "circle.inset.filled" }
-            switch percent {
-            case 0..<25: return "circle.bottomhalf.filled"
-            case 25..<75: return "circle.lefthalf.filled"
-            default: return "circle.fill"
-            }
-
-        case .leaf:
-            if isCharging { return "leaf.arrow.circlepath" }
-            if limitActive { return "leaf.circle.fill" }
-            return "leaf.fill"
-
-        // Fallback symbol for the drawn styles (used only if drawing fails).
-        case .wattly, .limitBattery, .segments, .number, .bar, .ring:
-            return "battery.75percent"
-        }
+    /// Symbol shown instead of the drawn icon while heat protection is active
+    /// (or if drawing ever fails).
+    static func fallbackSymbol(heatActive: Bool) -> String {
+        heatActive ? "thermometer.sun.fill" : "battery.75percent"
     }
 }
 
@@ -101,7 +65,7 @@ enum MenuBarGlyph {
     ///   (the thermometer symbol is shown then).
     static func image(style: MenuBarIconStyle, percent: Int, limit: Int?,
                       isCharging: Bool, heatActive: Bool, scale: CGFloat = 1) -> NSImage? {
-        guard style.isCustomDrawn, !heatActive else { return nil }
+        guard !heatActive else { return nil }
         let level = CGFloat(max(0, min(percent, 100))) / 100
         let mark = limit.map { CGFloat(max(0, min($0, 100))) / 100 }
         let base = baseSize(style)
@@ -114,12 +78,10 @@ enum MenuBarGlyph {
             cg.setStrokeColor(NSColor.black.cgColor)
             switch style {
             case .wattly: drawVertical(cg, level: level, mark: mark, charging: isCharging)
-            case .limitBattery: drawHorizontal(cg, level: level, mark: mark, charging: isCharging)
+            case .battery: drawHorizontal(cg, level: level, mark: mark, charging: isCharging)
             case .ring: drawRing(cg, level: level, mark: mark, charging: isCharging)
-            case .bar: drawBar(cg, level: level, mark: mark)
+            case .bar: drawBar(cg, level: level, mark: mark, charging: isCharging)
             case .number: drawNumber(cg, percent: percent, charging: isCharging)
-            case .segments: drawSegments(cg, level: level, charging: isCharging)
-            default: return false
             }
             return true
         }
@@ -131,27 +93,40 @@ enum MenuBarGlyph {
     private static func baseSize(_ style: MenuBarIconStyle) -> NSSize {
         switch style {
         case .wattly: return NSSize(width: 15, height: 18)
-        case .limitBattery: return NSSize(width: 26, height: 16)
+        case .battery: return NSSize(width: 26, height: 16)
         case .ring: return NSSize(width: 18, height: 18)
         case .bar: return NSSize(width: 24, height: 14)
         case .number: return NSSize(width: 24, height: 15)
-        case .segments: return NSSize(width: 19, height: 14)
-        default: return NSSize(width: 18, height: 18)
         }
     }
 
-    /// Dotted line, knocked out where it crosses the fill so it reads on top of it.
-    private static func dotted(_ cg: CGContext, from a: CGPoint, to b: CGPoint, knockout: Bool) {
+    /// A short solid line (limit ticks outside a battery body).
+    private static func line(_ cg: CGContext, from a: CGPoint, to b: CGPoint, width: CGFloat = 1.4) {
         cg.saveGState()
-        if knockout { cg.setBlendMode(.destinationOut) }
-        cg.setLineWidth(1.6)
+        cg.setLineWidth(width)
         cg.setLineCap(.round)
-        cg.setLineDash(phase: 0, lengths: [0.01, 3])
         cg.move(to: a); cg.addLine(to: b); cg.strokePath()
         cg.restoreGState()
     }
 
-    private static func bolt(_ cg: CGContext, center c: CGPoint, height h: CGFloat, knockout: Bool) {
+    /// The limit line inside a battery: cut out of the fill when the fill reaches it,
+    /// otherwise a dotted line across the empty part (the app icon's dotted line).
+    private static func innerLimit(_ cg: CGContext, from a: CGPoint, to b: CGPoint, inFill: Bool) {
+        cg.saveGState()
+        if inFill {
+            cg.setBlendMode(.destinationOut)
+            cg.setLineWidth(1.3)
+            cg.setLineCap(.butt)
+        } else {
+            cg.setLineWidth(1.2)
+            cg.setLineCap(.round)
+            cg.setLineDash(phase: 0, lengths: [0.01, 2.1])
+        }
+        cg.move(to: a); cg.addLine(to: b); cg.strokePath()
+        cg.restoreGState()
+    }
+
+    private static func boltPath(center c: CGPoint, height h: CGFloat) -> CGPath {
         let w = h * 0.62
         let path = CGMutablePath()
         path.move(to: CGPoint(x: c.x + w * 0.12, y: c.y - h / 2))
@@ -161,13 +136,34 @@ enum MenuBarGlyph {
         path.addLine(to: CGPoint(x: c.x + w / 2, y: c.y - h * 0.08))
         path.addLine(to: CGPoint(x: c.x + w * 0.02, y: c.y - h * 0.08))
         path.closeSubpath()
+        return path
+    }
+
+    /// Solid bolt (on empty space).
+    private static func bolt(_ cg: CGContext, center c: CGPoint, height h: CGFloat) {
+        cg.addPath(boltPath(center: c, height: h)); cg.fillPath()
+    }
+
+    /// Bolt inside a battery: cut out where it overlaps the fill, solid where it
+    /// is over the empty part, so it stays crisp at any level.
+    private static func bolt(_ cg: CGContext, center c: CGPoint, height h: CGFloat, inner: CGRect, fill: CGRect) {
+        let path = boltPath(center: c, height: h)
         cg.saveGState()
-        if knockout { cg.setBlendMode(.destinationOut) }
+        cg.clip(to: fill)
+        cg.setBlendMode(.destinationOut)
+        cg.addPath(path); cg.fillPath()
+        cg.restoreGState()
+        cg.saveGState()
+        let empty = CGMutablePath()
+        empty.addRect(inner)
+        empty.addRect(fill)
+        cg.addPath(empty)
+        cg.clip(using: .evenOdd)
         cg.addPath(path); cg.fillPath()
         cg.restoreGState()
     }
 
-    /// The app icon: an upright cell with a cap, filled from the bottom, dotted line at the limit.
+    /// The app icon: an upright cell with a cap, filled from the bottom, the limit marked across it.
     private static func drawVertical(_ cg: CGContext, level: CGFloat, mark: CGFloat?, charging: Bool) {
         let body = CGRect(x: 3.25, y: 2.75, width: 8.5, height: 14.5)
         cg.addPath(CGPath(roundedRect: CGRect(x: 5.5, y: 0.5, width: 4, height: 1.75),
@@ -183,17 +179,19 @@ enum MenuBarGlyph {
         cg.fillPath()
         if let mark {
             let y = inner.maxY - inner.height * mark
-            let inFill = mark <= level
-            dotted(cg, from: CGPoint(x: 0.8, y: y), to: CGPoint(x: body.minX - 1.2, y: y), knockout: false)
-            dotted(cg, from: CGPoint(x: body.maxX + 1.2, y: y), to: CGPoint(x: 14.2, y: y), knockout: false)
-            dotted(cg, from: CGPoint(x: inner.minX + 0.8, y: y), to: CGPoint(x: inner.maxX - 0.8, y: y), knockout: inFill)
+            line(cg, from: CGPoint(x: 0.7, y: y), to: CGPoint(x: 1.9, y: y))
+            line(cg, from: CGPoint(x: 13.1, y: y), to: CGPoint(x: 14.3, y: y))
+            if !charging {
+                innerLimit(cg, from: CGPoint(x: inner.minX, y: y), to: CGPoint(x: inner.maxX, y: y),
+                           inFill: mark < level)
+            }
         }
         if charging {
-            bolt(cg, center: CGPoint(x: body.midX, y: body.midY), height: 8, knockout: level > 0.45)
+            bolt(cg, center: CGPoint(x: inner.midX, y: inner.midY), height: 7.5, inner: inner, fill: fill)
         }
     }
 
-    /// A sideways battery like macOS's own, with the limit as a dotted vertical line.
+    /// A sideways battery like macOS's own, with the limit marked across it.
     private static func drawHorizontal(_ cg: CGContext, level: CGFloat, mark: CGFloat?, charging: Bool) {
         let body = CGRect(x: 0.75, y: 2.75, width: 21.5, height: 10.5)
         cg.setLineWidth(1.4)
@@ -208,19 +206,21 @@ enum MenuBarGlyph {
         cg.fillPath()
         if let mark {
             let x = inner.minX + inner.width * mark
-            dotted(cg, from: CGPoint(x: x, y: 0.6), to: CGPoint(x: x, y: body.minY - 1.2), knockout: false)
-            dotted(cg, from: CGPoint(x: x, y: body.maxY + 1.2), to: CGPoint(x: x, y: 15.4), knockout: false)
-            dotted(cg, from: CGPoint(x: x, y: inner.minY + 0.6), to: CGPoint(x: x, y: inner.maxY - 0.6),
-                   knockout: mark <= level)
+            line(cg, from: CGPoint(x: x, y: 0.7), to: CGPoint(x: x, y: 1.6))
+            line(cg, from: CGPoint(x: x, y: 14.4), to: CGPoint(x: x, y: 15.3))
+            if !charging {
+                innerLimit(cg, from: CGPoint(x: x, y: inner.minY), to: CGPoint(x: x, y: inner.maxY),
+                           inFill: mark < level)
+            }
         }
         if charging {
-            bolt(cg, center: CGPoint(x: body.midX, y: body.midY), height: 8, knockout: level > 0.5)
+            bolt(cg, center: CGPoint(x: inner.midX, y: inner.midY), height: 6.5, inner: inner, fill: fill)
         }
     }
 
-    /// Progress ring from 12 o'clock, a dot outside it at the limit, bolt inside while charging.
+    /// Progress ring from 12 o'clock with a small gap cut at the limit, bolt inside while charging.
     private static func drawRing(_ cg: CGContext, level: CGFloat, mark: CGFloat?, charging: Bool) {
-        let c = CGPoint(x: 9, y: 9), r: CGFloat = 6.2
+        let c = CGPoint(x: 9, y: 9), r: CGFloat = 6.6
         cg.setLineWidth(2.2)
         cg.saveGState()
         cg.setAlpha(0.3)
@@ -235,17 +235,23 @@ enum MenuBarGlyph {
         }
         if let mark {
             let a = -CGFloat.pi / 2 + 2 * .pi * mark
-            let p = CGPoint(x: c.x + cos(a) * (r + 2.4), y: c.y + sin(a) * (r + 2.4))
-            cg.fillEllipse(in: CGRect(x: p.x - 1.05, y: p.y - 1.05, width: 2.1, height: 2.1))
+            let p1 = CGPoint(x: c.x + cos(a) * (r - 2), y: c.y + sin(a) * (r - 2))
+            let p2 = CGPoint(x: c.x + cos(a) * (r + 2), y: c.y + sin(a) * (r + 2))
+            cg.saveGState()
+            cg.setBlendMode(.destinationOut)
+            cg.setLineWidth(1.4)
+            cg.move(to: p1); cg.addLine(to: p2); cg.strokePath()
+            cg.restoreGState()
         }
         if charging {
-            bolt(cg, center: c, height: 7, knockout: false)
+            bolt(cg, center: c, height: 7)
         }
     }
 
     /// Minimal: a thin bar with a tick at the limit.
-    private static func drawBar(_ cg: CGContext, level: CGFloat, mark: CGFloat?) {
-        let track = CGRect(x: 1, y: 4.75, width: 22, height: 4.5)
+    private static func drawBar(_ cg: CGContext, level: CGFloat, mark: CGFloat?, charging: Bool) {
+        let track = charging ? CGRect(x: 7.5, y: 4.75, width: 15.5, height: 4.5)
+                             : CGRect(x: 1, y: 4.75, width: 22, height: 4.5)
         cg.saveGState()
         cg.setAlpha(0.3)
         cg.addPath(CGPath(roundedRect: track, cornerWidth: 2.25, cornerHeight: 2.25, transform: nil))
@@ -263,6 +269,9 @@ enum MenuBarGlyph {
             cg.addPath(CGPath(roundedRect: CGRect(x: x - 0.7, y: 1, width: 1.4, height: 12),
                               cornerWidth: 0.7, cornerHeight: 0.7, transform: nil))
             cg.fillPath()
+        }
+        if charging {
+            bolt(cg, center: CGPoint(x: 3.2, y: track.midY), height: 10)
         }
     }
 
@@ -288,27 +297,6 @@ enum MenuBarGlyph {
             cg.restoreGState()
         }
     }
-
-    /// Five cells that light up 20% at a time; while charging the next cell is outlined.
-    private static func drawSegments(_ cg: CGContext, level: CGFloat, charging: Bool) {
-        let lit = Int((level * 5).rounded(.up))
-        for i in 0..<5 {
-            let rect = CGRect(x: 0.75 + CGFloat(i) * 3.6, y: 1.5, width: 2.6, height: 11)
-            let path = CGPath(roundedRect: rect, cornerWidth: 1.1, cornerHeight: 1.1, transform: nil)
-            if i < lit {
-                cg.addPath(path); cg.fillPath()
-            } else if charging && i == lit {
-                cg.setLineWidth(1)
-                cg.addPath(CGPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), cornerWidth: 0.9,
-                                  cornerHeight: 0.9, transform: nil))
-                cg.strokePath()
-            } else {
-                cg.saveGState(); cg.setAlpha(0.28)
-                cg.addPath(path); cg.fillPath()
-                cg.restoreGState()
-            }
-        }
-    }
 }
 
 // MARK: - Menu Bar Icon
@@ -324,13 +312,10 @@ struct MenuBarIcon: View {
         let limitActive = viewModel.controlState?.isActive ?? false
         let heatActive = viewModel.controlState?.isHeatProtectionActive ?? false
         let style = viewModel.resolvedIconStyle
-        let icon = iconName(
-            style: style,
-            percent: percent,
-            isCharging: isCharging,
-            limitActive: limitActive,
-            heatActive: heatActive
-        )
+        let limit = viewModel.chargeControlEnabled ? viewModel.chargeLimitPercent : nil
+        let glyph = MenuBarGlyph.image(style: style, percent: percent, limit: limit,
+                                       isCharging: isCharging, heatActive: heatActive)
+        let icon = MenuBarIconStyle.fallbackSymbol(heatActive: heatActive)
 
         let _ = logger.debug("""
             MenuBarIcon.body evaluated — \
@@ -343,8 +328,11 @@ struct MenuBarIcon: View {
             """)
 
         HStack(spacing: viewModel.menuBarItemSpacing) {
-            Image(systemName: icon)
-            .font(.system(size: 14))
+            if let glyph {
+                Image(nsImage: glyph).renderingMode(.template)
+            } else {
+                Image(systemName: icon).font(.system(size: 14))
+            }
 
             if viewModel.showMenuBarSparkline, viewModel.recentBatteryLevels.count >= 2 {
                 MenuBarSparkline(levels: viewModel.recentBatteryLevels)
@@ -367,16 +355,6 @@ struct MenuBarIcon: View {
                     .font(.system(size: 11, weight: .medium).monospacedDigit())
             }
         }
-    }
-
-    private func iconName(
-        style: MenuBarIconStyle,
-        percent: Int,
-        isCharging: Bool,
-        limitActive: Bool,
-        heatActive: Bool
-    ) -> String {
-        style.iconName(percent: percent, isCharging: isCharging, limitActive: limitActive, heatActive: heatActive)
     }
 }
 
