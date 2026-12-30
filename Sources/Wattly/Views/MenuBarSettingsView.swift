@@ -5,15 +5,10 @@ struct MenuBarSettingsView: View {
     @ObservedObject var viewModel: AppViewModel
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                iconStyleSection
-                Divider()
-                displaySection
-                Divider()
-                layoutSection
-            }
-            .padding(24)
+        SettingsPage {
+            iconStyleSection
+            displaySection
+            layoutSection
         }
         .navigationTitle("Menu Bar")
     }

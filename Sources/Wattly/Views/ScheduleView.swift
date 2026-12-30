@@ -8,17 +8,12 @@ struct ScheduleView: View {
     @State private var editingEntry: ScheduleEntry?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                schedulesSection
-                Divider()
-                quickAddSection
-                if let active = viewModel.activeSchedule {
-                    Divider()
-                    activeScheduleSection(active)
-                }
+        SettingsPage {
+            schedulesSection
+            quickAddSection
+            if let active = viewModel.activeSchedule {
+                activeScheduleSection(active)
             }
-            .padding(24)
         }
         .navigationTitle("Schedule")
         .sheet(isPresented: $showAddSheet) {

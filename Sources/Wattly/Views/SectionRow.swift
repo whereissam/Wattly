@@ -22,17 +22,18 @@ struct SectionRow<Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
-            SectionLeadingIcon(icon: icon, size: 13)
+        HStack(spacing: 10) {
+            SectionLeadingIcon(icon: icon, size: 15)
             Text(localized: title)
-                .scaledFont(.body)
+                .scaledFont(.body, weight: .medium)
+                .lineLimit(2)
             if let tooltip {
                 TooltipButton(tooltip)
             }
-            Spacer()
+            Spacer(minLength: 12)
             trailing()
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 3)
     }
 }
 
@@ -79,13 +80,12 @@ struct StatusPill: View {
 
     var body: some View {
         Text(localized: text)
-            .scaledFont(.caption, weight: .medium)
-            .foregroundStyle(color)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.07), lineWidth: 1))
+            .scaledFont(.callout, weight: .medium)
+            .foregroundStyle(color == .secondary || color == .primary
+                             ? AnyShapeStyle(.primary.opacity(0.75)) : AnyShapeStyle(color))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .settingsPanel()
     }
 }
 
@@ -99,7 +99,7 @@ struct GroupedCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             content()
         }
-        .glassCard(.subtle)
+        .settingsPanel(alignment: .leading)
     }
 }
 
@@ -151,13 +151,12 @@ struct SectionHeader: View {
     }
 
     var body: some View {
-        HStack(spacing: 6) {
-            SectionLeadingIcon(icon: icon, size: 15, color: .primary)
+        HStack(spacing: 10) {
+            SectionLeadingIcon(icon: icon, size: 15)
             Text(localized: title)
-                .scaledFont(size: 14, weight: .semibold)
-                .foregroundStyle(.primary)
+                .scaledFont(.body, weight: .semibold)
         }
-        .padding(.top, 8)
+        .padding(.top, 6)
     }
 }
 
@@ -183,5 +182,41 @@ private struct SectionLeadingIcon: View {
             .scaledFont(size: size, weight: .medium)
             .foregroundStyle(color)
             .frame(width: size + 8, alignment: .center)
+    }
+}
+
+// MARK: - Settings panel
+
+extension View {
+    /// The grey rounded panel every settings page uses under a row: one
+    /// surface, no glass, no tint.
+    func settingsPanel(alignment: Alignment = .center) -> some View {
+        self
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, minHeight: 50, alignment: alignment)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
+    }
+}
+
+/// Page shell for settings pages: graphite background, full width, even
+/// spacing between sections instead of divider lines.
+struct SettingsPage<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ZStack {
+            PageBackground().ignoresSafeArea()
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 22) {
+                    content()
+                }
+                .padding(.horizontal, 22)
+                .padding(.vertical, 18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
     }
 }

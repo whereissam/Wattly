@@ -163,8 +163,9 @@ private struct StatusBarPopoverView: View {
     @ObservedObject var viewModel: AppViewModel
 
     var body: some View {
+        // Same width as the content: a wider frame left a strip of popover
+        // material beside the content's own background.
         CompactPopover(viewModel: viewModel)
-            .frame(width: 360)
             .font(.system(size: 13 * viewModel.fontScale))
             .environment(\.fontScale, viewModel.fontScale)
     }
