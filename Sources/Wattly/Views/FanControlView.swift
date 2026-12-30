@@ -329,19 +329,22 @@ struct FanControlView: View {
                     .buttonStyle(.capsuleSmall)
                     .disabled(points.count <= 2)
                 Spacer()
-                if curveDirty {
+                if curveDirty || fan.isApplying {
                     Text("Not applied yet")
                         .scaledFont(.caption)
                         .foregroundStyle(.orange)
+                    Button {
+                        Task { await applyCurve() }
+                    } label: {
+                        if fan.isApplying { ProgressView().controlSize(.small) }
+                        else { Text("Apply") }
+                    }
+                    .buttonStyle(.capsuleProminentSmall)
+                } else if case .curve? = fan.snapshot?.policy {
+                    Label("In use", systemImage: "checkmark")
+                        .scaledFont(.caption)
+                        .foregroundStyle(Brand.greenBright)
                 }
-                Button {
-                    Task { await applyCurve() }
-                } label: {
-                    if fan.isApplying { ProgressView().controlSize(.small) }
-                    else { Text("Apply") }
-                }
-                .buttonStyle(.capsuleProminentSmall)
-                .disabled(!curveDirty && !fan.isApplying)
             }
         }
         .glassCard(.standard)
@@ -510,7 +513,7 @@ private struct FanCurveEditor: View {
     private let tMin: Double = 30
     private let tMax: Double = 110
     /// Room for the axis labels around the plot.
-    private let inset = EdgeInsets(top: 22, leading: 40, bottom: 34, trailing: 12)
+    private let inset = EdgeInsets(top: 34, leading: 48, bottom: 36, trailing: 14)
 
     var body: some View {
         GeometryReader { geo in
@@ -558,8 +561,10 @@ private struct FanCurveEditor: View {
                 Text("\(Int(f * 100))%")
                     .scaledFont(.caption2, monospacedDigit: true)
                     .foregroundStyle(.secondary)
-                    .frame(width: inset.leading - 6, alignment: .trailing)
-                    .position(x: (inset.leading - 6) / 2, y: y)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(width: inset.leading - 8, alignment: .trailing)
+                    .position(x: (inset.leading - 8) / 2, y: y)
             }
             // Temperature ticks
             ForEach(Array(stride(from: 30.0, through: 110.0, by: 20.0)), id: \.self) { t in
@@ -573,7 +578,9 @@ private struct FanCurveEditor: View {
             Text("Fan speed")
                 .scaledFont(.caption2, weight: .semibold)
                 .foregroundStyle(.secondary)
-                .position(x: plot.minX + 26, y: 10)
+                .fixedSize()
+                .padding(.leading, 10)
+                .padding(.top, 8)
             Text("Temperature (°C)")
                 .scaledFont(.caption2, weight: .semibold)
                 .foregroundStyle(.secondary)
@@ -602,7 +609,7 @@ private struct FanCurveEditor: View {
                 .padding(.horizontal, 6).padding(.vertical, 2)
                 .background(Color.orange.opacity(0.14), in: Capsule())
                 .fixedSize()
-                .position(x: min(max(x, plot.minX + 30), plot.maxX - 30), y: plot.minY - 10)
+                .position(x: min(max(x, plot.minX + 60), plot.maxX - 30), y: plot.minY - 12)
         }
     }
 
