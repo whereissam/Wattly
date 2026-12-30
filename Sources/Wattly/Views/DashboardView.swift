@@ -443,7 +443,9 @@ struct DashboardView: View {
     private var timeAxis: some AxisContent {
         // 24-hour "14:16": no "下午" / "PM" eating the width in narrow charts.
         AxisMarks(values: .automatic(desiredCount: 3)) { _ in
-            AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(), collisionResolution: .greedy)
+            AxisValueLabel(format: Date.VerbatimFormatStyle(
+                format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
+                timeZone: .current, calendar: .current), collisionResolution: .greedy)
         }
     }
 
