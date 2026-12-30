@@ -24,42 +24,42 @@ public enum ChargeReason: Sendable, Codable, Equatable {
     public var localizedDescription: String {
         switch self {
         case .userLimitReached(let limit):
-            return "User limit reached (\(limit)%)"
+            return String(localized: "User limit reached (\(limit)%)")
         case .sailingRangeActive(let upper, let lower):
-            return "Sailing in range \(lower)%\u{2013}\(upper)%"
+            return String(localized: "Sailing in range \(lower)%–\(upper)%")
         case .heatProtectionTriggered(let temp, let threshold):
-            return String(format: "Battery temperature %.1f\u{00B0}C exceeds %.0f\u{00B0}C threshold", temp, threshold)
+            return String(format: String(localized: "Battery temperature %.1f°C exceeds %.0f°C threshold"), temp, threshold)
         case .macOSOverrideDetected:
-            return "macOS may be overriding charge control"
+            return String(localized: "macOS may be overriding charge control")
         case .macOSOverrideNotDetected:
-            return "macOS override not detected"
+            return String(localized: "macOS override not detected")
         case .scheduleActive(let name):
-            return "Schedule active: \(name)"
+            return String(localized: "Schedule active: \(name)")
         case .topUpActive(let expires):
             if let expires {
-                return "Top-up active \u{2014} \(expires)"
+                return String(localized: "Top-up active — \(expires)")
             }
-            return "Top-up active \u{2014} reverts on unplug"
+            return String(localized: "Top-up active — reverts on unplug")
         case .calibrationPhase(let desc):
-            return "Calibration: \(desc)"
+            return String(localized: "Calibration: \(desc)")
         case .overrideExpired:
-            return "Override expired, limit restored"
+            return String(localized: "Override expired, limit restored")
         case .manualPause:
-            return "Charging manually paused"
+            return String(localized: "Charging manually paused")
         case .dischargingToLimit(let target):
             return String(localized: "Discharging to \(target)%")
         case .temperatureNormal(let temp):
-            return String(format: "Battery temperature: %.1f\u{00B0}C (normal)", temp)
+            return String(format: String(localized: "Battery temperature: %.1f°C (normal)"), temp)
         case .chargingTowardLimit(let current, let limit):
-            return "Charging \(current)% \u{2192} \(limit)%"
+            return String(localized: "Charging \(current)% → \(limit)%")
         case .noLimitSet:
-            return "No charge limit set"
+            return String(localized: "No charge limit set")
         case .helperNotInstalled:
-            return "Helper not installed \u{2014} monitoring only"
+            return String(localized: "Helper not installed — monitoring only")
         case .readOnlyMode:
-            return "Read-only mode"
+            return String(localized: "Read-only mode")
         case .controlDisabled:
-            return "Charge control disabled"
+            return String(localized: "Charge control disabled")
         }
     }
 
@@ -67,11 +67,11 @@ public enum ChargeReason: Sendable, Codable, Equatable {
     public var suggestion: String? {
         switch self {
         case .macOSOverrideDetected:
-            return "Check System Settings \u{2192} Battery"
+            return String(localized: "Check System Settings → Battery")
         case .heatProtectionTriggered:
-            return "Consider improving airflow"
+            return String(localized: "Consider improving airflow")
         case .helperNotInstalled:
-            return "Install helper in Settings \u{2192} Advanced"
+            return String(localized: "Install the helper in General → Install Helper")
         default:
             return nil
         }

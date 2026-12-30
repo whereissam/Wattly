@@ -760,23 +760,23 @@ public struct ChargeControlState: Sendable {
     public var statusDescription: String {
         switch controllerState {
         case .disabled:
-            return "Charge control disabled"
+            return String(localized: "Charge control disabled")
         case .paused:
-            return "Paused (system sleeping)"
+            return String(localized: "Paused (system sleeping)")
         case .monitoring where isHeatProtectionActive:
-            return "Charging paused (heat protection)"
+            return String(localized: "Charging paused (heat protection)")
         case .monitoring where limitPercent >= 100:
-            return "Monitoring (no limit set)"
+            return String(localized: "Monitoring (no limit set)")
         case .monitoring where isDischarging:
             return String(localized: "Discharging to \(limitPercent)%")
         case .monitoring where isInhibiting && sailingModeEnabled:
-            return "Sailing at \(sailingUpperLimit)% (range \(sailingLowerLimit)–\(sailingUpperLimit)%)"
+            return String(localized: "Sailing at \(sailingUpperLimit)% (range \(sailingLowerLimit)–\(sailingUpperLimit)%)")
         case .monitoring where isInhibiting:
-            return "Charging paused at \(limitPercent)%"
+            return String(localized: "Charging paused at \(limitPercent)%")
         case .monitoring where sailingModeEnabled:
-            return "Sailing mode (\(sailingLowerLimit)–\(sailingUpperLimit)%)"
+            return String(localized: "Sailing mode (\(sailingLowerLimit)–\(sailingUpperLimit)%)")
         case .monitoring:
-            return "Limit set to \(limitPercent)%"
+            return String(localized: "Limit set to \(limitPercent)%")
         }
     }
 }

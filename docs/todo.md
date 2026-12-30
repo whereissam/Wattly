@@ -1366,4 +1366,5 @@
 
 * [x] **String Catalog** — `Sources/Wattly/Resources/Localizable.xcstrings` with 694 zh-Hant strings (Taiwan wording); `defaultLocalization: en` in Package.swift, `developmentLanguage: en` in project.yml
 * [x] **Shared components localize their text** — `Text(localized:)` for titles passed as `String` (cards, rows, sidebar, pickers, Power Flow); interpolated strings use `String(localized:)`
+* [x] **Charge status and reasons translated** (2026-12-30, `feat/zh-hant`) — `ChargeControlState.statusDescription` (e.g. "Sailing mode (75–80%)") and every `ChargeReason` description/suggestion now go through `String(localized:)`; the helper suggestion pointed at a Settings → Advanced page that doesn't exist and now says General → Install Helper
 * [ ] **Not yet localized** — notification bodies, App Intents/Shortcuts phrases, the widget, the `wattly` CLI, and the Connections tab's USB-C technical terms; check the remaining screens in zh-Hant on a real run

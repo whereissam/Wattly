@@ -901,6 +901,16 @@
         }
       }
     },
+    "Battery temperature %.1f°C exceeds %.0f°C threshold": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池溫度 %.1f°C 超過 %.0f°C 門檻"
+          }
+        }
+      }
+    },
     "Battery temperature is %.1f°C. Consider improving airflow.": {
       "localizations": {
         "zh-Hant": {
@@ -927,6 +937,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "電池溫度過高（%.1f°C）"
+          }
+        }
+      }
+    },
+    "Battery temperature: %.1f°C (normal)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池溫度：%.1f°C（正常）"
           }
         }
       }
@@ -1177,6 +1197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "校正階段變更"
+          }
+        }
+      }
+    },
+    "Calibration: %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校正：%@"
           }
         }
       }
@@ -1561,6 +1591,16 @@
         }
       }
     },
+    "Charging %lld%% → %lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電中 %1$lld%% → %2$lld%%"
+          }
+        }
+      }
+    },
     "Charging Reset": {
       "localizations": {
         "zh-Hant": {
@@ -1591,12 +1631,32 @@
         }
       }
     },
+    "Charging manually paused": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已手動暫停充電"
+          }
+        }
+      }
+    },
     "Charging paused (heat protection)": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "已暫停充電（高溫保護）"
+          }
+        }
+      }
+    },
+    "Charging paused at %lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在 %lld%% 暫停充電"
           }
         }
       }
@@ -1727,6 +1787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "再次檢查"
+          }
+        }
+      }
+    },
+    "Check System Settings → Battery": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請檢查「系統設定」→「電池」"
           }
         }
       }
@@ -1887,6 +1957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "連接埠"
+          }
+        }
+      }
+    },
+    "Consider improving airflow": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議改善散熱通風"
           }
         }
       }
@@ -3101,6 +3181,16 @@
         }
       }
     },
+    "Helper not installed — monitoring only": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未安裝輔助程式 — 僅監控"
+          }
+        }
+      }
+    },
     "Helper update available — reinstall to enable new features.": {
       "localizations": {
         "zh-Hant": {
@@ -3301,6 +3391,16 @@
         }
       }
     },
+    "Install the helper in General → Install Helper": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請到「一般」→「安裝輔助程式」安裝"
+          }
+        }
+      }
+    },
     "Installed": {
       "localizations": {
         "zh-Hant": {
@@ -3487,6 +3587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "已達上限"
+          }
+        }
+      }
+    },
+    "Limit set to %lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限設為 %lld%%"
           }
         }
       }
@@ -3847,6 +3957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "沒有校正紀錄"
+          }
+        }
+      }
+    },
+    "No charge limit set": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未設定充電上限"
           }
         }
       }
@@ -4227,6 +4347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "臨時覆寫中，剩餘 %@"
+          }
+        }
+      }
+    },
+    "Override expired, limit restored": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "臨時覆寫已結束，已恢復上限"
           }
         }
       }
@@ -4681,6 +4811,16 @@
         }
       }
     },
+    "Read-only mode": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "唯讀模式"
+          }
+        }
+      }
+    },
     "Read-only — battery monitoring only": {
       "localizations": {
         "zh-Hant": {
@@ -5111,6 +5251,36 @@
         }
       }
     },
+    "Sailing at %lld%% (range %lld–%lld%%)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "航行模式維持在 %1$lld%%（範圍 %2$lld–%3$lld%%）"
+          }
+        }
+      }
+    },
+    "Sailing in range %lld%%–%lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 %1$lld%%–%2$lld%% 範圍內航行"
+          }
+        }
+      }
+    },
+    "Sailing mode (%lld–%lld%%)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "航行模式（%1$lld–%2$lld%%）"
+          }
+        }
+      }
+    },
     "Sailing mode disabled.": {
       "localizations": {
         "zh-Hant": {
@@ -5217,6 +5387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "排程時間"
+          }
+        }
+      }
+    },
+    "Schedule active: %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排程進行中：%@"
           }
         }
       }
@@ -6181,6 +6361,26 @@
         }
       }
     },
+    "Top-up active — %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補充充電中 — %@"
+          }
+        }
+      }
+    },
+    "Top-up active — reverts on unplug": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補充充電中 — 拔除電源後恢復"
+          }
+        }
+      }
+    },
     "Top-up auto-reverted": {
       "localizations": {
         "zh-Hant": {
@@ -6417,6 +6617,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用「補充電量」立即充滿，或選擇一個時間範圍。"
+          }
+        }
+      }
+    },
+    "User limit reached (%lld%%)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已達設定上限（%lld%%）"
           }
         }
       }
@@ -6907,6 +7117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "偵測到 macOS 覆寫"
+          }
+        }
+      }
+    },
+    "macOS override not detected": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未偵測到 macOS 覆寫"
           }
         }
       }
