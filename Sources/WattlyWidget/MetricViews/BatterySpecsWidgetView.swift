@@ -22,8 +22,8 @@ struct BatterySpecsWidgetView: View {
                 .font(.caption2)
                 .foregroundStyle(.purple)
 
-            specRow("Model", entry.hardwareInfo?.modelIdentifier ?? "Unknown")
-            specRow("Chip", entry.hardwareInfo?.chipFamily.rawValue ?? "Unknown")
+            specRow("Model", entry.hardwareInfo?.modelIdentifier ?? String(localized: "Unknown"))
+            specRow("Chip", entry.hardwareInfo?.chipFamily.rawValue ?? String(localized: "Unknown"))
             if let age = entry.sharedState?.batteryAge {
                 specRow("Age", age)
             }
@@ -36,8 +36,8 @@ struct BatterySpecsWidgetView: View {
                 .font(.caption)
                 .foregroundStyle(.purple)
 
-            specRow("Model", entry.hardwareInfo?.modelIdentifier ?? "Unknown")
-            specRow("Chip", entry.hardwareInfo?.chipFamily.rawValue ?? "Unknown")
+            specRow("Model", entry.hardwareInfo?.modelIdentifier ?? String(localized: "Unknown"))
+            specRow("Chip", entry.hardwareInfo?.chipFamily.rawValue ?? String(localized: "Unknown"))
             if let mfg = entry.status?.manufactureDate {
                 specRow("Manufactured", mfg.formatted(date: .abbreviated, time: .omitted))
             }
@@ -51,7 +51,7 @@ struct BatterySpecsWidgetView: View {
 
     private func specRow(_ label: String, _ value: String) -> some View {
         HStack {
-            Text(label)
+            Text(widgetL(label))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             Spacer()

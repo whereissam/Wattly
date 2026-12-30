@@ -121,10 +121,10 @@ struct PowerFlowWidgetView: View {
 
     private func directionLabel(_ data: PowerFlowData) -> String {
         switch data.direction {
-        case .idle: return "AC → System"
-        case .discharging: return "Battery → System"
-        case .charging: return "AC → Battery + System"
-        case .supplementing: return "AC + Battery → System"
+        case .idle: return String(localized: "AC → System")
+        case .discharging: return String(localized: "Battery → System")
+        case .charging: return String(localized: "AC → Battery + System")
+        case .supplementing: return String(localized: "AC + Battery → System")
         }
     }
 }

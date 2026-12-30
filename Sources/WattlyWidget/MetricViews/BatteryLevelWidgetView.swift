@@ -35,7 +35,7 @@ struct BatteryLevelWidgetView: View {
                 Circle()
                     .fill(WidgetColors.statusDot(status))
                     .frame(width: 4, height: 4)
-                Text(status.powerSourceDescription)
+                Text(widgetL(status.powerSourceDescription))
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(.secondary)
             }
@@ -66,7 +66,7 @@ struct BatteryLevelWidgetView: View {
                     Circle()
                         .fill(WidgetColors.statusDot(status))
                         .frame(width: 5, height: 5)
-                    Text(status.powerSourceDescription)
+                    Text(widgetL(status.powerSourceDescription))
                         .font(.system(size: 12, weight: .medium))
                 }
 
@@ -82,9 +82,9 @@ struct BatteryLevelWidgetView: View {
                 }
 
                 if let ttf = status.timeToFull, ttf > 0 {
-                    WidgetDeltaTag(text: "\(WidgetFormat.minutes(ttf)) until full", color: .green)
+                    WidgetDeltaTag(text: String(localized: "\(WidgetFormat.minutes(ttf)) until full"), color: .green)
                 } else if let tte = status.timeToEmpty, tte > 0 {
-                    WidgetDeltaTag(text: "\(WidgetFormat.minutes(tte)) remaining", color: .orange)
+                    WidgetDeltaTag(text: String(localized: "\(WidgetFormat.minutes(tte)) remaining"), color: .orange)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

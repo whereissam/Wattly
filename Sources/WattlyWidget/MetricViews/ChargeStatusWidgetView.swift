@@ -88,17 +88,17 @@ struct ChargeStatusWidgetView: View {
 
     private var chargeStatusLabel: String {
         if entry.sharedState?.isHeatProtectionActive == true {
-            return "Paused (Heat)"
+            return String(localized: "Paused (Heat)")
         }
         if entry.sharedState?.isInhibiting == true {
-            return "Limit Reached"
+            return String(localized: "Limit Reached")
         }
         if entry.status?.isCharging == true {
-            return "Charging"
+            return String(localized: "Charging")
         }
         if entry.status?.isACConnected == true {
-            return "On AC Power"
+            return String(localized: "On AC Power")
         }
-        return "On Battery"
+        return String(localized: "On Battery")
     }
 }

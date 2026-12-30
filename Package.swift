@@ -114,7 +114,8 @@ let package = Package(
         .executableTarget(
             name: "WattlyWidget",
             dependencies: ["WattlyKit"],
-            path: "Sources/WattlyWidget"
+            path: "Sources/WattlyWidget",
+            resources: [.process("Resources")]
         ),
 
         // Unit tests for the typed SMC data decoder (pure, no hardware).

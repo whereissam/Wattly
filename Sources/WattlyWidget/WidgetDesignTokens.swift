@@ -31,9 +31,9 @@ enum WidgetColors {
 
     static func temperatureLabel(_ temp: Double) -> String {
         switch temp {
-        case ..<35: return "Normal"
-        case ..<40: return "Warm"
-        default: return "Hot"
+        case ..<35: return String(localized: "Normal")
+        case ..<40: return String(localized: "Warm")
+        default: return String(localized: "Hot")
         }
     }
 
@@ -50,10 +50,15 @@ enum WidgetColors {
     }
 
     static func statusLabel(_ status: BatteryStatus) -> String {
-        if status.isCharging { return "Charging" }
-        if status.isACConnected { return "On AC" }
-        return "Battery"
+        if status.isCharging { return String(localized: "Charging") }
+        if status.isACConnected { return String(localized: "On AC") }
+        return String(localized: "Battery")
     }
+}
+
+/// Looks a runtime string up in the widget's string catalog.
+func widgetL(_ key: String) -> String {
+    Bundle.main.localizedString(forKey: key, value: key, table: nil)
 }
 
 // MARK: - Widget Format Helpers
@@ -62,8 +67,8 @@ enum WidgetFormat {
     static func minutes(_ minutes: Int) -> String {
         let h = minutes / 60
         let m = minutes % 60
-        if h > 0 { return "\(h)h \(m)m" }
-        return "\(m) min"
+        if h > 0 { return String(localized: "\(h)h \(m)m") }
+        return String(localized: "\(m) min")
     }
 }
 
@@ -109,7 +114,7 @@ struct WidgetSectionHeader: View {
             Image(systemName: icon)
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(iconColor.opacity(0.7))
-            Text(title.uppercased())
+            Text(widgetL(title).uppercased())
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .tracking(0.4)

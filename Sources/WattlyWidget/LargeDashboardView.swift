@@ -91,7 +91,7 @@ struct LargeDashboardView: View {
     private func sparklineCard(_ title: String, color: Color, unit: String, value: @escaping (BatterySample) -> Double) -> some View {
         let samples = entry.samples
         VStack(alignment: .leading, spacing: 4) {
-            Text(title.uppercased())
+            Text(widgetL(title).uppercased())
                 .font(.system(size: 8, weight: .semibold))
                 .foregroundStyle(.tertiary)
                 .tracking(0.3)
