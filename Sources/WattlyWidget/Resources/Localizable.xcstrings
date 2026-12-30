@@ -42,6 +42,16 @@
         }
       }
     },
+    "%lld W adapter": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld W 轉換器"
+          }
+        }
+      }
+    },
     "%lld days ago": {
       "localizations": {
         "zh-Hant": {
@@ -108,6 +118,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "30 天電池健康度走勢與重點數據。"
+          }
+        }
+      }
+    },
+    "AC": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源"
           }
         }
       }
@@ -998,6 +1018,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "開始或停止單次充到 100%。"
+          }
+        }
+      }
+    },
+    "System": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統"
           }
         }
       }
