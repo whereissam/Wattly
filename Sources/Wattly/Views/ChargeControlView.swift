@@ -24,7 +24,6 @@ struct ChargeControlView: View {
                 }
                 .padding(.horizontal, 22)
                 .padding(.vertical, 18)
-                .frame(maxWidth: 720, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
