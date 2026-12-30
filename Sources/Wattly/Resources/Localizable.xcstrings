@@ -681,12 +681,12 @@
         }
       }
     },
-    "Back to %lld%": {
+    "Back to %lld%%": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "回到 %lld%"
+            "value": "回到 %lld%%"
           }
         }
       }
@@ -1941,12 +1941,12 @@
         }
       }
     },
-    "Charging stops at %lld%.": {
+    "Charging stops at %lld%%.": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "充到 %lld% 就停止充電。"
+            "value": "充到 %lld%% 就停止充電。"
           }
         }
       }
@@ -1981,12 +1981,12 @@
         }
       }
     },
-    "Charging to 100% now. It returns to %lld% after unplug.": {
+    "Charging to 100% now. It returns to %lld%% after unplug.": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在充到 100%。拔掉電源後回到 %lld%。"
+            "value": "正在充到 100%。拔掉電源後回到 %lld%%。"
           }
         }
       }
@@ -2681,16 +2681,6 @@
         }
       }
     },
-    "Discharging to %lld% right now.": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在放電到 %lld%。"
-          }
-        }
-      }
-    },
     "Discharging to %lld%%": {
       "localizations": {
         "zh-Hant": {
@@ -2706,7 +2696,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前正在放電至 %lld%%。"
+            "value": "正在放電到 %lld%%。"
           }
         }
       }
@@ -4601,12 +4591,12 @@
         }
       }
     },
-    "Not active. Top Up returns to %lld% when you unplug.": {
+    "Not active. Top Up returns to %lld%% when you unplug.": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "未啟用。補滿後拔掉電源會回到 %lld%。"
+            "value": "未啟用。補滿後拔掉電源會回到 %lld%%。"
           }
         }
       }
@@ -7811,12 +7801,12 @@
         }
       }
     },
-    "Will sail to %lld%.": {
+    "Will sail to %lld%%.": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "會降到 %lld% 再充。"
+            "value": "會降到 %lld%% 再充。"
           }
         }
       }
