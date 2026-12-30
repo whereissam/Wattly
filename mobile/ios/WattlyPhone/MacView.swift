@@ -135,11 +135,13 @@ struct PortCard: View {
 
     var body: some View {
         CardBox(title: highlight ? "Your iPhone's cable" : nil) {
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Image(systemName: highlight ? "iphone" : "cable.connector").foregroundStyle(highlight ? Palette.lime : Palette.sky)
-                Text(verbatim: port.headline).font(.headline)
-                Spacer()
-                Text(verbatim: portLabel).font(.caption).foregroundStyle(Palette.dim)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: port.headline).font(.headline)
+                    Text(verbatim: portLabel).font(.caption).foregroundStyle(Palette.dim)
+                }
+                Spacer(minLength: 0)
             }
             if let c = port.cable {
                 KV(label: "Data speed", value: c.dataSpeed)
@@ -158,7 +160,7 @@ struct PortCard: View {
                     (String(format: "%.0fV %.1fA", Double(p.millivolts) / 1000, Double(p.milliamps) / 1000), i == ch.activeIndex)
                 })
             }
-            let devices = port.devices.filter { !$0.isEmpty }
+            let devices = PortCard.readableDevices(port.devices)
             if !devices.isEmpty { KV(label: "Devices", value: devices.joined(separator: ", ")) }
             ForEach(Array(port.notes.enumerated()), id: \.offset) { _, n in
                 HStack(alignment: .top, spacing: 8) {
@@ -171,6 +173,17 @@ struct PortCard: View {
             }
         }
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(highlight ? Palette.lime.opacity(0.6) : .clear, lineWidth: 1.5))
+    }
+
+    /// Device-tree names minus internal controllers ("USB31Bus", "…Root Hub") and repeats.
+    static func readableDevices(_ names: [String]) -> [String] {
+        var seen = Set<String>()
+        return names.filter { n in
+            let t = n.trimmingCharacters(in: .whitespaces)
+            guard !t.isEmpty, !t.hasSuffix("Bus"), !t.lowercased().contains("root hub"),
+                  !t.lowercased().contains("host controller") else { return false }
+            return seen.insert(t).inserted
+        }
     }
 
     private var portLabel: String {
@@ -215,10 +228,18 @@ struct PhoneBatteryCard: View {
                 Spacer()
                 Text(verbatim: "\(phone.percent)%").font(.headline.monospacedDigit())
             }
-            HStack(spacing: 8) {
-                stat("From charger", phone.chargerWatts)
-                stat("Into battery", phone.batteryWatts)
-                stat("Phone uses", phone.phoneUseWatts)
+            // Three tiles side by side when they fit, otherwise one row each.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    stat("From charger", phone.chargerWatts)
+                    stat("Into battery", phone.batteryWatts)
+                    stat("Phone uses", phone.phoneUseWatts)
+                }
+                VStack(spacing: 6) {
+                    statRow("From charger", phone.chargerWatts, highlight: true)
+                    statRow("Into battery", phone.batteryWatts, highlight: false)
+                    statRow("Phone uses", phone.phoneUseWatts, highlight: false)
+                }
             }
             KV(label: "Battery", value: String(format: "%.2f V · %.2f A", Double(phone.voltageMillivolts) / 1000, Double(phone.amperageMilliamps) / 1000))
             if let w = phone.adapterWatts {
@@ -243,11 +264,24 @@ struct PhoneBatteryCard: View {
 
     private func stat(_ label: LocalizedStringKey, _ watts: Double?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.caption).foregroundStyle(Palette.dim)
-            Text(verbatim: Fmt.watts(watts)).font(.title3.weight(.semibold).monospacedDigit())
+            Text(label).font(.caption).foregroundStyle(Palette.dim).lineLimit(1).fixedSize()
+            Text(verbatim: Fmt.watts(watts)).font(.title3.weight(.semibold).monospacedDigit()).lineLimit(1).fixedSize()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
+        .background(Palette.cardHigh, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+extension PhoneBatteryCard {
+    fileprivate func statRow(_ label: LocalizedStringKey, _ watts: Double?, highlight: Bool) -> some View {
+        HStack {
+            Text(label).foregroundStyle(Palette.dim)
+            Spacer(minLength: 8)
+            Text(verbatim: Fmt.watts(watts)).font(.title3.weight(.semibold).monospacedDigit())
+                .foregroundStyle(highlight ? Palette.lime : .primary)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
         .background(Palette.cardHigh, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }

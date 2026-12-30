@@ -41,3 +41,10 @@ final class ChargeRateEstimatorTests: XCTestCase {
         XCTAssertEqual(e.minutes(from: 33, to: 80, now: at(130))!, 47, accuracy: 1e-9)
     }
 }
+
+final class ReadableDevicesTests: XCTestCase {
+    func testDropsBusesAndRepeats() {
+        XCTAssertEqual(PortCard.readableDevices(["Apple Inc.", "USB31Bus", "iPhone", "Apple Inc.", " ", "USB3.1 Root Hub"]),
+                       ["Apple Inc.", "iPhone"])
+    }
+}

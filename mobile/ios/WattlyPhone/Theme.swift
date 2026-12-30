@@ -27,14 +27,23 @@ struct CardBox<Content: View>: View {
     }
 }
 
+/// Label and value on one line when they fit; label above value when they don't
+/// (large Dynamic Type, long values).
 struct KV: View {
     let label: LocalizedStringKey
     let value: String
     var body: some View {
-        HStack {
-            Text(label).foregroundStyle(Palette.dim)
-            Spacer()
-            Text(verbatim: value).fontWeight(.medium).multilineTextAlignment(.trailing)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                Text(label).foregroundStyle(Palette.dim).lineLimit(1).fixedSize()
+                Spacer(minLength: 0)
+                Text(verbatim: value).fontWeight(.medium).lineLimit(1).fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).foregroundStyle(Palette.dim)
+                Text(verbatim: value).fontWeight(.medium).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(.subheadline)
     }
