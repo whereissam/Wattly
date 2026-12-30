@@ -148,8 +148,10 @@ final class FanLoopController: @unchecked Sendable {
         let fans = capabilities.fans
         for (offset, fan) in fans.enumerated() {
             let status = try? controller.status(index: fan.index)
-            // Only write when not already in auto, to avoid fighting the SMC each tick.
-            if status?.mode != .auto {
+            // Only undo manual control. On Apple Silicon the fan's normal mode
+            // is `system` (3), not `auto` (0); writing 0 on every tick failed
+            // with an SMC error and filled the audit log.
+            if status?.mode == .manual {
                 try controller.setAuto(index: fan.index, otherManualFansRemaining: offset < fans.count - 1)
             }
         }
