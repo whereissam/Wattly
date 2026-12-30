@@ -11,6 +11,7 @@ struct GeneralSettingsView: View {
             quickActionsSection
             helperSection
             otherSection
+            shortcutsSection
 
             if viewModel.supportsMagSafeLED {
                 magSafeLEDSection
@@ -168,6 +169,44 @@ struct GeneralSettingsView: View {
                                 return names.indices.contains($0) ? names[$0] : "Default"
                             }
                         )
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Keyboard Shortcuts
+
+    private var shortcutsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(Image(systemName: "command"), "Keyboard Shortcuts")
+
+            GroupedCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionToggleRow(Image(systemName: "keyboard"), "Global Shortcuts",
+                                     tooltip: "Work from any app. No Accessibility permission needed.",
+                                     isOn: Binding(
+                                        get: { viewModel.globalShortcutsEnabled },
+                                        set: { enabled in
+                                            viewModel.globalShortcutsEnabled = enabled
+                                            (NSApp.delegate as? AppDelegate)?.applyHotKeys()
+                                        }
+                                     ))
+
+                    ForEach(GlobalHotKeys.Action.allCases, id: \.rawValue) { action in
+                        HStack {
+                            Text(localized: action.title)
+                                .scaledFont(.callout)
+                                .foregroundStyle(viewModel.globalShortcutsEnabled ? .primary : .secondary)
+                            Spacer()
+                            Text(action.display)
+                                .scaledFont(.callout, weight: .medium, monospacedDigit: true)
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        }
+                        .padding(.leading, 28)
                     }
                 }
             }

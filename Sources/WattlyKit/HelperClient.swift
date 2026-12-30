@@ -332,6 +332,21 @@ public final class HelperClient: @unchecked Sendable {
         }
     }
 
+    /// Wake the Mac and allow charging at `date` (nil cancels). Needs helper v10.
+    public func scheduleChargeResume(at date: Date?) async throws {
+        try await withCheckedThrowingContinuation { (rawCont: CheckedContinuation<Void, Error>) in
+            let cont = ResumeOnce(rawCont)
+            guard let proxy = proxy(failing: cont) else { return }
+            proxy.scheduleChargeResume(timestamp: date?.timeIntervalSince1970 ?? 0) { error in
+                if let error {
+                    cont.resume(throwing: error)
+                } else {
+                    cont.resume()
+                }
+            }
+        }
+    }
+
     // MARK: - Private
 
     /// Proxy whose connection errors fail the pending call.

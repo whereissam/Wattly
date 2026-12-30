@@ -1273,7 +1273,7 @@
 > Ideas for future development. Not prioritized yet.
 
 ### Battery Intelligence
-* [ ] **Smart charge predictions** — learn user's daily patterns (when they unplug, typical usage) and pre-adjust charge limits
+* [x] **Smart charge predictions** — done as the learned top-up (Step 40, `feat/learned-topup-hotkeys`)
 * [ ] **Battery aging forecast** — project health % over next 6/12 months based on current usage patterns
 * [x] **Weekly/monthly battery health report** — `HealthReport` engine composes a digest (health delta, cycles added, avg stress, charge sessions over the period) and posts a notification at most once per chosen interval. Opt-in toggle + Weekly/Monthly picker in Notifications settings; gated by the global notifications toggle; evaluated at launch and on power events.
 * [x] **Charge session analytics** — `ChargeSessionTracker` (pure, unit-tested state machine) detects contiguous charge sessions from battery samples; `ChargeSessionLog` persists them (`charge-sessions.json`). "Recent Charge Sessions" card in the Insights tab shows duration, start→end %, avg watts, and temp range per session. Also included in battery-data export (CSV + JSON).
@@ -1285,12 +1285,12 @@
 * [x] **Export battery data** — `BatteryDataExporter` (WattlyKit, pure/testable) exports battery history, hourly power draw, daily stress scores, and timeline events as combined JSON or multi-section CSV. "Export Battery Data…" button in Diagnostics tab; format chosen via the save panel's file extension (.csv/.json). Unit-tested (CSV sections/escaping, JSON structure, format dispatch).
 
 ### UI & Experience
-* [ ] **Interactive widget** — add widget buttons for quick actions (top-up, toggle sailing)
+* [x] **Interactive widget** — Charge Controls widget with Top Up / Discharge buttons (Step 40, `feat/learned-topup-hotkeys`)
 * [x] **Menu bar chart** — `MenuBarSparkline` (Canvas line chart) in the menu bar showing the recent battery-level trend, auto-scaled to the observed min/max with a dot on the latest sample. Fed by an in-memory ring buffer (`recentBatteryLevels`, last 40 samples) in `AppViewModel`. Opt-in via "Battery Trend Sparkline" toggle in Menu Bar settings.
 * [x] **Charge completion notification** — "Charged to 80% and holding" fires once per charge session via `NotificationManager.postChargeCompletion`, gated by `AppViewModel.notifyChargeCompletionIfNeeded` (only on the first transition into the holding state; sailing float cycles and heat blips don't re-fire; re-armed on AC disconnect)
 * [ ] **Dark/light theme refinement** — ensure all views look great in both appearances
-* [ ] **Keyboard shortcuts** — global hotkeys for common actions (toggle charging, show popover)
-* [ ] **Localization** — support for Chinese, Japanese, and other languages
+* [x] **Keyboard shortcuts** — ⌃⌥⌘B / L / T (Step 40, `feat/learned-topup-hotkeys`)
+* [x] **Localization** — Traditional Chinese shipped (Step 38, `feat/zh-hant`, `Localizable.xcstrings`); Japanese and others not planned yet
 
 ### Advanced Features
 * [ ] **Multi-Mac dashboard** — view battery stats from multiple Macs via iCloud sync
@@ -1408,3 +1408,13 @@
 * [x] **Menu bar icon picker in the popover** (2026-12-30, `feat/display-polish`) — Icon button in the footer with the current glyph; menu of the five styles with previews
 * [x] **Overview right column lined up; average line readable** (2026-12-30, `feat/display-polish`) — Power Flow uses the same header + box as the charts (shows — until measured); average rule above the line with a solid label
 * [x] **Insights charts overlapped** (2026-12-30, `feat/display-polish`) — three caption-size y labels, greedy dates, 170 pt charts, brand green only, "needs a few days" instead of a one-day flat line
+
+## Step 40: Learned top-up, global shortcuts, widget buttons (2026-12-30, `feat/learned-topup-hotkeys`)
+
+* [x] **Learned top-up** (2026-12-30, `feat/learned-topup-hotkeys`) — `UnplugPattern` (WattlyKit) records unplugs that end a plug-in of an hour or more (a forced discharge is not an unplug); after 3 agreeing mornings (weekdays and weekends apart, within ±45 min, 60% of mornings) it predicts the early side of the usual time; `AppViewModel.evaluateLearnedTopUp` starts a `ChargeOverride(readyBy:)` 45–150 min ahead (2 min per %), once a day, back to the limit on unplug or 90 min after. Charge Control → Learned Top Up (off by default) shows learning progress / next time; popover card explains it. `UnplugPatternTests` (12)
+* [x] **Global keyboard shortcuts** (2026-12-30, `feat/learned-topup-hotkeys`) — `GlobalHotKeys` (Carbon `RegisterEventHotKey`, no Accessibility permission): ⌃⌥⌘B popover, ⌃⌥⌘L charge control, ⌃⌥⌘T top-up; General → Keyboard Shortcuts switch and list
+* [x] **Widget buttons** (2026-12-30, `feat/learned-topup-hotkeys`) — Charge Controls widget (small/medium): %, bar with limit marker, Top Up and Discharge buttons. Widget intents write a one-time request (nonce, time) into the App Group container and post a Darwin notification as a wake-up; the app acts only on a fresh (≤15 s), unseen request and deletes it, so the notification alone does nothing (`WidgetCommand`); then reloads the widget. `WidgetSharedState` gained optional topUpActive / dischargeEnabled / supportsDischarge
+* [x] **Top-ups couldn't start while the Mac slept** (2026-12-30, `feat/learned-topup-hotkeys`) — helper protocol v10 `scheduleChargeResume`: the helper (root) schedules a wake with `IOPMSchedulePowerEvent` and, at the time, clears the inhibit and forced-discharge keys; only allows charging, at most 24 h ahead, one request replaces the last. The app re-plans every 2 min and before sleep. Needs the helper reinstalled
+* [ ] **Verify learned top-up overnight on hardware** — after reinstalling the v10 helper: three mornings of unplugs, then confirm the Mac wakes and charges before the usual time (audit log `scheduleChargeResume` / `chargeResume`)
+* [x] **Schedules charge while the Mac sleeps too** (2026-12-30, `feat/learned-topup-hotkeys`) — `ScheduleController.nextChargeStart` (a charge window opening or a ready-by charge starting, next 24 h); the helper wakes at whichever comes first, that or the learned top-up. `ScheduleNextChargeStartTests` (4)
+* [ ] **Localize the widget** — the widget target has no string catalog yet, so Charge Controls is English

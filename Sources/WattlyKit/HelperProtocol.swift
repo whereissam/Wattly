@@ -9,7 +9,8 @@ public let kWattlyHelperMachServiceName = BundleIDs.helper
 /// v7: added fan control (getFanInfo / setFanPolicy).
 /// v9: fan loop no longer rewrites F0Md on Apple Silicon, repeated errors
 ///     logged once; bumped so installed v8 helpers are offered an update.
-public let kWattlyHelperProtocolVersion: Int = 9
+/// v10: scheduleChargeResume, so a top-up can start while the Mac sleeps.
+public let kWattlyHelperProtocolVersion: Int = 10
 
 /// XPC protocol exposed by the privileged helper daemon.
 /// Both the app (client) and helper (server) must see this definition.
@@ -65,6 +66,10 @@ public let kWattlyHelperProtocolVersion: Int = 9
     /// Set the fan control policy (JSON-encoded `FanControlPolicy`): auto, manual RPM,
     /// or a temp→RPM curve. The helper's always-on loop enforces it under the thermal guard.
     func setFanPolicy(policyJSON: Data, reply: @escaping (NSError?) -> Void)
+
+    /// Wake the Mac at `timestamp` (seconds since 1970) and allow charging
+    /// then, even if it is asleep. 0 cancels. At most 24 hours ahead. (v10)
+    func scheduleChargeResume(timestamp: Double, reply: @escaping (NSError?) -> Void)
 }
 
 // MARK: - XPC Error Domain

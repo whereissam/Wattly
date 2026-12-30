@@ -14,12 +14,30 @@ public struct ChargeOverride: Codable, Sendable {
     public let mode: Mode
     public let expiresAt: Date?
     public let previousLimit: Int
+    /// Set for a learned top-up: when the Mac is usually unplugged. Such an
+    /// override also ends on unplug, and expires a while after this time.
+    public var readyBy: Date?
+
+    /// A top-up Wattly started from the learned unplug pattern.
+    public var isLearned: Bool { readyBy != nil }
+
+    /// Ends when AC power is disconnected (until-unplug and learned top-ups).
+    public var endsOnUnplug: Bool { mode == .untilUnplug || isLearned }
 
     /// Create a timed override.
     public init(expiresAt: Date, previousLimit: Int) {
         self.mode = .timed
         self.expiresAt = expiresAt
         self.previousLimit = previousLimit
+    }
+
+    /// Create a learned top-up: full by `readyBy`, back to the limit on unplug
+    /// or 90 minutes after `readyBy`, whichever comes first.
+    public init(readyBy: Date, previousLimit: Int) {
+        self.mode = .timed
+        self.expiresAt = readyBy.addingTimeInterval(90 * 60)
+        self.previousLimit = previousLimit
+        self.readyBy = readyBy
     }
 
     /// Create an "until unplug" override.

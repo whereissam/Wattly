@@ -2061,6 +2061,16 @@
         }
       }
     },
+    "Charging to 100%% for %@, when you usually unplug.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在充到 100%%，準備在你通常拔電的 %@ 前充滿。"
+          }
+        }
+      }
+    },
     "Charging to 100%% from %lld%%. Will revert to %lld%% on unplug.": {
       "localizations": {
         "zh-Hant": {
@@ -3441,6 +3451,16 @@
         }
       }
     },
+    "Global Shortcuts": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全域快速鍵"
+          }
+        }
+      }
+    },
     "Green when limit reached, orange while charging.": {
       "localizations": {
         "zh-Hant": {
@@ -4101,6 +4121,16 @@
         }
       }
     },
+    "Keyboard Shortcuts": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鍵盤快速鍵"
+          }
+        }
+      }
+    },
     "Large": {
       "localizations": {
         "zh-Hant": {
@@ -4207,6 +4237,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "葉子"
+          }
+        }
+      }
+    },
+    "Learned Top Up": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "學習補充電量"
+          }
+        }
+      }
+    },
+    "Learned top-up: full by %@. Back to %lld%% when you unplug.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "學習補充電量：%1$@ 前充滿。拔掉電源後回到 %2$lld%%。"
+          }
+        }
+      }
+    },
+    "Learned: full by %@, when you usually unplug. Back to %lld%% after.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依你的習慣：%1$@ 前充滿，拔電後回到 %2$lld%%。"
+          }
+        }
+      }
+    },
+    "Learning when you unplug: %lld of %lld mornings so far.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在學習你拔電的時間：已記錄 %1$lld / %2$lld 個早上。"
           }
         }
       }
@@ -4627,6 +4697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "下一步"
+          }
+        }
+      }
+    },
+    "Next: full by %@ %@. Charging starts around %@.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次：%2$@ %1$@ 前充滿，約 %3$@ 開始充電。"
           }
         }
       }
@@ -5167,6 +5247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "開啟 Wattly"
+          }
+        }
+      }
+    },
+    "Open the menu bar popover": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開選單列視窗"
           }
         }
       }
@@ -6061,6 +6151,16 @@
         }
       }
     },
+    "Reinstall the helper (General) so this also works while the Mac sleeps.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請到「一般」重新安裝輔助程式，Mac 睡眠時才能照常運作。"
+          }
+        }
+      }
+    },
     "Remaining": {
       "localizations": {
         "zh-Hant": {
@@ -6897,6 +6997,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "開始自動電池校正循環。"
+          }
+        }
+      }
+    },
+    "Start or stop a top-up": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始或停止補充電量"
           }
         }
       }
@@ -7751,6 +7861,16 @@
         }
       }
     },
+    "Turn charge control on or off": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟或關閉充電控制"
+          }
+        }
+      }
+    },
     "Turn off in System Settings → Battery → Battery Health": {
       "localizations": {
         "zh-Hant": {
@@ -8051,6 +8171,16 @@
         }
       }
     },
+    "Wattly learns when you usually unplug in the morning (weekdays and weekends apart) and charges to 100% just before, so the battery isn't kept full all night. Back to your limit when you unplug.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wattly 會學習你早上通常幾點拔掉電源（平日和週末分開算），在那之前才充到 100%，電池就不會整晚維持滿電。拔掉電源後回到你設定的上限。"
+          }
+        }
+      }
+    },
     "Wattly manages charging around your configured battery care rules.": {
       "localizations": {
         "zh-Hant": {
@@ -8231,6 +8361,16 @@
         }
       }
     },
+    "Work from any app. No Accessibility permission needed.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在任何 App 中都能用，不需要輔助使用權限。"
+          }
+        }
+      }
+    },
     "Yes": {
       "localizations": {
         "zh-Hant": {
@@ -8277,6 +8417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "由你決定上限"
+          }
+        }
+      }
+    },
+    "You usually unplug around %@. Turn this on to be full by then.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你通常在 %@ 左右拔電。開啟後會在那之前充滿。"
           }
         }
       }
@@ -8577,6 +8727,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "目標 %lld"
+          }
+        }
+      }
+    },
+    "today": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天"
+          }
+        }
+      }
+    },
+    "tomorrow": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天"
           }
         }
       }
