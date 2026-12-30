@@ -47,6 +47,20 @@ final class AppViewModel: ObservableObject {
     // Charge override
     @Published var chargeOverride: ChargeOverride?
 
+    // Global keyboard shortcuts (⌃⌥⌘B / L / T)
+    @AppStorage("globalShortcutsEnabled") var globalShortcutsEnabled: Bool = true
+
+    // Learned top-up
+    @AppStorage("learnedTopUpEnabled") var learnedTopUpEnabled: Bool = false
+    /// Day (yyyy-MM-dd of the expected unplug) of the last learned top-up, so it runs once a day.
+    @AppStorage("lastLearnedTopUpDay") private var lastLearnedTopUpDay: String = ""
+    @Published private(set) var unplugPattern = UnplugPattern.load()
+    /// When the adapter was plugged in; nil while on battery.
+    private var acConnectedAt: Date?
+    private var learnedTopUpTask: Task<Void, Never>?
+    /// The charge-resume time last sent to the helper.
+    private var scheduledChargeResume: Date?
+
     // Schedule
     @Published var activeSchedule: ScheduleEntry?
     @Published var scheduleEntries: [ScheduleEntry] = []
@@ -331,6 +345,10 @@ final class AppViewModel: ObservableObject {
         }
 
         startScheduleController()
+        startLearnedTopUp()
+        WidgetCommand.observe { command in
+            Task { @MainActor in AppViewModel.shared?.handleWidgetCommand(command) }
+        }
 
         // Evaluate first-week drip tips
         DripTips.shared.evaluate(chargeLimitPercent: chargeLimitPercent)
@@ -393,6 +411,7 @@ final class AppViewModel: ObservableObject {
                 self.recordBatteryLevel(status.currentPercent)
                 logger.debug("PowerSourceMonitor — event=\(String(describing: event), privacy: .public), percent=\(status.currentPercent)")
                 self.checkChargeOverrideExpiry()
+                self.recordUnplug(event)
                 self.handleTopUpACEvent(event)
                 // Re-arm the "charged and holding" notification for the next charge session.
                 if case .acDisconnected = event { self.chargeCompletionNotified = false }
@@ -942,7 +961,7 @@ final class AppViewModel: ObservableObject {
     /// Handle AC connect/disconnect for "until unplug" top-up overrides.
     /// Uses a 5-second delay to handle brief AC fluctuations.
     private func handleTopUpACEvent(_ event: PowerEvent) {
-        guard let override = chargeOverride, override.mode == .untilUnplug else {
+        guard let override = chargeOverride, override.endsOnUnplug else {
             topUpRevertTask?.cancel()
             topUpRevertTask = nil
             return
@@ -955,7 +974,7 @@ final class AppViewModel: ObservableObject {
             topUpRevertTask = Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
                 guard !Task.isCancelled else { return }
-                guard let current = self.chargeOverride, current.mode == .untilUnplug else { return }
+                guard let current = self.chargeOverride, current.endsOnUnplug else { return }
                 self.updateChargeLimit(current.previousLimit)
                 ChargeOverride.clear()
                 self.chargeOverride = nil
@@ -970,6 +989,158 @@ final class AppViewModel: ObservableObject {
             topUpRevertTask = nil
         default:
             break
+        }
+    }
+
+    // MARK: - Learned Top-Up
+
+    private func startLearnedTopUp() {
+        if batteryStatus?.isACConnected == true { acConnectedAt = Date() }
+        learnedTopUpTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                self?.evaluateLearnedTopUp()
+                try? await Task.sleep(for: .seconds(120))
+            }
+        }
+        // Re-plan right before sleep (so the helper's wake is current) and on wake.
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                Task { @MainActor in AppViewModel.shared?.evaluateLearnedTopUp() }
+            }
+        }
+    }
+
+    /// Feed real unplugs to the pattern. A forced discharge makes macOS report
+    /// the adapter as gone; that is not an unplug.
+    private func recordUnplug(_ event: PowerEvent) {
+        switch event {
+        case .acConnected:
+            if acConnectedAt == nil { acConnectedAt = Date() }
+        case .acDisconnected:
+            guard controlState?.isDischarging != true, !(dischargeEnabled && chargeControlEnabled) else { return }
+            let now = Date()
+            if let since = acConnectedAt,
+               unplugPattern.record(unpluggedAt: now, pluggedFor: now.timeIntervalSince(since)) {
+                unplugPattern.save()
+            }
+            acConnectedAt = nil
+        default:
+            break
+        }
+    }
+
+    func setLearnedTopUpEnabled(_ enabled: Bool) {
+        learnedTopUpEnabled = enabled
+        if !enabled, chargeOverride?.isLearned == true { cancelChargeOverride() }
+        evaluateLearnedTopUp()
+    }
+
+    /// The next expected morning unplug: today's while it is still ahead (or
+    /// just past), otherwise tomorrow's. Nil while the pattern isn't clear.
+    var nextLearnedUnplug: Date? {
+        let now = Date()
+        if let today = unplugPattern.predictedUnplug(on: now), today.addingTimeInterval(15 * 60) > now {
+            return today
+        }
+        guard let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now) else { return nil }
+        return unplugPattern.predictedUnplug(on: tomorrow)
+    }
+
+    /// Mornings recorded toward the next prediction (0…required).
+    var learnedMorningsRecorded: Int {
+        let target = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+        return unplugPattern.morningsRecorded(for: target)
+    }
+
+    /// Start the learned top-up when it's time, then make sure the helper
+    /// will wake the Mac and let it charge for the next planned charge
+    /// (learned top-up or a schedule), in case the Mac is asleep then.
+    func evaluateLearnedTopUp() {
+        let learnedStart = learnedTopUpStep()
+        guard chargeControlEnabled, isAdapterPluggedIn else {
+            updateChargeResume(nil)
+            return
+        }
+        let scheduleStart = scheduleController?.nextChargeStart()
+        updateChargeResume([learnedStart, scheduleStart].compactMap { $0 }.min())
+    }
+
+    /// Starts the learned top-up if it's due; otherwise returns when it will start.
+    private func learnedTopUpStep() -> Date? {
+        let now = Date()
+        guard learnedTopUpEnabled, chargeControlEnabled, chargeLimitPercent < 100,
+              isAdapterPluggedIn, let percent = batteryStatus?.currentPercent,
+              let unplug = nextLearnedUnplug else { return nil }
+        let dayKey = Self.dayKeyFormatter.string(from: unplug)
+        guard lastLearnedTopUpDay != dayKey, chargeOverride == nil else { return nil }
+        if controlState?.isHeatProtectionActive != true,
+           UnplugPattern.shouldStartTopUp(now: now, unplug: unplug, percent: percent) {
+            lastLearnedTopUpDay = dayKey
+            beginLearnedTopUp(readyBy: unplug)
+            return nil
+        }
+        let start = unplug.addingTimeInterval(-UnplugPattern.leadTime(fromPercent: min(percent, chargeLimitPercent)))
+        return start > now ? start : nil
+    }
+
+    private static let dayKeyFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    private func beginLearnedTopUp(readyBy: Date) {
+        topUpRevertTask?.cancel()
+        topUpRevertTask = nil
+        let override = ChargeOverride(readyBy: readyBy, previousLimit: chargeLimitPercent)
+        override.save()
+        chargeOverride = override
+        updateChargeLimit(100)
+        TimelineStore.shared.record(kind: .topUpStarted,
+            title: "Learned top-up started",
+            subtitle: "Full by \(readyBy.formatted(date: .omitted, time: .shortened)), when you usually unplug")
+        recentTimelineEvents = TimelineStore.shared.recentEvents(count: 10)
+    }
+
+    /// Tell the helper when to wake the Mac and allow charging (nil cancels).
+    /// Only helpers from protocol v10 have the call.
+    private func updateChargeResume(_ date: Date?) {
+        guard date != scheduledChargeResume else { return }
+        guard helperInstalled, !helperVersionMismatch else { return }
+        scheduledChargeResume = date
+        let client = helperClient
+        Task {
+            do {
+                try await client.scheduleChargeResume(at: date)
+            } catch {
+                logger.error("scheduleChargeResume failed: \(error.localizedDescription, privacy: .public)")
+                await MainActor.run { AppViewModel.shared?.scheduledChargeResume = nil }
+            }
+        }
+    }
+
+    // MARK: - Widget Commands
+
+    /// A widget button was pressed (see `WidgetCommand`).
+    func handleWidgetCommand(_ command: WidgetCommand) {
+        switch command {
+        case .toggleTopUp:
+            if chargeOverride != nil {
+                cancelChargeOverride()
+            } else if chargeControlEnabled, isAdapterPluggedIn, chargeLimitPercent < 100 {
+                startTopUp()
+            }
+        case .toggleDischarge:
+            if supportsDischarge, chargeControlEnabled, !isDischargeDisabledByPolicy {
+                updateDischargeEnabled(!dischargeEnabled)
+            }
+        }
+        writeWidgetState()
+        // The state write is queued; reload once it has landed.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            WidgetCenter.shared.reloadAllTimelines()
         }
     }
 
@@ -1335,7 +1506,11 @@ final class AppViewModel: ObservableObject {
             batteryAge: batteryAge,
             updatedAt: .now
         )
-        state.save()
+        var full = state
+        full.topUpActive = chargeOverride != nil
+        full.dischargeEnabled = dischargeEnabled
+        full.supportsDischarge = supportsDischarge
+        full.save()
     }
 
     // MARK: - Reset

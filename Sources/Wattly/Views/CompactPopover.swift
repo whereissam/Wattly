@@ -287,9 +287,11 @@ struct CompactPopover: View {
             return Explanation(
                 icon: "bolt.fill",
                 title: String(localized: "Topping up to 100%"),
-                body: override.mode == .untilUnplug
+                body: override.readyBy.map {
+                        String(localized: "Learned: full by \($0.formatted(date: .omitted, time: .shortened)), when you usually unplug. Back to \(override.previousLimit)% after.")
+                    } ?? (override.mode == .untilUnplug
                     ? String(localized: "Back to \(override.previousLimit)% after you unplug.")
-                    : override.remainingDescription,
+                    : override.remainingDescription),
                 tint: Brand.greenBright)
         }
         if isDraining {

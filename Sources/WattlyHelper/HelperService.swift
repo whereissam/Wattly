@@ -404,6 +404,16 @@ final class HelperService: NSObject, WattlyHelperProtocol {
         }
     }
 
+    func scheduleChargeResume(timestamp: Double, reply: @escaping (NSError?) -> Void) {
+        do {
+            try ChargeResumeScheduler.shared.schedule(
+                at: timestamp > 0 ? Date(timeIntervalSince1970: timestamp) : nil)
+            reply(nil)
+        } catch {
+            reply(error as NSError)
+        }
+    }
+
     func setFanPolicy(policyJSON: Data, reply: @escaping (NSError?) -> Void) {
         guard FanLoopController.shared.hasControllableFans else {
             reply(helperError(.unsupportedHardware, "This Mac has no controllable fans."))
