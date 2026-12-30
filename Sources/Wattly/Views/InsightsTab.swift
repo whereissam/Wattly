@@ -132,7 +132,7 @@ struct InsightsTab: View {
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
-                    AxisValueLabel {
+                    AxisValueLabel(horizontalSpacing: 10) {
                         if let v = value.as(Double.self) {
                             Text(String(format: maxHealth - minHealth < 4 ? "%.1f%%" : "%.0f%%", v))
                         }
@@ -169,7 +169,7 @@ struct InsightsTab: View {
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
-                    AxisValueLabel {
+                    AxisValueLabel(horizontalSpacing: 10) {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
                         }
@@ -230,7 +230,7 @@ struct InsightsTab: View {
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
-                    AxisValueLabel {
+                    AxisValueLabel(horizontalSpacing: 10) {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
                         }
@@ -388,7 +388,7 @@ struct InsightsTab: View {
                 // Extra room on both sides: axis labels and the line's ends
                 // sat on the card edge with the card's own 16 pt alone.
                 VStack(alignment: .leading, spacing: 12) { content() }
-                    .padding(.horizontal, 12)
+                    .padding(.leading, 20).padding(.trailing, 12)
             } else {
                 // One day of history draws a flat line that looks like a
                 // finding; say there isn't enough yet instead.
