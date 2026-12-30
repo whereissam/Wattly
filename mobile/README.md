@@ -29,9 +29,9 @@ cd mobile/android && ./gradlew testDebugUnitTest assembleDebug   # needs JDK 17
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## iPhone (`ios/`)
+## iPhone and iPad (`ios/`)
 
-SwiftUI, iOS 17. Project generated with XcodeGen from `project.yml`; it uses `WattlyLinkKit` from the root package.
+SwiftUI, iOS 17, universal (iPhone + iPad, all orientations on iPad). Project generated with XcodeGen from `project.yml`; it uses `WattlyLinkKit` from the root package.
 
 - **iPhone**: estimated watts, %/min, time to 80% / 100%, thermal state, Low Power Mode. Battery size comes from
   the model identifier (iPhone 12–16) and can be set by hand in About.

@@ -1451,6 +1451,9 @@
   "Share with iPhone" is on.
 * [x] **iPhone app icon** (2026-12-30, `feat/mobile-apps`) — full-bleed `mobile/ios/icon-ios.svg`; the Mac-style
   logo with transparent margin showed a white frame on iOS.
+* [x] **iPad** (2026-12-30, `feat/mobile-apps`) — universal app (`TARGETED_DEVICE_FAMILY 1,2`, all iPad
+  orientations), iPad wording and tab label, readable-width cards, 8000 mAh fallback for unknown iPads; checked on
+  the iPad Air 11" simulator in portrait and landscape. The Mac reader already reads USB-connected iPads.
 * [ ] **Bundle the iPhone reader instead of Homebrew** — today the Mac needs `brew install libimobiledevice`.
   Shipping it inside the app (LGPL, dynamic link) or calling Apple's MobileDevice.framework needs a
   packaging/licensing decision.

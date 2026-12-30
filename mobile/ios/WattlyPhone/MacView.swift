@@ -12,7 +12,7 @@ struct MacListView: View {
             ScrollView {
                 VStack(spacing: 12) {
                     CardBox(title: "Exact numbers from your Mac") {
-                        Text("Plug your iPhone into a Mac running Wattly. The Mac reads the real charging power, the USB-C cable's chip and the charger, and shows them here.")
+                        Text(Device.text("Plug your iPhone into a Mac running Wattly. The Mac reads the real charging power, the USB-C cable's chip and the charger, and shows them here.", "Plug your iPad into a Mac running Wattly. The Mac reads the real charging power, the USB-C cable's chip and the charger, and shows them here."))
                             .font(.subheadline).foregroundStyle(Palette.dim)
                         Text("On the Mac: Wattly › Settings › General › iPhone App › Share with iPhone.")
                             .font(.subheadline.weight(.medium))
@@ -39,6 +39,7 @@ struct MacListView: View {
                     }
                 }
                 .padding(16)
+                .readableWidth()
             }
             .background(Palette.bg)
             .navigationTitle("Mac")
@@ -87,6 +88,7 @@ struct MacDetailView: View {
                 }
             }
             .padding(16)
+            .readableWidth()
         }
         .background(Palette.bg)
         .navigationTitle(Text(verbatim: peer.name))
@@ -134,7 +136,7 @@ struct PortCard: View {
     let highlight: Bool
 
     var body: some View {
-        CardBox(title: highlight ? "Your iPhone's cable" : nil) {
+        CardBox(title: highlight ? Device.text("Your iPhone's cable", "Your iPad's cable") : nil) {
             HStack(alignment: .firstTextBaseline) {
                 Image(systemName: highlight ? "iphone" : "cable.connector").foregroundStyle(highlight ? Palette.lime : Palette.sky)
                 VStack(alignment: .leading, spacing: 2) {
@@ -253,7 +255,7 @@ struct PhoneBatteryCard: View {
             if let t = phone.temperatureC { KV(label: "Temperature", value: String(format: "%.1f °C", t)) }
             if let m = phone.minutesToFull { KV(label: "Time to full", value: Fmt.minutes(Double(m))) }
             if phone.secondsThermallyLimited > 0 || phone.slowChargingReason != 0 {
-                Label("iPhone is slowing charging (heat or battery protection).", systemImage: "thermometer.sun")
+                Label(phone.name == "iPad" ? "iPad is slowing charging (heat or battery protection)." : "iPhone is slowing charging (heat or battery protection).", systemImage: "thermometer.sun")
                     .font(.footnote).foregroundStyle(Palette.amber)
             }
             if let mac {
@@ -288,8 +290,8 @@ extension PhoneBatteryCard {
 
 struct ToolsMissingCard: View {
     var body: some View {
-        CardBox(title: "See your iPhone's real watts") {
-            Text("Plug the iPhone into this Mac and install libimobiledevice on the Mac (Terminal):")
+        CardBox(title: Device.text("See your iPhone's real watts", "See your iPad's real watts")) {
+            Text(Device.text("Plug the iPhone into this Mac and install libimobiledevice on the Mac (Terminal):", "Plug the iPad into this Mac and install libimobiledevice on the Mac (Terminal):"))
                 .font(.subheadline).foregroundStyle(Palette.dim)
             Text(verbatim: "brew install libimobiledevice").font(.system(.subheadline, design: .monospaced)).textSelection(.enabled)
         }

@@ -5,7 +5,8 @@ import Foundation
 /// the user can set the real value.
 enum DeviceBattery {
     static let nominalVolts = 3.85
-    static let fallbackMah = 3500
+    /// Typical sizes when the model is unknown (iPads are much bigger than iPhones).
+    @MainActor static var fallbackMah: Int { Device.isPad ? 8000 : 3500 }
 
     static let capacityMah: [String: Int] = [
         "iPhone13,1": 2227, "iPhone13,2": 2815, "iPhone13,3": 2815, "iPhone13,4": 3687,

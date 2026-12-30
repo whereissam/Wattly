@@ -11,7 +11,7 @@ struct WattlyPhoneApp: App {
         WindowGroup {
             TabView(selection: $tab) {
                 PhoneView(model: battery, link: link, tab: $tab)
-                    .tabItem { Label("iPhone", systemImage: "bolt.fill") }.tag(0)
+                    .tabItem { Label(Device.text("iPhone", "iPad"), systemImage: "bolt.fill") }.tag(0)
                 MacListView(link: link)
                     .tabItem { Label("Mac", systemImage: "cable.connector") }.tag(1)
                 AboutView(model: battery)

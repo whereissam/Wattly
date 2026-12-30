@@ -1,4 +1,19 @@
 import SwiftUI
+import UIKit
+
+/// iPhone or iPad: picks the right wording and battery fallback.
+@MainActor
+enum Device {
+    static let isPad = UIDevice.current.userInterfaceIdiom == .pad
+    static func text(_ phone: LocalizedStringKey, _ pad: LocalizedStringKey) -> LocalizedStringKey { isPad ? pad : phone }
+}
+
+extension View {
+    /// Keeps cards a readable width on iPad instead of stretching edge to edge.
+    func readableWidth() -> some View {
+        frame(maxWidth: 720).frame(maxWidth: .infinity)
+    }
+}
 
 enum Palette {
     static let bg = Color(red: 0.055, green: 0.063, blue: 0.075)

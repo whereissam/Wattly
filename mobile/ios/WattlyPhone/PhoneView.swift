@@ -23,6 +23,7 @@ struct PhoneView: View {
                 tipsCard
             }
             .padding(16)
+            .readableWidth()
         }
         .background(Palette.bg)
     }
@@ -80,7 +81,7 @@ struct PhoneView: View {
     }
 
     private var statusCard: some View {
-        CardBox(title: "This iPhone") {
+        CardBox(title: Device.text("This iPhone", "This iPad")) {
             KV(label: "Model", value: DeviceBattery.modelIdentifier)
             KV(label: "Battery size", value: "\(model.capacityMah) mAh" + (model.capacityIsGuess ? " ?" : ""))
             KV(label: "Speed", value: model.estimator.percentPerMinute(now: model.now).map { String(format: "%.2f %%/min", $0) } ?? "—")
@@ -101,7 +102,7 @@ struct PhoneView: View {
         CardBox(title: "Why an estimate?") {
             Text("iOS does not let apps read charging watts, voltage, current or the cable. Wattly times each 1% step and multiplies by your battery size.")
                 .font(.subheadline).foregroundStyle(Palette.dim)
-            Text("For exact numbers and cable details, plug the iPhone into a Mac running Wattly and open the Mac tab.")
+            Text(Device.text("For exact numbers and cable details, plug the iPhone into a Mac running Wattly and open the Mac tab.", "For exact numbers and cable details, plug the iPad into a Mac running Wattly and open the Mac tab."))
                 .font(.subheadline).foregroundStyle(Palette.dim)
             Button { tab = 1 } label: { Label("Open Mac tab", systemImage: "laptopcomputer") }
                 .buttonStyle(.borderedProminent).tint(Palette.lime).foregroundStyle(.black)
@@ -110,7 +111,7 @@ struct PhoneView: View {
 
     private var tipsCard: some View {
         CardBox(title: "Charge faster") {
-            Text("• Use a USB-C Power Delivery charger of 20 W or more.\n• Any USB-C to USB-C cable carries 60 W, enough for every iPhone; a slow USB-A cable or adapter is the usual bottleneck.\n• Above 80% iPhone slows down on purpose, and it slows down when hot.\n• Optimized Charging may pause at 80% overnight.")
+            Text(Device.isPad ? "• Use a USB-C Power Delivery charger of 30 W or more; iPad charges much faster than with a phone charger.\n• Use a USB-C to USB-C cable; a slow USB-A cable or adapter is the usual bottleneck.\n• Charging slows down above 80% on purpose, and when the iPad is hot." : "• Use a USB-C Power Delivery charger of 20 W or more.\n• Any USB-C to USB-C cable carries 60 W, enough for every iPhone; a slow USB-A cable or adapter is the usual bottleneck.\n• Above 80% iPhone slows down on purpose, and it slows down when hot.\n• Optimized Charging may pause at 80% overnight.")
                 .font(.subheadline).foregroundStyle(Palette.dim)
         }
     }

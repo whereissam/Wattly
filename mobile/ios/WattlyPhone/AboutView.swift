@@ -17,8 +17,10 @@ struct AboutView: View {
                     Text("Used to turn % per minute into watts. Find it under your model's tech specs if Wattly doesn't know it.")
                 }
                 Section("How it works") {
-                    Text("On iPhone, watts are estimated: Wattly measures how long each 1% takes and multiplies by the battery size. Expect ±20%.")
-                    Text("The Mac tab shows measured numbers from a Mac running Wattly: the charger's power profiles, the cable's e-marker chip (rating, maker, speed) and the iPhone's own cable when it is plugged into the Mac.")
+                    Text(Device.text("On iPhone, watts are estimated: Wattly measures how long each 1% takes and multiplies by the battery size. Expect ±20%.",
+                                     "On iPad, watts are estimated: Wattly measures how long each 1% takes and multiplies by the battery size. Expect ±20%."))
+                    Text(Device.text("The Mac tab shows measured numbers from a Mac running Wattly: the charger's power profiles, the cable's e-marker chip (rating, maker, speed) and the iPhone's own cable when it is plugged into the Mac.",
+                                     "The Mac tab shows measured numbers from a Mac running Wattly: the charger's power profiles, the cable's e-marker chip (rating, maker, speed) and the iPad's own cable when it is plugged into the Mac."))
                     Text("Nothing leaves your devices. The Mac link stays on your local network and needs the pairing code.")
                 }
             }

@@ -791,6 +791,116 @@
           }
         }
       }
+    },
+    "iPad": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPad"
+          }
+        }
+      }
+    },
+    "This iPad": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台 iPad"
+          }
+        }
+      }
+    },
+    "For exact numbers and cable details, plug the iPad into a Mac running Wattly and open the Mac tab.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想看精確數值和線材細節，把 iPad 接到執行 Wattly 的 Mac，再打開「Mac」分頁。"
+          }
+        }
+      }
+    },
+    "• Use a USB-C Power Delivery charger of 30 W or more; iPad charges much faster than with a phone charger.\n• Use a USB-C to USB-C cable; a slow USB-A cable or adapter is the usual bottleneck.\n• Charging slows down above 80% on purpose, and when the iPad is hot.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• 使用 30 W 以上的 USB-C PD 充電器，比手機充電器快很多。\n• 使用 USB-C 對 USB-C 線；常見瓶頸是慢速的 USB-A 線或舊充電頭。\n• 超過 80% 後會刻意放慢，iPad 過熱時也會降速。"
+          }
+        }
+      }
+    },
+    "Plug your iPad into a Mac running Wattly. The Mac reads the real charging power, the USB-C cable's chip and the charger, and shows them here.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把 iPad 接到執行 Wattly 的 Mac。Mac 會讀取實際充電功率、USB-C 線材晶片和充電器資訊，並顯示在這裡。"
+          }
+        }
+      }
+    },
+    "Your iPad's cable": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 iPad 用的線"
+          }
+        }
+      }
+    },
+    "iPad is slowing charging (heat or battery protection).": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPad 正在降低充電速度（過熱或電池保護）。"
+          }
+        }
+      }
+    },
+    "See your iPad's real watts": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看 iPad 實際瓦數"
+          }
+        }
+      }
+    },
+    "Plug the iPad into this Mac and install libimobiledevice on the Mac (Terminal):": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把 iPad 接到這台 Mac，並在 Mac 上安裝 libimobiledevice（終端機）："
+          }
+        }
+      }
+    },
+    "On iPad, watts are estimated: Wattly measures how long each 1% takes and multiplies by the battery size. Expect ±20%.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 iPad 上，瓦數是估計值：Wattly 量測每 1% 花多久，再乘上電池容量。誤差約 ±20%。"
+          }
+        }
+      }
+    },
+    "The Mac tab shows measured numbers from a Mac running Wattly: the charger's power profiles, the cable's e-marker chip (rating, maker, speed) and the iPad's own cable when it is plugged into the Mac.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「Mac」分頁顯示執行 Wattly 的 Mac 實際量測到的數值：充電器的功率規格、線材 e-marker 晶片（規格、廠商、速度），以及 iPad 接在 Mac 上時所用的那條線。"
+          }
+        }
+      }
     }
   }
 }
