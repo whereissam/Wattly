@@ -7,7 +7,7 @@ public let kWattlyHelperMachServiceName = BundleIDs.helper
 
 /// Current helper protocol version. App and helper must agree on this.
 /// v7: added fan control (getFanInfo / setFanPolicy).
-public let kWattlyHelperProtocolVersion: Int = 7
+public let kWattlyHelperProtocolVersion: Int = 8
 
 /// XPC protocol exposed by the privileged helper daemon.
 /// Both the app (client) and helper (server) must see this definition.

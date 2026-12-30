@@ -1342,3 +1342,9 @@
 * [ ] **TUI dashboard + `--monitor` CLI** — full-screen terminal view; streaming/JSON output
 * [ ] **Widget power sparkline** — desktop widget power chart
 * [ ] **Community cable-model database & "Add this cable"** — brand/model match beyond vendor name; report-a-cable flow
+
+## Step 39: Charge limit not enforced (SMC)
+
+* [x] **SMC calls all failed** (2026-12-30, `fix/smc-struct-layout`) — `SMCParamStruct` was declared packed in `rust/smc/src/lib.rs` and `smc.h` (74 bytes); AppleSMC expects the naturally aligned 80-byte struct, so every read and write was rejected. The charge limit was never enforced (battery charged to 94% with an 80% limit) and SMC power readings showed "—". Structs are now `repr(C)`, with size/offset tests and a C `_Static_assert`
+* [x] **Newer SMC charging keys** (2026-12-30, `fix/smc-struct-layout`) — Mac16,8 firmware has no `CH0B`/`CH0C`/`CH0I`; it uses `CHTE` (inhibit) and `CHIE` (force discharge, on = 0x08). `HardwareDetector` probes the SMC and picks the key set; helper protocol bumped to 8 so the app asks for a helper reinstall
+* [ ] Verify on this Mac after reinstalling the helper: charging stops at the limit and Discharge drains to it (needs the user's admin password for the helper install)
