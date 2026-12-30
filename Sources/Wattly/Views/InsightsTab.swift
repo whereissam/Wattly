@@ -104,9 +104,12 @@ struct InsightsTab: View {
             let maxHealth = (data.map(\.healthPercent).max() ?? 100) + 0.5
 
             Chart(data, id: \.date) { sample in
+                // Fill from the bottom of the visible range, not from 0%,
+                // so the area stays inside the plot without clipping.
                 AreaMark(
                     x: .value("Date", sample.date),
-                    y: .value("Health", sample.healthPercent)
+                    yStart: .value("Base", minHealth),
+                    yEnd: .value("Health", sample.healthPercent)
                 )
                 .interpolationMethod(.monotone)
                 .foregroundStyle(
@@ -129,10 +132,9 @@ struct InsightsTab: View {
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
-                    AxisValueLabel(horizontalSpacing: 8) {
+                    AxisValueLabel {
                         if let v = value.as(Double.self) {
                             Text(String(format: maxHealth - minHealth < 4 ? "%.1f%%" : "%.0f%%", v))
-                                .scaledFont(.caption2, monospacedDigit: true)
                         }
                     }
                 }
@@ -141,8 +143,6 @@ struct InsightsTab: View {
                 dateAxis
             }
             .frame(height: 170)
-            // Clip only the plot (curves can overshoot); clipping the whole chart cut off axis labels.
-            .chartPlotStyle { $0.clipped() }
         }
     }
 
@@ -169,10 +169,9 @@ struct InsightsTab: View {
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
-                    AxisValueLabel(horizontalSpacing: 8) {
+                    AxisValueLabel {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
-                                .scaledFont(.caption2, monospacedDigit: true)
                         }
                     }
                 }
@@ -181,8 +180,6 @@ struct InsightsTab: View {
                 dateAxis
             }
             .frame(height: 170)
-            // Clip only the plot (curves can overshoot); clipping the whole chart cut off axis labels.
-            .chartPlotStyle { $0.clipped() }
         }
     }
 
@@ -213,7 +210,7 @@ struct InsightsTab: View {
                         .foregroundStyle(.orange.opacity(0.6))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [6, 3]))
                         .annotation(position: .bottom, alignment: .trailing, spacing: 3,
-                                    overflowResolution: .init(x: .fit(to: .plot), y: .fit(to: .plot))) {
+                                    overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
                             Text("Design: \(designCap) mAh")
                                 .scaledFont(.caption2, weight: .medium, monospacedDigit: true)
                                 .foregroundStyle(.orange)
@@ -225,10 +222,9 @@ struct InsightsTab: View {
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
-                    AxisValueLabel(horizontalSpacing: 8) {
+                    AxisValueLabel {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
-                                .scaledFont(.caption2, monospacedDigit: true)
                         }
                     }
                 }
@@ -237,8 +233,6 @@ struct InsightsTab: View {
                 dateAxis
             }
             .frame(height: 170)
-            // Clip only the plot (curves can overshoot); clipping the whole chart cut off axis labels.
-            .chartPlotStyle { $0.clipped() }
         }
     }
 
