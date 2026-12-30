@@ -391,6 +391,16 @@
         }
       }
     },
+    "Adapter connected — measuring…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉接器已連接，量測中…"
+          }
+        }
+      }
+    },
     "Adapter power is covering current load": {
       "localizations": {
         "zh-Hant": {
@@ -6727,6 +6737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "轉接器正在供電給 Mac，電池靜置中：沒有充電也沒有放電。"
+          }
+        }
+      }
+    },
+    "The battery is resting — not charging or draining.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池靜置中，不充電也不放電。"
           }
         }
       }
