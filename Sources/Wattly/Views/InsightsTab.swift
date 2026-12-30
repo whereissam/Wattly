@@ -139,9 +139,7 @@ struct InsightsTab: View {
                 }
             }
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), collisionResolution: .greedy)
-                }
+                dateAxis
             }
             .frame(height: 170)
             // Clip only the plot (curves can overshoot); clipping the whole chart cut off axis labels.
@@ -182,9 +180,7 @@ struct InsightsTab: View {
                 }
             }
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), collisionResolution: .greedy)
-                }
+                dateAxis
             }
             .frame(height: 170)
             // Clip only the plot (curves can overshoot); clipping the whole chart cut off axis labels.
@@ -218,7 +214,7 @@ struct InsightsTab: View {
                     RuleMark(y: .value("Design", designCap))
                         .foregroundStyle(.orange.opacity(0.6))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [6, 3]))
-                        .annotation(position: .bottom, alignment: .leading, spacing: 3) {
+                        .annotation(position: .bottom, alignment: .trailing, spacing: 3) {
                             Text("Design: \(designCap) mAh")
                                 .scaledFont(.caption2, weight: .medium, monospacedDigit: true)
                                 .foregroundStyle(.orange)
@@ -240,9 +236,7 @@ struct InsightsTab: View {
                 }
             }
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), collisionResolution: .greedy)
-                }
+                dateAxis
             }
             .frame(height: 170)
             // Clip only the plot (curves can overshoot); clipping the whole chart cut off axis labels.
@@ -408,6 +402,22 @@ struct InsightsTab: View {
             }
         }
         .glassCard(.standard)
+    }
+
+    /// Dates on the x axis. Under two days of history every tick is the same
+    /// day, so show day + 24-hour time there; otherwise month and day.
+    private var dateAxis: some AxisContent {
+        let dates = filteredSamples.map(\.date)
+        let span = (dates.max() ?? .now).timeIntervalSince(dates.min() ?? .now)
+        return AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+            if span < 2 * 86_400 {
+                AxisValueLabel(format: Date.VerbatimFormatStyle(
+                    format: "\(month: .defaultDigits)/\(day: .defaultDigits) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
+                    timeZone: .current, calendar: .current), collisionResolution: .greedy)
+            } else {
+                AxisValueLabel(format: .dateTime.month(.abbreviated).day(), collisionResolution: .greedy)
+            }
+        }
     }
 
     // MARK: - Data
