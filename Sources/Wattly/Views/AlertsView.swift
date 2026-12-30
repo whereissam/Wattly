@@ -54,7 +54,7 @@ struct AlertsView: View {
                             : (input.cpuSpeedLimitPercent ?? 100) < 100 ? .orange : .primary
                     )
                     readingTile(
-                        icon: "battery.100percent",
+                        icon: "bolt.batteryblock",
                         label: "Battery",
                         value: input.batteryTemperatureC.map { String(format: "%.0f°C", $0) } ?? "—",
                         tint: (input.batteryTemperatureC ?? 0) >= 45 ? .red
@@ -223,7 +223,7 @@ struct AlertsView: View {
         switch metric {
         case .thermalPressure: return "thermometer.medium"
         case .cpuThrottle: return "cpu"
-        case .batteryTemperature: return "battery.100percent"
+        case .batteryTemperature: return "bolt.batteryblock"
         }
     }
 
