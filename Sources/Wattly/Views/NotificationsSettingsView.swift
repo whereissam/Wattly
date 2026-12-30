@@ -5,15 +5,10 @@ struct NotificationsSettingsView: View {
     @ObservedObject var viewModel: AppViewModel
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                notificationsSection
-                Divider()
-                smartAlertsSection
-                Divider()
-                healthReportSection
-            }
-            .padding(24)
+        SettingsPage {
+            notificationsSection
+            smartAlertsSection
+            healthReportSection
         }
         .navigationTitle("Notifications")
     }
