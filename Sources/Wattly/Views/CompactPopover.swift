@@ -2,8 +2,8 @@ import SwiftUI
 import WattlyKit
 
 /// Menu bar popover. A calm layout: the number, one status line, one card for the
-/// limit, one for mode and one-tap actions, and a footer. Graphite page
-/// background so it matches the main window, not the wallpaper.
+/// limit, one for mode and one-tap actions, and a footer. No background of
+/// its own: the popover's material shows edge to edge, arrow included.
 struct CompactPopover: View {
     @ObservedObject var viewModel: AppViewModel
     @State private var showStats = false
@@ -31,7 +31,6 @@ struct CompactPopover: View {
         }
         .padding(16)
         .frame(width: 320)
-        .background(PageBackground().ignoresSafeArea())
     }
 
     // MARK: - Banners

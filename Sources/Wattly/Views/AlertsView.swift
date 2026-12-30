@@ -11,15 +11,10 @@ struct AlertsView: View {
     @ObservedObject private var controller = AlertsController.shared
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                overviewSection
-                Divider()
-                rulesSection
-                Divider()
-                recentEventsSection
-            }
-            .padding(24)
+        SettingsPage {
+            overviewSection
+            rulesSection
+            recentEventsSection
         }
         .navigationTitle("Alerts")
     }

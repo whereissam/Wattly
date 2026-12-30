@@ -7,31 +7,22 @@ struct GeneralSettingsView: View {
     @ObservedObject var viewModel: AppViewModel
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                quickActionsSection
-                Divider()
-                helperSection
-                Divider()
-                otherSection
+        SettingsPage {
+            quickActionsSection
+            helperSection
+            otherSection
 
-                if viewModel.supportsMagSafeLED {
-                    Divider()
-                    magSafeLEDSection
-                }
-
-                Divider()
-                sleepQuitSection
-
-                #if DEBUG
-                Divider()
-                debugSection
-                #endif
-
-                Divider()
-                aboutSection
+            if viewModel.supportsMagSafeLED {
+                magSafeLEDSection
             }
-            .padding(24)
+
+            sleepQuitSection
+
+            #if DEBUG
+            debugSection
+            #endif
+
+            aboutSection
         }
         .navigationTitle("General")
         .onAppear { viewModel.checkHelperStatus() }
@@ -46,7 +37,7 @@ struct GeneralSettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader(Image(systemName: "bolt"), "Quick Actions")
 
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 quickActionButton("Run Setup Again") {
                     viewModel.showSetupWizard = true
                 }
@@ -61,14 +52,8 @@ struct GeneralSettingsView: View {
     }
 
     private func quickActionButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .scaledFont(.caption, weight: .medium)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-        }
-        .buttonStyle(.plain)
-        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+        Button(title, action: action)
+            .buttonStyle(.capsuleSmall)
     }
 
     // MARK: - Helper Daemon
@@ -171,11 +156,11 @@ struct GeneralSettingsView: View {
                     Divider()
 
                     SectionRow(Image(systemName: "textformat.size"), "Text Size") {
-                        StyledPicker(
+                        PillSegmentedPicker(
                             selection: $viewModel.uiTextSize,
                             options: [0, 1, 2, 3],
                             label: {
-                                let names = ["Small", "Default", "Large", "Extra Large"]
+                                let names = ["Small", "Default", "Large", "Largest"]
                                 return names.indices.contains($0) ? names[$0] : "Default"
                             }
                         )
