@@ -401,6 +401,16 @@
         }
       }
     },
+    "Adapter + battery": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉接器＋電池"
+          }
+        }
+      }
+    },
     "Adapter Can't Charge": {
       "localizations": {
         "zh-Hant": {
