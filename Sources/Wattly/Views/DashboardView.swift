@@ -73,7 +73,6 @@ struct DashboardView: View {
                     .padding(.horizontal, 20)
                     .padding(.top, 16)
                     .padding(.bottom, 26)
-                    .modifier(DashboardRevealModifier(index: 0, isPresented: isPresented))
                 }
             }
             .navigationTitle("Dashboard")
