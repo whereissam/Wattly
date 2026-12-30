@@ -1,6 +1,6 @@
 // Power + thermal telemetry: thermal pressure, CPU throttling, DC power rails.
 // Ported from smctl (https://github.com/leaperone/smctl), MIT License.
-// Copyright (c) leaperone. See smctl/LICENSE.
+// Copyright (c) leaperone. See THIRD_PARTY_NOTICES.md.
 //
 // All reads are unprivileged (ProcessInfo, pmset, SMC reads) — no helper / root.
 

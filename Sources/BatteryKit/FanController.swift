@@ -1,6 +1,6 @@
 // Fan hardware control + capability detection.
 // Ported from smctl (https://github.com/leaperone/smctl), MIT License.
-// Copyright (c) leaperone. See smctl/LICENSE.
+// Copyright (c) leaperone. See THIRD_PARTY_NOTICES.md.
 //
 // Drives real fans through any SMCWriteBackend (SMCClient in production, a mock in
 // tests). The direct path writes the per-fan mode key to enter manual control; if that

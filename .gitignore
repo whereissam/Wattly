@@ -35,3 +35,8 @@ DerivedData/
 # Local reference checkout of smctl (https://github.com/leaperone/smctl) — not part
 # of this repo. Kept locally for porting reference; never committed or pushed.
 smctl/
+# Private, kept locally only
+.claude/
+pitch-deck.html
+.superpowers/
+.ecc-design/

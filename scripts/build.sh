@@ -7,6 +7,7 @@ set -euo pipefail
 #   ./scripts/build.sh --release          # Release build
 #   ./scripts/build.sh --release --sign "Apple Development: ..."
 #   ./scripts/build.sh --release --sign "..." --notarize
+#   (--sign takes any codesigning identity name or SHA-1 from `security find-identity -v -p codesigning`)
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
@@ -55,6 +56,10 @@ OUTPUT_DIR="$PROJECT_DIR/.build/bundle"
 APP_BUNDLE="$OUTPUT_DIR/$APP_NAME.app"
 DMG_PATH="$OUTPUT_DIR/$APP_NAME.dmg"
 
+# The Swift targets link the Rust SMC static library, so build it first.
+echo "==> Building Rust SMC library..."
+"$SCRIPT_DIR/build-rust.sh"
+
 # Ensure Xcode project is up to date
 echo "==> Generating Xcode project..."
 cd "$PROJECT_DIR"
@@ -68,17 +73,10 @@ fi
 echo "==> Building with xcodebuild ($XCODE_CONFIG)..."
 DERIVED_DATA="$PROJECT_DIR/.build/DerivedData"
 
-SIGN_ARGS=()
-if [[ -n "$SIGN_IDENTITY" ]]; then
-    SIGN_ARGS=(
-        CODE_SIGN_IDENTITY="Apple Development"
-        CODE_SIGNING_REQUIRED=YES
-        CODE_SIGN_STYLE=Automatic
-        DEVELOPMENT_TEAM=7G8HX9M7MF
-    )
-else
-    SIGN_ARGS=(CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO)
-fi
+# xcodebuild always builds unsigned; codesign signs the bundle afterwards
+# (below). Signing inside xcodebuild needs a provisioning profile for
+# tw.wattly.app, which a plain Apple Development certificate does not have.
+SIGN_ARGS=(CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO)
 
 xcodebuild build \
     -project "$PROJECT_DIR/Wattly.xcodeproj" \
@@ -131,7 +129,7 @@ WIDGET_ENTITLEMENTS="$PROJECT_DIR/Resources/WattlyWidget.entitlements"
 APP_ENTITLEMENTS="$PROJECT_DIR/Resources/Wattly.entitlements"
 
 if [[ -n "$SIGN_IDENTITY" ]]; then
-    echo "==> Re-signing after helper placement..."
+    echo "==> Signing (widget, helper, then app)..."
 
     # Sign the widget extension
     if [[ -n "$WIDGET_APPEX" && -d "$WIDGET_APPEX" ]]; then
@@ -151,7 +149,6 @@ if [[ -n "$SIGN_IDENTITY" ]]; then
     codesign --force --options runtime --sign "$SIGN_IDENTITY" \
         --identifier "$BUNDLE_ID" \
         --entitlements "$APP_ENTITLEMENTS" \
-        --deep \
         "$APP_BUNDLE"
 
     echo "    Verifying signature..."
