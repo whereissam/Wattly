@@ -3541,6 +3541,16 @@
         }
       }
     },
+    "In use": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用中"
+          }
+        }
+      }
+    },
     "Inhibit charging when Mac goes to sleep. Prevents overnight charging to 100%.": {
       "localizations": {
         "zh-Hant": {
