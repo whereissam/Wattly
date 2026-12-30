@@ -587,6 +587,10 @@ struct CompactPopover: View {
 
             Spacer()
 
+            iconMenu
+
+            Spacer()
+
             Button {
                 viewModel.onQuit()
                 NSApp.terminate(nil)
@@ -602,6 +606,48 @@ struct CompactPopover: View {
             .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 2)
+    }
+
+    /// Pick the menu bar icon from here; the button shows the current one.
+    private var iconMenu: some View {
+        let current = viewModel.resolvedIconStyle
+        return Menu {
+            ForEach(MenuBarIconStyle.allCases) { style in
+                Button {
+                    viewModel.menuBarIconStyle = style.rawValue
+                } label: {
+                    if let glyph = iconPreview(style) {
+                        Label { Text(style.rawValue) } icon: { Image(nsImage: glyph) }
+                    } else {
+                        Text(style.rawValue)
+                    }
+                }
+                .disabled(style == current)
+            }
+        } label: {
+            HStack(spacing: 4) {
+                if let glyph = iconPreview(current) {
+                    Image(nsImage: glyph).renderingMode(.template)
+                }
+                Text("Icon")
+                    .scaledFont(.caption)
+            }
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .foregroundStyle(.secondary)
+        .help("Menu bar icon")
+    }
+
+    private func iconPreview(_ style: MenuBarIconStyle) -> NSImage? {
+        let image = MenuBarGlyph.image(
+            style: style,
+            percent: viewModel.batteryStatus?.currentPercent ?? 80,
+            limit: viewModel.chargeControlEnabled ? viewModel.chargeLimitPercent : nil,
+            isCharging: false, heatActive: false)
+        image?.isTemplate = true
+        return image
     }
 
     /// Bring the window back, or open a new one if it was closed.
