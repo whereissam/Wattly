@@ -71,7 +71,7 @@ struct MediumHealthView: View {
 
             // Right: sparkline
             VStack(alignment: .trailing, spacing: 4) {
-                Text("30 DAYS")
+                Text("TREND")
                     .font(.system(size: 8, weight: .semibold))
                     .foregroundStyle(.tertiary)
                     .tracking(0.5)
@@ -88,7 +88,7 @@ struct MediumHealthView: View {
 
     private var healthSparkline: some View {
         WidgetSparkline(
-            samples: entry.samples,
+            samples: entry.trend,
             color: healthColor,
             value: { $0.healthPercent },
             showArea: true

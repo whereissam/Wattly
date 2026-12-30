@@ -1,72 +1,46 @@
 import SwiftUI
 import WidgetKit
 import BatteryKit
+import WattlyKit
 
 struct TemperatureWidgetView: View {
     let entry: BatteryEntry
     let family: WidgetFamily
 
     var body: some View {
-        switch family {
-        case .systemMedium:
-            mediumLayout
-        default:
-            smallLayout
-        }
-    }
-
-    private var smallLayout: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "thermometer.medium")
-                .font(.title2)
-                .foregroundStyle(tempColor)
-
-            if let temp = entry.status?.temperature, temp > 0 {
-                Text(String(format: "%.1f\u{00B0}C", temp))
-                    .font(.system(.title2, design: .rounded, weight: .semibold))
-                    .monospacedDigit()
-
-                Text(WidgetColors.temperatureLabel(temp))
-                    .font(.caption)
-                    .foregroundStyle(tempColor)
-            } else {
-                Text("--\u{00B0}C")
-                    .font(.system(.title2, design: .rounded, weight: .semibold))
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private var mediumLayout: some View {
-        HStack(spacing: 16) {
-            Image(systemName: "thermometer.medium")
-                .font(.largeTitle)
-                .foregroundStyle(tempColor)
-
-            VStack(alignment: .leading, spacing: 6) {
-                WidgetSectionHeader(icon: "thermometer.medium", title: "Temperature", iconColor: tempColor)
-
-                if let temp = entry.status?.temperature, temp > 0 {
-                    Text(String(format: "%.1f\u{00B0}C", temp))
-                        .font(.system(.title, design: .rounded, weight: .semibold))
-                        .monospacedDigit()
-
-                    Text(WidgetColors.temperatureLabel(temp))
-                        .font(.callout)
-                        .foregroundStyle(tempColor)
-                } else {
-                    Text("--\u{00B0}C")
-                        .font(.system(.title, design: .rounded, weight: .semibold))
-                        .foregroundStyle(.secondary)
+        if family == .systemMedium {
+            HStack(spacing: 12) {
+                column(large: true)
+                WidgetPanel(label: "24 HOURS") {
+                    WidgetLineChart(live: entry.live, color: tempColor, minSpan: 2) { $0.temperature > 0 ? $0.temperature : nil }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            column(large: false)
         }
-        .padding(.horizontal, 4)
+    }
+
+    private func column(large: Bool) -> some View {
+        WidgetValueColumn(
+            icon: "thermometer.medium", title: "Temperature", tint: tempColor,
+            value: temp.map { String(format: "%.1f", $0) } ?? "--", unit: "°C",
+            caption: temp.map(WidgetColors.temperatureLabel), captionColor: tempColor,
+            detail: range, large: large)
+    }
+
+    private var temp: Double? {
+        guard let t = entry.status?.temperature, t > 0 else { return nil }
+        return t
+    }
+
+    /// "24 小時 28.1–33.4°C"
+    private var range: String? {
+        let temps = entry.live.map(\.temperature).filter { $0 > 0 }
+        guard let lo = temps.min(), let hi = temps.max(), temps.count >= 2 else { return nil }
+        return String(localized: "24h \(String(format: "%.0f–%.0f°C", lo, hi))")
     }
 
     private var tempColor: Color {
-        guard let temp = entry.status?.temperature else { return .secondary }
-        return WidgetColors.temperature(temp)
+        temp.map(WidgetColors.temperature) ?? .secondary
     }
 }

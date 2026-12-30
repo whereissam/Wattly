@@ -8,56 +8,46 @@ struct BatterySpecsWidgetView: View {
     let family: WidgetFamily
 
     var body: some View {
-        switch family {
-        case .systemMedium:
-            mediumLayout
-        default:
-            smallLayout
+        if family == .systemMedium {
+            HStack(spacing: 12) {
+                column(large: true)
+                WidgetPanel(label: "BATTERY") {
+                    VStack(spacing: 6) {
+                        if let s = entry.status {
+                            specRow("Design capacity", "\(s.designCapacity.formatted()) mAh")
+                            specRow("Cycles", "\(s.cycleCount)")
+                            if let mfg = s.manufactureDate {
+                                specRow("Manufactured", mfg.formatted(date: .abbreviated, time: .omitted))
+                            }
+                        }
+                        if let age = entry.sharedState?.batteryAge {
+                            specRow("Battery Age", age)
+                        }
+                    }
+                    .frame(maxHeight: .infinity, alignment: .center)
+                }
+            }
+        } else {
+            column(large: false)
         }
     }
 
-    private var smallLayout: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Label("Specs", systemImage: "cpu")
-                .font(.caption2)
-                .foregroundStyle(.purple)
-
-            specRow("Model", entry.hardwareInfo?.modelIdentifier ?? String(localized: "Unknown"))
-            specRow("Chip", entry.hardwareInfo?.chipFamily.rawValue ?? String(localized: "Unknown"))
-            if let age = entry.sharedState?.batteryAge {
-                specRow("Age", age)
-            }
-        }
-    }
-
-    private var mediumLayout: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label("Battery Specs", systemImage: "cpu")
-                .font(.caption)
-                .foregroundStyle(.purple)
-
-            specRow("Model", entry.hardwareInfo?.modelIdentifier ?? String(localized: "Unknown"))
-            specRow("Chip", entry.hardwareInfo?.chipFamily.rawValue ?? String(localized: "Unknown"))
-            if let mfg = entry.status?.manufactureDate {
-                specRow("Manufactured", mfg.formatted(date: .abbreviated, time: .omitted))
-            }
-            if let age = entry.sharedState?.batteryAge {
-                specRow("Battery Age", age)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 4)
+    private func column(large: Bool) -> some View {
+        WidgetValueColumn(
+            icon: "cpu", title: "Battery Specs", tint: .purple,
+            value: entry.hardwareInfo?.chipFamily.rawValue ?? String(localized: "Unknown"),
+            caption: entry.hardwareInfo?.modelIdentifier,
+            detail: entry.sharedState?.batteryAge.map { String(localized: "Battery age \($0)") },
+            large: large)
     }
 
     private func specRow(_ label: String, _ value: String) -> some View {
         HStack {
-            Text(widgetL(label))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+            Text(widgetL(label)).foregroundStyle(.secondary)
             Spacer()
-            Text(value)
-                .font(.caption2)
-                .fontWeight(.medium)
+            Text(value).monospacedDigit()
         }
+        .font(.system(size: 11, weight: .medium))
+        .lineLimit(1)
     }
 }

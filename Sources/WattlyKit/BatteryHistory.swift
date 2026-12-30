@@ -8,6 +8,14 @@ public struct BatterySample: Codable, Sendable {
     public let designCapacity: Int
     public let cycleCount: Int
     public let healthPercent: Double
+
+    public init(date: Date, maxCapacity: Int, designCapacity: Int, cycleCount: Int, healthPercent: Double) {
+        self.date = date
+        self.maxCapacity = maxCapacity
+        self.designCapacity = designCapacity
+        self.cycleCount = cycleCount
+        self.healthPercent = healthPercent
+    }
 }
 
 /// Collects and persists daily battery samples for trend analysis.

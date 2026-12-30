@@ -12,6 +12,16 @@
         }
       }
     },
+    "%@ in 30 days": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 天內 %@"
+          }
+        }
+      }
+    },
     "%@ remaining": {
       "localizations": {
         "zh-Hant": {
@@ -52,16 +62,6 @@
         }
       }
     },
-    "%lldd ago": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 天前"
-          }
-        }
-      }
-    },
     "%lldh %lldm": {
       "localizations": {
         "zh-Hant": {
@@ -72,12 +72,32 @@
         }
       }
     },
-    "30 DAYS": {
+    "24 HOURS": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "30 天"
+            "value": "24 小時"
+          }
+        }
+      }
+    },
+    "24h %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 小時 %@"
+          }
+        }
+      }
+    },
+    "24h average %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 小時平均 %@"
           }
         }
       }
@@ -132,6 +152,26 @@
         }
       }
     },
+    "ADAPTER": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉換器"
+          }
+        }
+      }
+    },
+    "ADVICE": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議"
+          }
+        }
+      }
+    },
     "Adapter name, watts, and voltage.": {
       "localizations": {
         "zh-Hant": {
@@ -152,12 +192,12 @@
         }
       }
     },
-    "Age": {
+    "BATTERY": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用時間"
+            "value": "電池"
           }
         }
       }
@@ -168,6 +208,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "電池"
+          }
+        }
+      }
+    },
+    "Battery %lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電量 %lld%%"
           }
         }
       }
@@ -262,6 +312,16 @@
         }
       }
     },
+    "Battery age %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池使用 %@"
+          }
+        }
+      }
+    },
     "Battery and limit, with Top Up and Discharge buttons.": {
       "localizations": {
         "zh-Hant": {
@@ -312,12 +372,32 @@
         }
       }
     },
+    "CHARGE": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電量"
+          }
+        }
+      }
+    },
     "Calculating...": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "計算中⋯"
+          }
+        }
+      }
+    },
+    "Calibrating every few months keeps the percentage accurate.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每幾個月校正一次，電量百分比會更準確。"
           }
         }
       }
@@ -412,16 +492,6 @@
         }
       }
     },
-    "Chip": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "晶片"
-          }
-        }
-      }
-    },
     "Choose which battery metric to display.": {
       "localizations": {
         "zh-Hant": {
@@ -442,22 +512,22 @@
         }
       }
     },
-    "Consider recalibrating": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "建議重新校正"
-          }
-        }
-      }
-    },
     "Control state and indicators": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "控制狀態與指示"
+          }
+        }
+      }
+    },
+    "Current": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電流"
           }
         }
       }
@@ -532,6 +602,16 @@
         }
       }
     },
+    "Design capacity": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設計容量"
+          }
+        }
+      }
+    },
     "Design: %lld mAh": {
       "localizations": {
         "zh-Hant": {
@@ -548,6 +628,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "放電"
+          }
+        }
+      }
+    },
+    "Discharging": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放電中"
           }
         }
       }
@@ -652,6 +742,16 @@
         }
       }
     },
+    "It has been over 90 days. Consider recalibrating.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已超過 90 天，建議重新校正。"
+          }
+        }
+      }
+    },
     "Last Calibration": {
       "localizations": {
         "zh-Hant": {
@@ -692,16 +792,6 @@
         }
       }
     },
-    "Max Capacity": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最大容量"
-          }
-        }
-      }
-    },
     "Maximum Capacity": {
       "localizations": {
         "zh-Hant": {
@@ -718,16 +808,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "數據"
-          }
-        }
-      }
-    },
-    "Model": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "機型"
           }
         }
       }
@@ -758,16 +838,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "從未"
-          }
-        }
-      }
-    },
-    "No AC": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未接電源"
           }
         }
       }
@@ -808,6 +878,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "未連接"
+          }
+        }
+      }
+    },
+    "Not enough data yet": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資料還不夠"
           }
         }
       }
@@ -892,12 +972,12 @@
         }
       }
     },
-    "Recalibrate": {
+    "Running on battery": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "重新校正"
+            "value": "使用電池中"
           }
         }
       }
@@ -908,16 +988,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "選擇電池數據"
-          }
-        }
-      }
-    },
-    "Specs": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "規格"
           }
         }
       }
@@ -962,12 +1032,32 @@
         }
       }
     },
+    "TREND": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "趨勢"
+          }
+        }
+      }
+    },
     "Temperature": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "溫度"
+          }
+        }
+      }
+    },
+    "The percentage reading is up to date.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電量讀數準確。"
           }
         }
       }
@@ -1012,6 +1102,16 @@
         }
       }
     },
+    "Topping up": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補充電量中"
+          }
+        }
+      }
+    },
     "Topping up to 100%": {
       "localizations": {
         "zh-Hant": {
@@ -1042,6 +1142,16 @@
         }
       }
     },
+    "Voltage": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電壓"
+          }
+        }
+      }
+    },
     "Warm": {
       "localizations": {
         "zh-Hant": {
@@ -1052,12 +1162,12 @@
         }
       }
     },
-    "of ~1000": {
+    "Wear %@": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "建議約 1000 次"
+            "value": "耗損 %@"
           }
         }
       }

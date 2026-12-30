@@ -8,69 +8,36 @@ struct PowerConsumptionWidgetView: View {
     let family: WidgetFamily
 
     var body: some View {
-        switch family {
-        case .systemMedium:
-            mediumLayout
-        default:
-            smallLayout
-        }
-    }
-
-    private var smallLayout: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "gauge.with.needle.fill")
-                .font(.title2)
-                .foregroundStyle(.orange)
-
-            if let status = entry.status {
-                let flow = PowerFlowData.from(status)
-                Text((flow.systemWattsKnown ? String(format: "%.1fW", flow.systemWatts) : "—"))
-                    .font(.system(.title2, design: .rounded, weight: .semibold))
-                    .monospacedDigit()
-
-                Text("System draw")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("-- W")
-                    .font(.system(.title2, design: .rounded, weight: .semibold))
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private var mediumLayout: some View {
-        HStack(spacing: 16) {
-            Image(systemName: "gauge.with.needle.fill")
-                .font(.largeTitle)
-                .foregroundStyle(.orange)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Power Consumption")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                if let status = entry.status {
-                    let flow = PowerFlowData.from(status)
-                    Text((flow.systemWattsKnown ? String(format: "%.1f W", flow.systemWatts) : "—"))
-                        .font(.system(.title, design: .rounded, weight: .semibold))
-                        .monospacedDigit()
-
-                    Text("System draw")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-
-                    Text(String(format: "%.2fV / %.0f mA", status.voltage, status.amperage))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("-- W")
-                        .font(.system(.title, design: .rounded, weight: .semibold))
-                        .foregroundStyle(.secondary)
+        if family == .systemMedium {
+            HStack(spacing: 12) {
+                column(large: true)
+                WidgetPanel(label: "24 HOURS") {
+                    WidgetLineChart(live: entry.live, color: .orange, minSpan: 2) { $0.watts }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            column(large: false)
         }
-        .padding(.horizontal, 4)
+    }
+
+    private func column(large: Bool) -> some View {
+        WidgetValueColumn(
+            icon: "gauge.with.needle.fill", title: "Power Consumption", tint: .orange,
+            value: watts.map { String(format: "%.1f", $0) } ?? "--", unit: "W",
+            caption: String(localized: "System draw"),
+            detail: average, large: large)
+    }
+
+    private var watts: Double? {
+        guard let status = entry.status else { return nil }
+        let flow = PowerFlowData.from(status)
+        return flow.systemWattsKnown ? flow.systemWatts : nil
+    }
+
+    private var average: String? {
+        let w = entry.live.compactMap(\.watts)
+        guard w.count >= 2 else { return nil }
+        let avg = w.reduce(0, +) / Double(w.count)
+        return String(localized: "24h average \(String(format: "%.1f W", avg))")
     }
 }

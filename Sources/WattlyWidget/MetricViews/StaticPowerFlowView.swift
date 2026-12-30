@@ -251,6 +251,10 @@ struct StaticPowerFlowView: View {
         Text(watts > 0.05 ? String(format: "%.1fW", watts) : "—")
             .font(.system(size: fontSize, weight: .bold, design: .rounded))
             .lineLimit(1)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(.black.opacity(0.55), in: Capsule())
+            .foregroundStyle(.white)
             .position(point)
     }
 
