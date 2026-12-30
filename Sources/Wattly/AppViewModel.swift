@@ -1346,9 +1346,9 @@ final class AppViewModel: ObservableObject {
 
         if success {
             helperInstalled = true
-            if experimentalEnabled && !chargeControlEnabled {
-                startChargeControlWhenReady()
-            }
+            // Always reconnect and re-read the version: after a reinstall the
+            // old "update available" notice stayed until the app relaunched.
+            reconnectHelperWhenReady()
         } else {
             helperInstalled = false
             if let err = cfError?.takeRetainedValue() {
@@ -1366,7 +1366,7 @@ final class AppViewModel: ObservableObject {
     /// then start charge control. launchd can take several seconds to
     /// register the job after SMJobBless, so back off for about 35 s in total;
     /// a 2.5 s window was too short and left the app unconnected until relaunch.
-    private func startChargeControlWhenReady() {
+    private func reconnectHelperWhenReady() {
         Task { @MainActor in
             for attempt in 0..<12 {
                 let delay = min(0.5 * Double(attempt + 1), 4.0)
@@ -1377,8 +1377,11 @@ final class AppViewModel: ObservableObject {
                     isConnected = true
                     helperVersion = "v\(version.version) (\(version.build))"
                     helperVersionMismatch = version.version < kWattlyHelperProtocolVersion
-                    startChargeControl()
+                    if experimentalEnabled && !chargeControlEnabled {
+                        startChargeControl()
+                    }
                     await refreshSessionInfo()
+                    evaluateLearnedTopUp()
                     return
                 }
             }
