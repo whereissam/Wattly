@@ -77,8 +77,7 @@ struct AlertsView: View {
                 .scaledFont(.title3, weight: .semibold, monospacedDigit: true)
                 .foregroundStyle(tint)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(.subtle)
+        .settingsPanel(alignment: .leading)
     }
 
     // MARK: - Rules
