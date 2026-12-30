@@ -28,8 +28,8 @@ typedef struct {
     uint8_t bytes[SMC_MAX_DATA_SIZE];
 } SMCVal_t;
 
-// Packed structs for IOKit SMC communication
-#pragma pack(push, 1)
+// Structs for IOKit SMC communication. Natural alignment: AppleSMC expects
+// sizeof(SMCParamStruct_t) == 80 (packing them made it 74 and every call fail).
 
 typedef struct {
     char major;
@@ -65,7 +65,7 @@ typedef struct {
     uint8_t bytes[SMC_MAX_DATA_SIZE];
 } SMCParamStruct_t;
 
-#pragma pack(pop)
+_Static_assert(sizeof(SMCParamStruct_t) == 80, "SMCParamStruct_t must match the AppleSMC ABI");
 
 /// Open a connection to the AppleSMC IOService.
 /// Returns kIOReturnSuccess on success. Caller must call smc_close() when done.
