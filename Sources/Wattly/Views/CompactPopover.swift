@@ -112,7 +112,7 @@ struct CompactPopover: View {
     // MARK: - Header
 
     private var headerSection: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
                     .scaledFont(size: 30, weight: .semibold, design: .rounded, monospacedDigit: true)
@@ -139,21 +139,20 @@ struct CompactPopover: View {
 
             Spacer(minLength: 0)
 
+            // Labelled, not a ring: a bare "89" next to the charge read as charge.
             if let status = viewModel.batteryStatus {
-                ZStack {
-                    Circle()
-                        .stroke(Color.primary.opacity(0.08), lineWidth: 3.5)
-                    Circle()
-                        .trim(from: 0, to: status.healthPercent / 100.0)
-                        .stroke(status.healthPercent >= 80 ? Brand.accent : healthColor(status.healthPercent),
-                                style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    Text("\(Int(status.healthPercent))")
-                        .scaledFont(size: 13, weight: .semibold, design: .rounded, monospacedDigit: true)
+                HStack(spacing: 4) {
+                    Image(systemName: "heart.fill")
+                        .scaledFont(.caption2)
+                        .foregroundStyle(status.healthPercent >= 80 ? Brand.greenBright : healthColor(status.healthPercent))
+                    Text("Health \(Int(status.healthPercent.rounded()))%")
+                        .scaledFont(.caption, weight: .semibold, monospacedDigit: true)
+                        .foregroundStyle(.secondary)
                 }
-                .frame(width: 40, height: 40)
-                .help("Battery health")
-                .accessibilityLabel("Health \(Int(status.healthPercent))%")
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(Color.primary.opacity(0.07), in: Capsule())
+                .help("Battery health: how much charge it holds compared with new")
             }
         }
     }
@@ -599,7 +598,7 @@ struct CompactPopover: View {
     /// A few words; the card below carries the explanation.
     private var statusHeadline: String {
         if viewModel.controlState?.isHeatProtectionActive == true { return "Paused: too warm" }
-        if viewModel.controlState?.isDischarging == true { return "Draining to limit" }
+        if isDraining { return "Draining to limit" }
         if viewModel.chargeOverride != nil { return "Topping up" }
         if viewModel.batteryStatus?.isCharging == true { return "Charging" }
         if viewModel.batteryStatus?.isACConnected == true { return "On adapter" }
