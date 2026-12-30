@@ -1442,7 +1442,7 @@
   cable e-marker, PD profiles and highlights the iPhone's port. zh-Hant. 5 estimator tests; checked in the
   simulator against a demo Mac server.
 * [x] **Link: rate-limit code guessing** (2026-12-30, `feat/mobile-apps`) — `AttemptLimiter` in
-  `LinkProtocol.swift`: after 5 wrong codes, lockout 5 s doubling to 1 h; max 8 open connections in `LinkServer`.
+  `LinkProtocol.swift`: after 5 wrong codes, lockout 5 s doubling to 1 h; failures fade one per 10 min, a correct code does not reset them (the paired phone polling cannot launder guesses), a new code does; max 8 open connections in `LinkServer`.
 * [ ] **Link: encrypt and authenticate the Mac** — the code and snapshot travel in cleartext on the LAN and the
   phone trusts the Bonjour name, so a fake "Mac" could collect the code. Impact is low (read-only charging data,
   opt-in), but the fix is a design project: PAKE pairing (a 6-digit code as a TLS-PSK is brute-forceable offline)

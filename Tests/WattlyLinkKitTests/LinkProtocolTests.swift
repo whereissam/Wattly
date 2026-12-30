@@ -66,10 +66,10 @@ final class LinkProtocolTests: XCTestCase {
         // Locked: even the right code is refused without being checked.
         let locked = LinkProtocol.reply(to: right, expectedCode: "111111", limiter: &l, now: t.addingTimeInterval(1)) { self.snapshot() }
         guard case .failure(.locked) = LinkProtocol.decodeReply(locked) else { return XCTFail("expected locked") }
-        // After the lockout the right code works and resets the counter.
+        // After the lockout the right code works but does not wipe the failures.
         let ok = LinkProtocol.reply(to: right, expectedCode: "111111", limiter: &l, now: t.addingTimeInterval(6)) { self.snapshot() }
         XCTAssertNoThrow(try LinkProtocol.decodeReply(ok).get())
-        XCTAssertEqual(l.failures, 0)
+        XCTAssertGreaterThan(l.failures, 4.9)
     }
 
     func testLockoutDoublesAndIsCapped() {
@@ -87,5 +87,33 @@ final class LinkProtocolTests: XCTestCase {
         var l = AttemptLimiter()
         _ = LinkProtocol.reply(to: Data("GET /\n".utf8), expectedCode: "111111", limiter: &l) { nil }
         XCTAssertEqual(l.failures, 1)
+    }
+
+    func testPhonePollingCannotLaunderGuesses() {
+        var l = AttemptLimiter()
+        var t = Date(timeIntervalSince1970: 0)
+        let wrong = LinkProtocol.request(code: "000000"), right = LinkProtocol.request(code: "111111")
+        var guesses = 0
+        // Phone polls with the right code every 3 s; attacker guesses between polls for an hour.
+        for _ in 0..<1200 {
+            _ = LinkProtocol.reply(to: right, expectedCode: "111111", limiter: &l, now: t) { self.snapshot() }
+            if !l.isLocked(at: t) {
+                _ = LinkProtocol.reply(to: wrong, expectedCode: "111111", limiter: &l, now: t) { nil }
+                guesses += 1
+            }
+            t.addTimeInterval(3)
+        }
+        XCTAssertLessThan(guesses, 30)
+    }
+
+    func testFailuresFadeWithTimeAndResetOnNewCode() {
+        var l = AttemptLimiter()
+        let t = Date(timeIntervalSince1970: 0)
+        for _ in 0..<3 { l.recordFailure(at: t) }
+        l.recordFailure(at: t.addingTimeInterval(AttemptLimiter.forgiveInterval * 2))
+        XCTAssertEqual(l.failures, 2, accuracy: 1e-9)
+        l.reset()
+        XCTAssertEqual(l.failures, 0)
+        XCTAssertFalse(l.isLocked(at: t))
     }
 }

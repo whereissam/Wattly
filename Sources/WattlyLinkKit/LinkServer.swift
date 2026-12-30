@@ -21,6 +21,7 @@ public final class LinkServer: @unchecked Sendable {
 
     public func setCode(_ newCode: String) {
         lock.lock(); code = newCode; lock.unlock()
+        queue.async { self.limiter.reset() }
     }
 
     private var currentCode: String {

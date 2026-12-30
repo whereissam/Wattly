@@ -79,7 +79,6 @@ public enum LinkProtocol {
             limiter.recordFailure(at: now)
             return errorData("wrong-code")
         }
-        limiter.recordSuccess()
         guard let snap = snapshot(), let data = try? encoder.encode(snap) else { return errorData("not-ready") }
         return data
     }
@@ -102,17 +101,23 @@ public enum LinkProtocol {
     }
 }
 
-/// Slows down code guessing: after `freeAttempts` wrong codes in a row every
-/// request is refused for a lockout that doubles each further failure (capped).
-/// A correct code resets it. Global rather than per address, so rotating source
-/// addresses does not help; the cost is that a guesser also locks out the phone.
+/// Slows down code guessing. Wrong codes add to a global failure count that
+/// fades only with time (one forgiven per `forgiveInterval`); a correct code does
+/// NOT reset it, so a guesser cannot hide behind the paired phone's polling.
+/// From `freeAttempts` failures on, every request is refused for a lockout that
+/// doubles per further failure (capped). Only a new pairing code clears it.
+/// Global rather than per address, so rotating source addresses does not help;
+/// the cost is that a guesser also locks out the phone for a while.
 public struct AttemptLimiter: Sendable, Equatable {
     public static let freeAttempts = 5
     public static let baseLockout: TimeInterval = 5
     public static let maxLockout: TimeInterval = 3600
+    public static let forgiveInterval: TimeInterval = 600
 
-    public private(set) var failures = 0
+    /// Fractional, so decay is smooth.
+    public private(set) var failures: Double = 0
     public private(set) var lockedUntil: Date?
+    private var updatedAt: Date?
 
     public init() {}
 
@@ -121,14 +126,24 @@ public struct AttemptLimiter: Sendable, Equatable {
     }
 
     public mutating func recordFailure(at now: Date) {
+        decay(to: now)
         failures += 1
-        guard failures >= Self.freeAttempts else { return }
-        let exponent = Double(failures - Self.freeAttempts)
+        guard failures >= Double(Self.freeAttempts) else { return }
+        let exponent = (failures - Double(Self.freeAttempts)).rounded(.down)
         lockedUntil = now.addingTimeInterval(min(Self.baseLockout * pow(2, exponent), Self.maxLockout))
     }
 
-    public mutating func recordSuccess() {
+    /// Call when the pairing code changes: old guesses are worthless now.
+    public mutating func reset() {
         failures = 0
         lockedUntil = nil
+        updatedAt = nil
+    }
+
+    private mutating func decay(to now: Date) {
+        if let t = updatedAt {
+            failures = max(0, failures - max(0, now.timeIntervalSince(t)) / Self.forgiveInterval)
+        }
+        updatedAt = now
     }
 }
