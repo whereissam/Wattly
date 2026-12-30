@@ -22,16 +22,16 @@ struct DashboardView: View {
                         // Row 1: three spec sheets, equal height.
                         if wide {
                             HStack(alignment: .top, spacing: 14) {
-                                batterySpecsCard.frame(maxHeight: .infinity, alignment: .top)
-                                healthCard.frame(maxHeight: .infinity, alignment: .top)
-                                powerAdapterCard.frame(maxHeight: .infinity, alignment: .top)
+                                batterySpecsCard.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                                healthCard.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                                powerAdapterCard.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                             }
                             .fixedSize(horizontal: false, vertical: true)
                         } else {
                             VStack(spacing: 14) {
                                 HStack(alignment: .top, spacing: 14) {
-                                    batterySpecsCard.frame(maxHeight: .infinity, alignment: .top)
-                                    healthCard.frame(maxHeight: .infinity, alignment: .top)
+                                    batterySpecsCard.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                                    healthCard.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                                 }
                                 .fixedSize(horizontal: false, vertical: true)
                                 powerAdapterCard
@@ -209,7 +209,7 @@ struct DashboardView: View {
 
     private var levelChartCard: some View {
         chartCard(title: "Battery Level", value: "\(viewModel.batteryStatus?.currentPercent ?? 0) %",
-                  detail: chargeStatusLabel,
+                  detail: viewModel.chargeControlEnabled ? String(localized: "Limit \(viewModel.chargeLimitPercent)%") : nil,
                   secondTitle: LocalizedStringKey(timeLabel), secondValue: timeValue,
                   icon: viewModel.batteryStatus?.isCharging == true ? "battery.100percent.bolt" : "battery.100percent") {
             let samples = rangedSamples

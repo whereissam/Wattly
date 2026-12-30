@@ -52,9 +52,9 @@ public final class LiveHistory: @unchecked Sendable {
         if let firstKept = samples.firstIndex(where: { $0.date >= cutoff }), firstKept > 0 {
             samples.removeFirst(firstKept)
         }
-        // Write every 10 samples rather than every minute.
+        // Write every other sample (≈2 min): a relaunch loses at most one.
         unsavedCount += 1
-        if unsavedCount >= 10 {
+        if unsavedCount >= 2 {
             unsavedCount = 0
             save()
         }

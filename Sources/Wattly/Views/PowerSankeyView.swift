@@ -54,7 +54,7 @@ struct PowerSankeyView: View {
                     .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             } else {
                 diagram(links)
-                    .frame(height: 200)
+                    .frame(height: 180)
             }
             if let note {
                 Text(note)
@@ -70,47 +70,44 @@ struct PowerSankeyView: View {
 
     // MARK: - Diagram
 
+    /// Tiles on both sides; each band runs between its slice of the source
+    /// tile and the whole destination tile, so ends line up (AlDente-style).
     private func diagram(_ links: [Link]) -> some View {
         GeometryReader { geo in
-            let total = reference(links)
             let height = geo.size.height
-            let usable = height - gap * CGFloat(max(0, distinct(links.map(\.to)).count - 1))
             let leftNodes = distinct(links.map(\.from))
             let rightNodes = distinct(links.map(\.to))
-            let leftFrames = frames(for: leftNodes, links: links, side: \.from, total: total, height: height)
-            let rightFrames = frames(for: rightNodes, links: links, side: \.to, total: total, height: height)
-            let bandLeft = tileWidth
-            let bandRight = geo.size.width - tileWidth
+            let leftFrames = stack(leftNodes, links: links, side: \.from, height: height, x: 0)
+            let rightFrames = stack(rightNodes, links: links, side: \.to, height: height,
+                                    x: geo.size.width - tileWidth)
+            let x0 = tileWidth + bandGap
+            let x1 = geo.size.width - tileWidth - bandGap
+            let ends = bandEnds(links, leftFrames: leftFrames, rightFrames: rightFrames)
 
             ZStack(alignment: .topLeading) {
-                // Bands, stacked in the same order on both ends.
-                let bands = bandRects(links: links, leftFrames: leftFrames, rightFrames: rightFrames,
-                                      total: total, usable: usable)
                 ForEach(Array(links.enumerated()), id: \.element.id) { index, link in
-                    let b = bands[index]
-                    ribbon(from: b.left, to: b.right, x0: bandLeft, x1: bandRight)
-                        .fill(LinearGradient(colors: [bandColor(link).opacity(0.16), bandColor(link).opacity(0.34)],
-                                             startPoint: .leading, endPoint: .trailing))
+                    let e = ends[index]
+                    ribbon(from: e.left, to: e.right, x0: x0, x1: x1)
+                        .fill(bandColor(link).opacity(0.22))
+                    ribbon(from: e.left, to: e.right, x0: x0, x1: x1)
+                        .stroke(bandColor(link).opacity(0.35), lineWidth: 1)
                     Text(watts(link.watts))
                         .scaledFont(.callout, weight: .semibold, monospacedDigit: true)
                         .fixedSize()
-                        .position(x: (bandLeft + bandRight) / 2, y: (b.left.midY + b.right.midY) / 2)
+                        .position(x: (x0 + x1) / 2, y: (e.left.midY + e.right.midY) / 2)
                 }
-
-                ForEach(leftNodes, id: \.rawValue) { node in
-                    tile(node, total: wattsThrough(node, links, \.from), frame: leftFrames[node]!, x: 0)
-                }
-                ForEach(rightNodes, id: \.rawValue) { node in
-                    tile(node, total: wattsThrough(node, links, \.to), frame: rightFrames[node]!, x: bandRight)
-                }
+                ForEach(leftNodes, id: \.rawValue) { node in tile(node, frame: leftFrames[node]!) }
+                ForEach(rightNodes, id: \.rawValue) { node in tile(node, frame: rightFrames[node]!) }
             }
         }
     }
 
-    private func tile(_ node: Link.Node, total: Double, frame: CGRect, x: CGFloat) -> some View {
-        VStack(spacing: 3) {
+    private let bandGap: CGFloat = 4
+
+    private func tile(_ node: Link.Node, frame: CGRect) -> some View {
+        VStack(spacing: 4) {
             Image(systemName: icon(node))
-                .scaledFont(.callout, weight: .semibold)
+                .scaledFont(.title3, weight: .medium)
                 .foregroundStyle(tint(node))
             Text(label(node))
                 .scaledFont(.caption2, weight: .medium)
@@ -123,82 +120,71 @@ struct PowerSankeyView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .frame(width: tileWidth - 4, height: max(frame.height, 44))
-        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .position(x: x + tileWidth / 2, y: frame.midY)
+        .frame(width: frame.width, height: frame.height)
+        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .position(x: frame.midX, y: frame.midY)
     }
 
     // MARK: - Geometry
 
-    /// Each node gets height in proportion to its watts (min 44 pt for the tile).
-    private func frames(for nodes: [Link.Node], links: [Link], side: KeyPath<Link, Link.Node>,
-                        total: Double, height: CGFloat) -> [Link.Node: CGRect] {
+    /// Stack a column of tiles; heights follow their watts (min 46 pt).
+    private func stack(_ nodes: [Link.Node], links: [Link], side: KeyPath<Link, Link.Node>,
+                       height: CGFloat, x: CGFloat) -> [Link.Node: CGRect] {
+        let gap: CGFloat = 8
         let usable = height - gap * CGFloat(max(0, nodes.count - 1))
+        let total = max(nodes.reduce(0) { $0 + wattsThrough($1, links, side) }, 0.1)
+        var heights = nodes.map { max(46, usable * CGFloat(wattsThrough($0, links, side) / total)) }
+        let sum = heights.reduce(0, +)
+        if sum > usable { heights = heights.map { $0 * usable / sum } }
         var y: CGFloat = 0
         var result: [Link.Node: CGRect] = [:]
-        if side == \Link.from, nodes.count == 1, let only = nodes.first {
-            return [only: CGRect(x: 0, y: 0, width: tileWidth, height: height)]
-        }
-        for node in nodes {
-            let share = wattsThrough(node, links, side) / total
-            let h = max(52, usable * CGFloat(share))
-            result[node] = CGRect(x: 0, y: y, width: tileWidth, height: h)
+        for (node, h) in zip(nodes, heights) {
+            result[node] = CGRect(x: x, y: y, width: tileWidth, height: h)
             y += h + gap
-        }
-        // Centre the column vertically.
-        let shift = max(0, (height - (y - gap)) / 2)
-        for (node, f) in result { result[node] = f.offsetBy(dx: 0, dy: shift) }
-        y += shift
-        // Scale back into the available height if the minimums pushed it over.
-        let used = y - gap
-        if used > height {
-            let k = height / used
-            for (node, f) in result {
-                result[node] = CGRect(x: 0, y: f.minY * k, width: f.width, height: f.height * k)
-            }
         }
         return result
     }
 
-    /// Band ends: each link's slice inside its source and destination tiles.
-    private func bandRects(links: [Link], leftFrames: [Link.Node: CGRect], rightFrames: [Link.Node: CGRect],
-                           total: Double, usable: CGFloat) -> [(left: CGRect, right: CGRect)] {
-        var leftOffset: [Link.Node: CGFloat] = [:]
-        var rightOffset: [Link.Node: CGFloat] = [:]
+    /// Left end: the link's slice of its source tile. Right end: its slice of
+    /// the destination tile (the whole tile when it has one source).
+    private func bandEnds(_ links: [Link], leftFrames: [Link.Node: CGRect],
+                          rightFrames: [Link.Node: CGRect]) -> [(left: CGRect, right: CGRect)] {
+        var lUsed: [Link.Node: CGFloat] = [:], rUsed: [Link.Node: CGFloat] = [:]
         return links.map { link in
             let lf = leftFrames[link.from]!, rf = rightFrames[link.to]!
-            let thick = max(4, usable * CGFloat(link.watts / total))
-            let lStack = links.filter { $0.from == link.from }.reduce(0) { $0 + max(4, usable * CGFloat($1.watts / total)) }
-            let rStack = links.filter { $0.to == link.to }.reduce(0) { $0 + max(4, usable * CGFloat($1.watts / total)) }
-            let lh = thick, rh = thick
-            let ly = lf.midY - lStack / 2 + (leftOffset[link.from] ?? 0)
-            let ry = rf.midY - rStack / 2 + (rightOffset[link.to] ?? 0)
-            leftOffset[link.from, default: 0] += lh
-            rightOffset[link.to, default: 0] += rh
-            return (CGRect(x: 0, y: ly, width: 0, height: lh), CGRect(x: 0, y: ry, width: 0, height: rh))
+            let lh = lf.height * CGFloat(link.watts / max(wattsThrough(link.from, links, \.from), 0.1))
+            let rh = rf.height * CGFloat(link.watts / max(wattsThrough(link.to, links, \.to), 0.1))
+            let l = CGRect(x: 0, y: lf.minY + (lUsed[link.from] ?? 0), width: 0, height: lh)
+            let r = CGRect(x: 0, y: rf.minY + (rUsed[link.to] ?? 0), width: 0, height: rh)
+            lUsed[link.from, default: 0] += lh
+            rUsed[link.to, default: 0] += rh
+            return (l, r)
         }
     }
 
-    /// Band widths are a share of this: the adapter's rating (or 30 W), so a
-    /// 10 W draw on a 68 W adapter is a thin band, not the whole box.
-    private func reference(_ links: [Link]) -> Double {
-        max(links.reduce(0) { $0 + $1.watts }, data.adapterRatedWatts ?? 0, 30)
+    /// A band with softly rounded ends and S-curved edges.
+    private func ribbon(from l: CGRect, to r: CGRect, x0: CGFloat, x1: CGFloat) -> Path {
+        let rad = min(12, l.height / 2, r.height / 2)
+        let mid = (x0 + x1) / 2
+        var p = Path()
+        p.move(to: CGPoint(x: x0 + rad, y: l.minY))
+        p.addCurve(to: CGPoint(x: x1 - rad, y: r.minY),
+                   control1: CGPoint(x: mid, y: l.minY), control2: CGPoint(x: mid, y: r.minY))
+        p.addQuadCurve(to: CGPoint(x: x1, y: r.minY + rad), control: CGPoint(x: x1, y: r.minY))
+        p.addLine(to: CGPoint(x: x1, y: r.maxY - rad))
+        p.addQuadCurve(to: CGPoint(x: x1 - rad, y: r.maxY), control: CGPoint(x: x1, y: r.maxY))
+        p.addCurve(to: CGPoint(x: x0 + rad, y: l.maxY),
+                   control1: CGPoint(x: mid, y: r.maxY), control2: CGPoint(x: mid, y: l.maxY))
+        p.addQuadCurve(to: CGPoint(x: x0, y: l.maxY - rad), control: CGPoint(x: x0, y: l.maxY))
+        p.addLine(to: CGPoint(x: x0, y: l.minY + rad))
+        p.addQuadCurve(to: CGPoint(x: x0 + rad, y: l.minY), control: CGPoint(x: x0, y: l.minY))
+        p.closeSubpath()
+        return p
     }
 
     /// Coloured by where the power goes: into the battery green, into the Mac blue.
     private func bandColor(_ link: Link) -> Color {
         link.to == .battery ? Brand.greenBright : Color(red: 0.45, green: 0.62, blue: 0.95)
-    }
-
-    private func ribbon(from l: CGRect, to r: CGRect, x0: CGFloat, x1: CGFloat) -> Path {
-        var p = Path()
-        let mid = (x0 + x1) / 2
-        p.move(to: CGPoint(x: x0, y: l.minY))
-        p.addCurve(to: CGPoint(x: x1, y: r.minY), control1: CGPoint(x: mid, y: l.minY), control2: CGPoint(x: mid, y: r.minY))
-        p.addLine(to: CGPoint(x: x1, y: r.maxY))
-        p.addCurve(to: CGPoint(x: x0, y: l.maxY), control1: CGPoint(x: mid, y: r.maxY), control2: CGPoint(x: mid, y: l.maxY))
-        p.closeSubpath()
-        return p
     }
 
     // MARK: - Labels
