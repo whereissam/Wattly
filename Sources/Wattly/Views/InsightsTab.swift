@@ -97,7 +97,8 @@ struct InsightsTab: View {
     // MARK: - Health Trend Chart
 
     private var healthTrendCard: some View {
-        chartCard(title: "Health Trend", icon: Image(lucide: Lucide.heartPulse), iconColor: .green) {
+        chartCard(title: "Health Trend", icon: Image(lucide: Lucide.heartPulse), iconColor: .secondary,
+                  enoughData: Set(filteredSamples.map { Calendar.current.startOfDay(for: $0.date) }).count >= 2) {
             let data = filteredSamples
             let minHealth = (data.map(\.healthPercent).min() ?? 90) - 0.5
             let maxHealth = (data.map(\.healthPercent).max() ?? 100) + 0.5
@@ -107,10 +108,10 @@ struct InsightsTab: View {
                     x: .value("Date", sample.date),
                     y: .value("Health", sample.healthPercent)
                 )
-                .interpolationMethod(.catmullRom)
+                .interpolationMethod(.monotone)
                 .foregroundStyle(
                     LinearGradient(
-                        colors: [.green.opacity(0.3), .green.opacity(0.05)],
+                        colors: [Brand.accent.opacity(0.32), Brand.accent.opacity(0.02)],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -120,32 +121,29 @@ struct InsightsTab: View {
                     x: .value("Date", sample.date),
                     y: .value("Health", sample.healthPercent)
                 )
-                .interpolationMethod(.catmullRom)
-                .foregroundStyle(.green)
+                .interpolationMethod(.monotone)
+                .foregroundStyle(Brand.greenBright)
                 .lineStyle(StrokeStyle(lineWidth: 2))
             }
             .chartYScale(domain: minHealth...maxHealth)
             .chartYAxis {
-                AxisMarks(position: .leading) { value in
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
-                        .foregroundStyle(.quaternary)
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
+                    AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
                     AxisValueLabel {
                         if let v = value.as(Double.self) {
-                            Text(String(format: "%.1f%%", v))
-                                .scaledFont(size: 9, design: .monospaced)
+                            Text(String(format: maxHealth - minHealth < 4 ? "%.1f%%" : "%.0f%%", v))
+                                .scaledFont(.caption2, monospacedDigit: true)
                                 .fixedSize()
                         }
                     }
                 }
             }
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 5)) { value in
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
-                        .foregroundStyle(.quaternary)
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), collisionResolution: .greedy)
                 }
             }
-            .frame(height: 160)
+            .frame(height: 170)
             // Clip only the plot (curves can overshoot); clipping the whole chart cut off axis labels.
             .chartPlotStyle { $0.clipped() }
         }
@@ -154,7 +152,8 @@ struct InsightsTab: View {
     // MARK: - Cycle Count Chart
 
     private var cycleCountCard: some View {
-        chartCard(title: "Cycle Count", icon: Image(lucide: Lucide.rotateCcw), iconColor: .blue) {
+        chartCard(title: "Cycle Count", icon: Image(lucide: Lucide.rotateCcw), iconColor: .secondary,
+                  enoughData: Set(filteredSamples.map { Calendar.current.startOfDay(for: $0.date) }).count >= 2) {
             let data = filteredSamples
             let cycles = data.map(\.cycleCount)
             let minCycle = max((cycles.min() ?? 0) - 1, 0)
@@ -166,31 +165,28 @@ struct InsightsTab: View {
                     y: .value("Cycles", sample.cycleCount)
                 )
                 .interpolationMethod(.stepEnd)
-                .foregroundStyle(Brand.accent)
+                .foregroundStyle(Brand.greenBright)
                 .lineStyle(StrokeStyle(lineWidth: 2))
             }
             .chartYScale(domain: minCycle...maxCycle)
             .chartYAxis {
-                AxisMarks(position: .leading) { value in
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
-                        .foregroundStyle(.quaternary)
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
+                    AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
                     AxisValueLabel {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
-                                .scaledFont(size: 9, design: .monospaced)
+                                .scaledFont(.caption2, monospacedDigit: true)
                                 .fixedSize()
                         }
                     }
                 }
             }
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 5)) { value in
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
-                        .foregroundStyle(.quaternary)
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), collisionResolution: .greedy)
                 }
             }
-            .frame(height: 140)
+            .frame(height: 170)
             // Clip only the plot (curves can overshoot); clipping the whole chart cut off axis labels.
             .chartPlotStyle { $0.clipped() }
         }
@@ -199,7 +195,8 @@ struct InsightsTab: View {
     // MARK: - Capacity Chart
 
     private var capacityCard: some View {
-        chartCard(title: "Capacity", icon: Image(lucide: Lucide.gauge), iconColor: .purple) {
+        chartCard(title: "Capacity", icon: Image(lucide: Lucide.gauge), iconColor: .secondary,
+                  enoughData: Set(filteredSamples.map { Calendar.current.startOfDay(for: $0.date) }).count >= 2) {
             let data = filteredSamples
             let designCap = data.first?.designCapacity ?? 0
             let capacities = data.map(\.maxCapacity)
@@ -212,8 +209,8 @@ struct InsightsTab: View {
                         x: .value("Date", sample.date),
                         y: .value("Max Capacity", sample.maxCapacity)
                     )
-                    .interpolationMethod(.catmullRom)
-                    .foregroundStyle(.purple)
+                    .interpolationMethod(.monotone)
+                    .foregroundStyle(Brand.greenBright)
                     .lineStyle(StrokeStyle(lineWidth: 2))
                 }
 
@@ -221,36 +218,33 @@ struct InsightsTab: View {
                     RuleMark(y: .value("Design", designCap))
                         .foregroundStyle(.orange.opacity(0.6))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [6, 3]))
-                        .annotation(position: .top, alignment: .trailing) {
+                        .annotation(position: .bottom, alignment: .leading, spacing: 3) {
                             Text("Design: \(designCap) mAh")
-                                .scaledFont(size: 8, design: .monospaced)
+                                .scaledFont(.caption2, weight: .medium, monospacedDigit: true)
                                 .foregroundStyle(.orange)
-                                .padding(.horizontal, 4)
+                                .fixedSize()
                         }
                 }
             }
             .chartYScale(domain: minCap...maxCap)
             .chartYAxis {
-                AxisMarks(position: .leading) { value in
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
-                        .foregroundStyle(.quaternary)
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
+                    AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
                     AxisValueLabel {
                         if let v = value.as(Int.self) {
                             Text("\(v)")
-                                .scaledFont(size: 9, design: .monospaced)
+                                .scaledFont(.caption2, monospacedDigit: true)
                                 .fixedSize()
                         }
                     }
                 }
             }
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 5)) { value in
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
-                        .foregroundStyle(.quaternary)
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), collisionResolution: .greedy)
                 }
             }
-            .frame(height: 140)
+            .frame(height: 170)
             // Clip only the plot (curves can overshoot); clipping the whole chart cut off axis labels.
             .chartPlotStyle { $0.clipped() }
         }
@@ -391,13 +385,29 @@ struct InsightsTab: View {
         title: String,
         icon: Image,
         iconColor: Color,
+        enoughData: Bool = true,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(icon: icon, title: title, iconColor: iconColor, iconSize: 28)
-            content()
+            if enoughData {
+                content()
+            } else {
+                // One day of history draws a flat line that looks like a
+                // finding; say there isn't enough yet instead.
+                VStack(spacing: 6) {
+                    Image(systemName: "chart.xyaxis.line")
+                        .scaledFont(.title3)
+                        .foregroundStyle(.tertiary)
+                    Text("Needs a few days of history. Wattly records one point a day.")
+                        .scaledFont(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity, minHeight: 120)
+            }
         }
-        .glassCard(.standard, tint: iconColor)
+        .glassCard(.standard)
     }
 
     // MARK: - Data
