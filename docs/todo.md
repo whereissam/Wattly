@@ -1358,6 +1358,7 @@
 * [x] **App icon redesign** — new vector icon (battery holding at a dotted 80% limit line); `logo.svg`, `logo.png`, `Sources/Wattly/Resources/AppIcon.icns` (all sizes 16–1024 rendered from the SVG)
 * [x] **Helper connects right after install** (2026-12-30, `feat/display-polish`) — the app gave launchd 5 × 0.5 s to start the newly blessed helper, then gave up until the next launch; it now backs off for about 35 s (`AppViewModel.startChargeControlWhenReady`)
 * [x] **Helper install sheets: icon column aligned** (2026-12-30, `feat/display-polish`) — SF Symbols differ in width, so the first row's text started further right; icons get a fixed 22 pt frame, and the setup wizard's orange/blue/red icons are now neutral (`GeneralSettingsView`, `SetupWizardView`)
+* [x] **Alerts page aligned** (2026-12-30, `feat/display-polish`) — header switch sits beside its text instead of after a wrapped line; rule cards put the switch on the right like every settings row; "Fire at" / "Fire below" labels share one fixed-width column so the segmented control and sliders start at the same x; rule card text uses one size (`AlertsView`)
 
 ## Step 38: Traditional Chinese (zh-TW) localization (2026-12-29, `feat/zh-hant`)
 

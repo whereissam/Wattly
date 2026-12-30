@@ -811,6 +811,16 @@
         }
       }
     },
+    "Battery hot": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池過熱"
+          }
+        }
+      }
+    },
     "Battery is draining back to your limit": {
       "localizations": {
         "zh-Hant": {
@@ -947,6 +957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "CPU 速度"
+          }
+        }
+      }
+    },
+    "CPU throttled": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU 降頻"
           }
         }
       }
@@ -5927,6 +5947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "熱壓力"
+          }
+        }
+      }
+    },
+    "Thermal pressure serious": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "熱壓力嚴重"
           }
         }
       }

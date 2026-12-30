@@ -6,6 +6,11 @@ import WattlyKit
 /// app is open — no helper required.
 struct AlertsView: View {
     @ObservedObject private var controller = AlertsController.shared
+    @Environment(\.fontScale) private var fontScale
+
+    /// Width of the label column in a rule card, so the segmented control and
+    /// the sliders start at the same x.
+    private var ruleLabelWidth: CGFloat { 88 * fontScale }
 
     var body: some View {
         ZStack {
@@ -25,7 +30,7 @@ struct AlertsView: View {
 
     private var headerCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Toggle(isOn: $controller.enabled) {
+            HStack(alignment: .center, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Enable alerts")
                         .scaledFont(.headline)
@@ -34,13 +39,16 @@ struct AlertsView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Toggle("Enable alerts", isOn: $controller.enabled)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
             }
-            .toggleStyle(.switch)
 
             if let input = controller.lastInput {
                 Divider()
                 HStack(spacing: 16) {
-                    liveStat("Thermal", ThermalPressureLevel.name(for: input.thermalPressureSeverity))
+                    liveStat("Thermal pressure", ThermalPressureLevel.name(for: input.thermalPressureSeverity))
                     liveStat("CPU speed", input.cpuSpeedLimitPercent.map { "\($0)%" } ?? "—")
                     liveStat("Battery", input.batteryTemperatureC.map { String(format: "%.0f°C", $0) } ?? "—")
                 }
@@ -55,10 +63,14 @@ struct AlertsView: View {
                 .scaledFont(.caption2, weight: .semibold)
                 .foregroundStyle(.secondary)
                 .textCase(.uppercase)
-            Text(value)
+            Text(localized: value)
                 .scaledFont(.title3, weight: .semibold, monospacedDigit: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func L(_ key: String) -> String {
+        Bundle.main.localizedString(forKey: key, value: key, table: nil)
     }
 
     // MARK: - Rules
@@ -95,17 +107,23 @@ struct AlertsView: View {
 
     @ViewBuilder
     private func ruleRow(_ rule: Binding<AlertRule>) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Toggle("", isOn: rule.enabled).labelsHidden().toggleStyle(.switch)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(rule.wrappedValue.name)
-                        .scaledFont(.callout, weight: .semibold)
-                    Text(localized: rule.wrappedValue.metric.displayName)
-                        .scaledFont(.caption2)
-                        .foregroundStyle(.secondary)
+                    Text(localized: rule.wrappedValue.name)
+                        .scaledFont(.body, weight: .semibold)
+                    // Skip the metric line when it would just repeat the name
+                    // (e.g. zh-Hant "CPU 降頻" for both).
+                    if L(rule.wrappedValue.metric.displayName) != L(rule.wrappedValue.name) {
+                        Text(localized: rule.wrappedValue.metric.displayName)
+                            .scaledFont(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
+                Toggle("Enabled", isOn: rule.enabled)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
                 Button(role: .destructive) {
                     controller.deleteRule(rule.wrappedValue)
                 } label: {
@@ -116,13 +134,13 @@ struct AlertsView: View {
 
             thresholdControl(rule)
 
-            HStack {
+            HStack(spacing: 8) {
                 Toggle("Notify when cleared", isOn: rule.resolve)
                     .toggleStyle(.checkbox)
-                    .scaledFont(.caption)
+                    .scaledFont(.callout)
                 Spacer()
                 Text("Cooldown \(Int(rule.wrappedValue.cooldownSeconds / 60)) min")
-                    .scaledFont(.caption2)
+                    .scaledFont(.callout, monospacedDigit: true)
                     .foregroundStyle(.secondary)
                 Stepper("", value: Binding(
                     get: { rule.wrappedValue.cooldownSeconds / 60 },
@@ -131,7 +149,7 @@ struct AlertsView: View {
                 .labelsHidden()
             }
         }
-        .padding(12)
+        .padding(14)
         .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .opacity(rule.wrappedValue.enabled ? 1 : 0.55)
     }
@@ -140,15 +158,18 @@ struct AlertsView: View {
     private func thresholdControl(_ rule: Binding<AlertRule>) -> some View {
         switch rule.wrappedValue.metric {
         case .thermalPressure:
-            Picker("Fire at", selection: Binding(
-                get: { Int(rule.wrappedValue.threshold) },
-                set: { rule.wrappedValue.threshold = Double($0) }
-            )) {
-                Text("Fair").tag(1)
-                Text("Serious").tag(2)
-                Text("Critical").tag(3)
+            controlRow("Fire at") {
+                Picker("Fire at", selection: Binding(
+                    get: { Int(rule.wrappedValue.threshold) },
+                    set: { rule.wrappedValue.threshold = Double($0) }
+                )) {
+                    Text("Fair").tag(1)
+                    Text("Serious").tag(2)
+                    Text("Critical").tag(3)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
             }
-            .pickerStyle(.segmented)
         case .cpuThrottle:
             sliderControl(
                 title: "Fire below",
@@ -175,14 +196,24 @@ struct AlertsView: View {
         step: Double,
         format: @escaping (Double) -> String
     ) -> some View {
+        controlRow(title) {
+            HStack(spacing: 12) {
+                Slider(value: value, in: range, step: step)
+                Text(format(value.wrappedValue))
+                    .scaledFont(.callout, weight: .semibold, monospacedDigit: true)
+                    .frame(width: 56 * fontScale, alignment: .trailing)
+            }
+        }
+    }
+
+    /// A rule setting: secondary label in a fixed-width column, control filling the rest.
+    private func controlRow<Control: View>(_ title: String, @ViewBuilder control: () -> Control) -> some View {
         HStack(spacing: 12) {
             Text(localized: title)
-                .scaledFont(.caption)
+                .scaledFont(.callout)
                 .foregroundStyle(.secondary)
-            Slider(value: value, in: range, step: step)
-            Text(format(value.wrappedValue))
-                .scaledFont(.caption, weight: .semibold, monospacedDigit: true)
-                .frame(width: 48, alignment: .trailing)
+                .frame(width: ruleLabelWidth, alignment: .leading)
+            control()
         }
     }
 
