@@ -461,13 +461,16 @@ public final class ChargeLimitController: @unchecked Sendable {
 
     private func startDischarge() {
         lock.lock()
+        let alreadyInhibited = _inhibitActive
         _dischargeActive = true
         _inhibitActive = true
         _lastInhibitReason = .activeDischarge
         lock.unlock()
 
         Task {
-            await Self.retryingRateLimit { try await self.helperClient.setInhibitCharging(enabled: true) }
+            if !alreadyInhibited {
+                await Self.retryingRateLimit { try await self.helperClient.setInhibitCharging(enabled: true) }
+            }
             // Back-to-back with the inhibit write, so it usually hits the
             // helper's one-write-per-5s limit; it was always rejected before.
             await Self.retryingRateLimit { try await self.helperClient.setForceDischarge(enabled: true) }
