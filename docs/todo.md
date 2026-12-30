@@ -1443,6 +1443,17 @@
   simulator against a demo Mac server.
 * [x] **Link: rate-limit code guessing** (2026-12-30, `feat/mobile-apps`) — `AttemptLimiter` in
   `LinkProtocol.swift`: after 5 wrong codes, lockout 5 s doubling to 1 h; failures fade one per 10 min, a correct code does not reset them (the paired phone polling cannot launder guesses), a new code does; max 8 open connections in `LinkServer`.
+* [x] **Measured iPhone watts via the Mac** (2026-12-30, `feat/mobile-apps`) — iOS gives apps no power data, so
+  the Mac reads a USB-connected iPhone's own `AppleSmartBattery` report through libimobiledevice
+  (`USBKit/ConnectedPhone.swift`, parser tested on a real iPhone 16 report): charger input, battery and phone-load
+  watts, V/A, negotiated charger, health, cycles, slow-charging flags. Shared as `LinkSnapshot.phones`; the iPhone
+  tab shows these measured numbers instead of the estimate while paired and plugged in. Mac only reads phones while
+  "Share with iPhone" is on.
+* [x] **iPhone app icon** (2026-12-30, `feat/mobile-apps`) — full-bleed `mobile/ios/icon-ios.svg`; the Mac-style
+  logo with transparent margin showed a white frame on iOS.
+* [ ] **Bundle the iPhone reader instead of Homebrew** — today the Mac needs `brew install libimobiledevice`.
+  Shipping it inside the app (LGPL, dynamic link) or calling Apple's MobileDevice.framework needs a
+  packaging/licensing decision.
 * [ ] **Link: encrypt and authenticate the Mac** — the code and snapshot travel in cleartext on the LAN and the
   phone trusts the Bonjour name, so a fake "Mac" could collect the code. Impact is low (read-only charging data,
   opt-in), but the fix is a design project: PAKE pairing (a 6-digit code as a TLS-PSK is brute-forceable offline)

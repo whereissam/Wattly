@@ -10,7 +10,7 @@ struct WattlyPhoneApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
-                PhoneView(model: battery, tab: $tab)
+                PhoneView(model: battery, link: link, tab: $tab)
                     .tabItem { Label("iPhone", systemImage: "bolt.fill") }.tag(0)
                 MacListView(link: link)
                     .tabItem { Label("Mac", systemImage: "cable.connector") }.tag(1)
@@ -20,7 +20,13 @@ struct WattlyPhoneApp: App {
             .tint(Palette.lime)
             .preferredColorScheme(.dark)
             .onChange(of: phase, initial: true) { _, p in
-                if p == .active { battery.start() } else { battery.stop() }
+                if p == .active { battery.start(); link.startBrowsing() } else { battery.stop(); link.stopBrowsing() }
+            }
+            // Keep polling the last Mac while the app is open, so the iPhone tab
+            // can show measured numbers instead of the estimate.
+            .task(id: "\(link.activePeer?.name ?? "")#\(link.generation)#\(phase == .active)") {
+                guard phase == .active, let peer = link.activePeer else { return }
+                await link.poll(peer)
             }
         }
     }

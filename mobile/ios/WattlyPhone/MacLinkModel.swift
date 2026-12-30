@@ -10,6 +10,23 @@ final class MacLinkModel: ObservableObject {
     @Published private(set) var snapshot: LinkSnapshot?
     @Published private(set) var status: Status = .idle
 
+    /// The Mac the app keeps polling while it is open (last one opened).
+    @Published var activePeerName: String? = UserDefaults.standard.string(forKey: "activeMac") {
+        didSet { UserDefaults.standard.set(activePeerName, forKey: "activeMac") }
+    }
+    /// Bumped when a code is entered so the polling task restarts.
+    @Published private(set) var generation = 0
+
+    var activePeer: LinkPeer? { peers.first { $0.name == activePeerName } }
+
+    /// This phone's measured battery, from a fresh snapshot of the active Mac.
+    func measuredPhone(now: Date) -> (phone: LinkPhone, mac: String)? {
+        guard let s = snapshot, status == .ok, now.timeIntervalSince(s.timestamp) < 30,
+              let phones = s.phones, !phones.isEmpty else { return nil }
+        let mine = phones.first { $0.productType == DeviceBattery.modelIdentifier } ?? (phones.count == 1 ? phones[0] : nil)
+        return mine.map { ($0, s.macName) }
+    }
+
     private let browser = LinkBrowser()
     private static let codesKey = "macPairingCodes"
 
@@ -27,7 +44,8 @@ final class MacLinkModel: ObservableObject {
         var c = codes
         c[peer.name] = code
         UserDefaults.standard.set(c, forKey: Self.codesKey)
-        objectWillChange.send()
+        activePeerName = peer.name
+        generation += 1
     }
 
     func forgetCode(for peer: LinkPeer) {

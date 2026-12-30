@@ -1,16 +1,25 @@
 import SwiftUI
+import WattlyLinkKit
 
 struct PhoneView: View {
     @ObservedObject var model: PhoneBatteryModel
+    @ObservedObject var link: MacLinkModel
     @Binding var tab: Int
+
+    private var measured: (phone: LinkPhone, mac: String)? { link.measuredPhone(now: model.now) }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
-                hero
+                if let m = measured {
+                    measuredHero(m.phone, mac: m.mac)
+                    PhoneBatteryCard(phone: m.phone, mac: m.mac)
+                } else {
+                    hero
+                }
                 statusCard
                 if let start = model.sessionStart, let level = model.level { sessionCard(start: start, level: level) }
-                limitsCard
+                if measured == nil { limitsCard }
                 tipsCard
             }
             .padding(16)
@@ -39,6 +48,21 @@ struct PhoneView: View {
         }
         .padding(.top, 24)
         .padding(.bottom, 8)
+    }
+
+    private func measuredHero(_ p: LinkPhone, mac: String) -> some View {
+        let w = p.chargerWatts ?? p.batteryWatts
+        return VStack(spacing: 6) {
+            HStack(alignment: .lastTextBaseline, spacing: 4) {
+                Text(verbatim: String(format: abs(w) >= 10 ? "%.1f" : "%.2f", w))
+                    .font(.system(size: 84, weight: .bold, design: .rounded))
+                    .foregroundStyle(p.isCharging ? Palette.lime : .primary)
+                Text(verbatim: "W").font(.system(size: 32)).foregroundStyle(Palette.dim)
+            }
+            Text(p.chargerWatts != nil ? "Measured from the charger" : "Measured into the battery")
+                .font(.subheadline).foregroundStyle(Palette.dim)
+        }
+        .padding(.top, 24).padding(.bottom, 8)
     }
 
     private var heroCaption: LocalizedStringKey {

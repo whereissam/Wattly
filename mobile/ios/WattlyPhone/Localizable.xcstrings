@@ -681,6 +681,116 @@
           }
         }
       }
+    },
+    "Measured over USB": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "經 USB 實測"
+          }
+        }
+      }
+    },
+    "From charger": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電器輸入"
+          }
+        }
+      }
+    },
+    "Phone uses": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手機耗用"
+          }
+        }
+      }
+    },
+    "Charger negotiated": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電器協商"
+          }
+        }
+      }
+    },
+    "Temperature": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫度"
+          }
+        }
+      }
+    },
+    "iPhone is slowing charging (heat or battery protection).": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 正在降低充電速度（過熱或電池保護）。"
+          }
+        }
+      }
+    },
+    "Measured by %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由 %@ 實測"
+          }
+        }
+      }
+    },
+    "See your iPhone's real watts": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看 iPhone 實際瓦數"
+          }
+        }
+      }
+    },
+    "Plug the iPhone into this Mac and install libimobiledevice on the Mac (Terminal):": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把 iPhone 接到這台 Mac，並在 Mac 上安裝 libimobiledevice（終端機）："
+          }
+        }
+      }
+    },
+    "Measured from the charger": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實測：充電器輸入功率"
+          }
+        }
+      }
+    },
+    "Measured into the battery": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實測：充入電池功率"
+          }
+        }
+      }
     }
   }
 }

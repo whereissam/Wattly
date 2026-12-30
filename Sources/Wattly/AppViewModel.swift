@@ -396,13 +396,14 @@ final class AppViewModel: ObservableObject {
     /// snapshot back on the main actor.
     func refreshConnections() {
         let watts = batteryStatus?.adapterWatts.map { Int($0.rounded()) }
+        let phoneReader = PhoneLink.shared.isEnabled ? PhoneLink.shared.phoneReader : nil
         Task {
-            let snapshot = await Task.detached(priority: .utility) {
-                USBConnectionScanner(adapterWatts: watts).scan()
+            let (snapshot, phones) = await Task.detached(priority: .utility) {
+                (USBConnectionScanner(adapterWatts: watts).scan(), phoneReader?.read() ?? [])
             }.value
             self.connections = snapshot
             PhoneLink.shared.update(battery: self.batteryStatus, inputWatts: self.measuredInputWatts,
-                                    systemWatts: self.measuredSystemWatts, ports: snapshot)
+                                    systemWatts: self.measuredSystemWatts, ports: snapshot, phones: phones)
         }
     }
 

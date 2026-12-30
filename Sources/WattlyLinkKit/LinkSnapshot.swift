@@ -12,11 +12,18 @@ public struct LinkSnapshot: Codable, Sendable, Equatable {
     public var battery: LinkBattery?
     public var adapter: LinkAdapter?
     public var ports: [LinkPort]
+    /// iPhones/iPads plugged into the Mac by USB, with their measured battery data.
+    /// Optional so older Macs' snapshots still decode.
+    public var phones: [LinkPhone]?
+    /// False when the Mac lacks libimobiledevice, so the phone can say how to fix it.
+    public var phoneToolsInstalled: Bool?
 
     public init(version: Int = LinkSnapshot.currentVersion, macName: String, timestamp: Date,
-                battery: LinkBattery?, adapter: LinkAdapter?, ports: [LinkPort]) {
+                battery: LinkBattery?, adapter: LinkAdapter?, ports: [LinkPort],
+                phones: [LinkPhone]? = nil, phoneToolsInstalled: Bool? = nil) {
         self.version = version; self.macName = macName; self.timestamp = timestamp
         self.battery = battery; self.adapter = adapter; self.ports = ports
+        self.phones = phones; self.phoneToolsInstalled = phoneToolsInstalled
     }
 
     /// The port an iPhone/iPad is plugged into, if any — the cable the phone is charging through.
@@ -138,5 +145,63 @@ public struct LinkNote: Codable, Sendable, Equatable {
 
     public init(severity: Severity, title: String, detail: String) {
         self.severity = severity; self.title = title; self.detail = detail
+    }
+}
+
+/// A phone's own battery report, read by the Mac over USB. Measured, not estimated.
+public struct LinkPhone: Codable, Sendable, Equatable {
+    public var name: String
+    public var productType: String?
+    public var percent: Int
+    public var isCharging: Bool
+    public var externalConnected: Bool
+    public var voltageMillivolts: Int
+    /// mA, positive = charging.
+    public var amperageMilliamps: Int
+    /// Phone telemetry in mW: from the charger, into the battery, used by the phone.
+    public var powerInMilliwatts: Int?
+    public var batteryPowerMilliwatts: Int?
+    public var systemLoadMilliwatts: Int?
+    public var temperatureC: Double?
+    public var cycleCount: Int?
+    public var designCapacityMah: Int?
+    public var fullCapacityMah: Int?
+    public var minutesToFull: Int?
+    public var adapterWatts: Int?
+    public var adapterMillivolts: Int?
+    public var adapterMaxMilliamps: Int?
+    public var adapterDescription: String?
+    public var adapterIsWireless: Bool
+    public var adapterOffers: [LinkPDO]
+    public var slowChargingReason: Int
+    public var notChargingReason: Int
+    public var secondsThermallyLimited: Int
+
+    public init(name: String, productType: String?, percent: Int, isCharging: Bool, externalConnected: Bool,
+                voltageMillivolts: Int, amperageMilliamps: Int, powerInMilliwatts: Int?, batteryPowerMilliwatts: Int?,
+                systemLoadMilliwatts: Int?, temperatureC: Double?, cycleCount: Int?, designCapacityMah: Int?,
+                fullCapacityMah: Int?, minutesToFull: Int?, adapterWatts: Int?, adapterMillivolts: Int?,
+                adapterMaxMilliamps: Int?, adapterDescription: String?, adapterIsWireless: Bool,
+                adapterOffers: [LinkPDO], slowChargingReason: Int, notChargingReason: Int, secondsThermallyLimited: Int) {
+        self.name = name; self.productType = productType; self.percent = percent; self.isCharging = isCharging
+        self.externalConnected = externalConnected; self.voltageMillivolts = voltageMillivolts
+        self.amperageMilliamps = amperageMilliamps; self.powerInMilliwatts = powerInMilliwatts
+        self.batteryPowerMilliwatts = batteryPowerMilliwatts; self.systemLoadMilliwatts = systemLoadMilliwatts
+        self.temperatureC = temperatureC; self.cycleCount = cycleCount; self.designCapacityMah = designCapacityMah
+        self.fullCapacityMah = fullCapacityMah; self.minutesToFull = minutesToFull; self.adapterWatts = adapterWatts
+        self.adapterMillivolts = adapterMillivolts; self.adapterMaxMilliamps = adapterMaxMilliamps
+        self.adapterDescription = adapterDescription; self.adapterIsWireless = adapterIsWireless
+        self.adapterOffers = adapterOffers; self.slowChargingReason = slowChargingReason
+        self.notChargingReason = notChargingReason; self.secondsThermallyLimited = secondsThermallyLimited
+    }
+
+    /// Battery-side watts, V × I.
+    public var batteryWatts: Double { Double(voltageMillivolts) * Double(amperageMilliamps) / 1_000_000 }
+    /// Power the phone draws from the charger, when the phone reports it.
+    public var chargerWatts: Double? { powerInMilliwatts.map { Double($0) / 1000 } }
+    public var phoneUseWatts: Double? { systemLoadMilliwatts.map { Double($0) / 1000 } }
+    public var healthPercent: Double? {
+        guard let full = fullCapacityMah, let design = designCapacityMah, design > 0 else { return nil }
+        return Double(full) / Double(design) * 100
     }
 }

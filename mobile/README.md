@@ -6,7 +6,7 @@ What a phone app can see depends on the OS, so the two apps work differently:
 
 | | Android | iPhone |
 |---|---|---|
-| Charging watts | **Measured**: battery voltage × current from `BatteryManager` | **Estimated**: time per 1% step × battery size (iOS exposes only % and charging state) |
+| Charging watts | **Measured**: battery voltage × current from `BatteryManager` | **Estimated** from 1% step timing; **measured** when plugged into a Mac running Wattly |
 | Voltage / current / temperature | Yes | No |
 | Charger rating | Yes (negotiated max current × voltage) | Via a Mac running Wattly |
 | Cable details (e-marker rating, maker, data speed) | No OS API; **cable tester** compares cables by measured watts | Via a Mac running Wattly: plug the iPhone into the Mac |
@@ -41,6 +41,11 @@ SwiftUI, iOS 17. Project generated with XcodeGen from `project.yml`; it uses `Wa
 
 On the Mac: Wattly › Settings › General › iPhone App › **Share with iPhone** (off by default), then read the
 6-digit code there.
+
+**Measured iPhone watts:** iOS gives apps no power data, but a Mac can read a USB-connected iPhone's own battery
+report. Install `brew install libimobiledevice` on the Mac and plug the iPhone in: the iPhone tab then shows
+measured watts from the charger, into the battery and used by the phone, plus voltage, current, negotiated
+charger, health and cycles.
 
 ```bash
 cd mobile/ios && xcodegen generate && open WattlyPhone.xcodeproj

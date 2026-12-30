@@ -52,6 +52,28 @@ final class LinkProtocolTests: XCTestCase {
         XCTAssertEqual(snapshot(devices: ["USB2.0 Hub", "iPhone"]).phonePort?.number, 1)
     }
 
+    func testSnapshotWithoutPhonesStillDecodes() throws {
+        // A snapshot from a Mac built before `phones` existed.
+        var json = try JSONSerialization.jsonObject(with: LinkProtocol.encoder.encode(snapshot())) as! [String: Any]
+        json["phones"] = nil
+        json["phoneToolsInstalled"] = nil
+        let data = try JSONSerialization.data(withJSONObject: json)
+        XCTAssertNil(try LinkProtocol.decoder.decode(LinkSnapshot.self, from: data).phones)
+    }
+
+    func testPhoneWattsAndHealth() {
+        let p = LinkPhone(name: "P", productType: nil, percent: 56, isCharging: true, externalConnected: true,
+                          voltageMillivolts: 4000, amperageMilliamps: 2500, powerInMilliwatts: 13107,
+                          batteryPowerMilliwatts: nil, systemLoadMilliwatts: 4265, temperatureC: nil, cycleCount: 512,
+                          designCapacityMah: 4000, fullCapacityMah: 3600, minutesToFull: nil, adapterWatts: 15,
+                          adapterMillivolts: 5000, adapterMaxMilliamps: 3000, adapterDescription: nil,
+                          adapterIsWireless: false, adapterOffers: [], slowChargingReason: 0, notChargingReason: 0,
+                          secondsThermallyLimited: 0)
+        XCTAssertEqual(p.batteryWatts, 10, accuracy: 1e-9)
+        XCTAssertEqual(p.chargerWatts!, 13.107, accuracy: 1e-9)
+        XCTAssertEqual(p.healthPercent!, 90, accuracy: 1e-9)
+    }
+
     func testBatteryWatts() {
         XCTAssertEqual(snapshot().battery!.watts, 25, accuracy: 1e-9)
     }

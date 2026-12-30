@@ -59,12 +59,10 @@ struct MacListView: View {
                 Text("Shown on the Mac in Wattly › Settings › General › iPhone App.")
             }
         }
-        .onAppear { link.startBrowsing() }
-        .onDisappear { link.stopBrowsing() }
     }
 
     private func open(_ peer: LinkPeer) {
-        if link.code(for: peer) == nil { codeText = ""; codePeer = peer } else { openPeer = peer }
+        if link.code(for: peer) == nil { codeText = ""; codePeer = peer } else { link.activePeerName = peer.name; openPeer = peer }
     }
 }
 
@@ -78,7 +76,9 @@ struct MacDetailView: View {
         ScrollView {
             VStack(spacing: 12) {
                 statusBanner
-                if let s = link.snapshot {
+                if let s = link.snapshot, s.macName == peer.name {
+                    ForEach(s.phones ?? [], id: \.name) { PhoneBatteryCard(phone: $0, mac: nil) }
+                    if s.phoneToolsInstalled == false { ToolsMissingCard() }
                     if let port = s.phonePort { PortCard(port: port, highlight: true) }
                     macPower(s)
                     ForEach(s.ports.filter { $0.active && $0.number != s.phonePort?.number }) { PortCard(port: $0, highlight: false) }
@@ -91,7 +91,7 @@ struct MacDetailView: View {
         .background(Palette.bg)
         .navigationTitle(Text(verbatim: peer.name))
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: peer) { await link.poll(peer) }
+        .onAppear { link.activePeerName = peer.name }
         .onChange(of: link.status) { _, new in
             if new == .wrongCode { dismiss(); askCode() }
         }
@@ -197,6 +197,67 @@ struct FlowRow: View {
                 .padding(.horizontal, 8).padding(.vertical, 4)
                 .background(item.1 ? Palette.lime : Palette.cardHigh, in: Capsule())
                 .foregroundStyle(item.1 ? .black : .primary)
+        }
+    }
+}
+
+/// A phone's battery as the Mac measured it over USB.
+struct PhoneBatteryCard: View {
+    let phone: LinkPhone
+    /// Shown as the source when the card is on the iPhone tab.
+    let mac: String?
+
+    var body: some View {
+        CardBox(title: "Measured over USB") {
+            HStack(alignment: .firstTextBaseline) {
+                Image(systemName: "iphone").foregroundStyle(Palette.lime)
+                Text(verbatim: phone.name).font(.headline)
+                Spacer()
+                Text(verbatim: "\(phone.percent)%").font(.headline.monospacedDigit())
+            }
+            HStack(spacing: 8) {
+                stat("From charger", phone.chargerWatts)
+                stat("Into battery", phone.batteryWatts)
+                stat("Phone uses", phone.phoneUseWatts)
+            }
+            KV(label: "Battery", value: String(format: "%.2f V · %.2f A", Double(phone.voltageMillivolts) / 1000, Double(phone.amperageMilliamps) / 1000))
+            if let w = phone.adapterWatts {
+                let detail = [phone.adapterMillivolts.map { String(format: "%.0f V", Double($0) / 1000) },
+                              phone.adapterMaxMilliamps.map { String(format: "%.1f A", Double($0) / 1000) }].compactMap { $0 }
+                KV(label: "Charger negotiated", value: "\(w) W" + (detail.isEmpty ? "" : " (" + detail.joined(separator: " × ") + ")"))
+            }
+            if let h = phone.healthPercent {
+                KV(label: "Health", value: String(format: "%.0f%% · ", h) + String(localized: "\(phone.cycleCount ?? 0) cycles"))
+            }
+            if let t = phone.temperatureC { KV(label: "Temperature", value: String(format: "%.1f °C", t)) }
+            if let m = phone.minutesToFull { KV(label: "Time to full", value: Fmt.minutes(Double(m))) }
+            if phone.secondsThermallyLimited > 0 || phone.slowChargingReason != 0 {
+                Label("iPhone is slowing charging (heat or battery protection).", systemImage: "thermometer.sun")
+                    .font(.footnote).foregroundStyle(Palette.amber)
+            }
+            if let mac {
+                Text("Measured by \(mac)").font(.caption).foregroundStyle(Palette.dim)
+            }
+        }
+    }
+
+    private func stat(_ label: LocalizedStringKey, _ watts: Double?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.caption).foregroundStyle(Palette.dim)
+            Text(verbatim: Fmt.watts(watts)).font(.title3.weight(.semibold).monospacedDigit())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(Palette.cardHigh, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+struct ToolsMissingCard: View {
+    var body: some View {
+        CardBox(title: "See your iPhone's real watts") {
+            Text("Plug the iPhone into this Mac and install libimobiledevice on the Mac (Terminal):")
+                .font(.subheadline).foregroundStyle(Palette.dim)
+            Text(verbatim: "brew install libimobiledevice").font(.system(.subheadline, design: .monospaced)).textSelection(.enabled)
         }
     }
 }

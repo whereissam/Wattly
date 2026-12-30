@@ -47,11 +47,16 @@ final class PhoneLink: ObservableObject {
         server?.setCode(code)
     }
 
-    func update(battery: BatteryStatus?, inputWatts: Double?, systemWatts: Double?, ports: [USBPortStatus]) {
+    func update(battery: BatteryStatus?, inputWatts: Double?, systemWatts: Double?, ports: [USBPortStatus],
+                phones: [ConnectedPhoneBattery]) {
         guard isEnabled else { return }
         box.set(LinkMapper.snapshot(macName: Self.macName, battery: battery, inputWatts: inputWatts,
-                                    systemWatts: systemWatts, ports: ports, now: Date()))
+                                    systemWatts: systemWatts, ports: ports, phones: phones,
+                                    phoneToolsInstalled: ConnectedPhoneReader.toolsInstalled, now: Date()))
     }
+
+    /// Reads USB-connected iPhones' own battery reports; only while sharing is on.
+    let phoneReader = ConnectedPhoneReader()
 
     private func startServer() {
         let box = self.box
@@ -80,7 +85,8 @@ private final class SnapshotBox: @unchecked Sendable {
 /// Converts the Mac's IOKit-backed models into the plain link snapshot.
 enum LinkMapper {
     static func snapshot(macName: String, battery b: BatteryStatus?, inputWatts: Double?, systemWatts: Double?,
-                         ports: [USBPortStatus], now: Date) -> LinkSnapshot {
+                         ports: [USBPortStatus], phones: [ConnectedPhoneBattery] = [],
+                         phoneToolsInstalled: Bool? = nil, now: Date) -> LinkSnapshot {
         let battery = b.map {
             LinkBattery(percent: $0.currentPercent, isCharging: $0.isCharging, isACConnected: $0.isACConnected,
                         voltage: $0.voltage, amperage: $0.amperage, temperatureC: $0.temperature,
@@ -97,7 +103,23 @@ enum LinkMapper {
         let treeOwners = Set(active.filter { $0.charger == nil }.map(\.portNumber))
 
         return LinkSnapshot(macName: macName, timestamp: now, battery: battery, adapter: adapter,
-                            ports: ports.map { port(from: $0, includeTree: treeOwners.contains($0.portNumber)) })
+                            ports: ports.map { port(from: $0, includeTree: treeOwners.contains($0.portNumber)) },
+                            phones: phones.map(phone), phoneToolsInstalled: phoneToolsInstalled)
+    }
+
+    static func phone(_ p: ConnectedPhoneBattery) -> LinkPhone {
+        LinkPhone(name: p.name, productType: p.productType, percent: p.percent, isCharging: p.isCharging,
+                  externalConnected: p.externalConnected, voltageMillivolts: p.voltageMillivolts,
+                  amperageMilliamps: p.amperageMilliamps, powerInMilliwatts: p.powerInMilliwatts,
+                  batteryPowerMilliwatts: p.batteryPowerMilliwatts, systemLoadMilliwatts: p.systemLoadMilliwatts,
+                  temperatureC: p.temperatureC, cycleCount: p.cycleCount, designCapacityMah: p.designCapacityMah,
+                  fullCapacityMah: p.fullCapacityMah, minutesToFull: p.minutesToFull,
+                  adapterWatts: p.adapter?.watts, adapterMillivolts: p.adapter?.millivolts,
+                  adapterMaxMilliamps: p.adapter?.maxMilliamps, adapterDescription: p.adapter?.description,
+                  adapterIsWireless: p.adapter?.isWireless ?? false,
+                  adapterOffers: (p.adapter?.offers ?? []).map { LinkPDO(millivolts: $0.voltageMillivolts, milliamps: $0.currentMilliamps) },
+                  slowChargingReason: p.slowChargingReason, notChargingReason: p.notChargingReason,
+                  secondsThermallyLimited: p.secondsThermallyLimited)
     }
 
     static func port(from p: USBPortStatus, includeTree: Bool) -> LinkPort {
