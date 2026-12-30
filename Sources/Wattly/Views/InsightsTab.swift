@@ -26,10 +26,22 @@ struct InsightsTab: View {
                         }
                     }
 
-                    healthTrendCard
-                    cycleCountCard
-                    capacityCard
-                    summaryCard
+                    // Two cards per row when there is room; one per row in a
+                    // narrow window.
+                    ViewThatFits(in: .horizontal) {
+                        VStack(spacing: 16) {
+                            cardRow(healthTrendCard, cycleCountCard)
+                            cardRow(capacityCard, summaryCard)
+                        }
+                        .frame(minWidth: 760)
+
+                        VStack(spacing: 16) {
+                            healthTrendCard
+                            cycleCountCard
+                            capacityCard
+                            summaryCard
+                        }
+                    }
                     if !sessions.isEmpty {
                         chargeSessionsCard
                     }
@@ -404,7 +416,17 @@ struct InsightsTab: View {
                 .frame(maxWidth: .infinity, minHeight: 120)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .glassCard(.standard)
+    }
+
+    /// Two cards side by side, stretched to the taller one's height.
+    private func cardRow<A: View, B: View>(_ a: A, _ b: B) -> some View {
+        HStack(alignment: .top, spacing: 16) {
+            a
+            b
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Dates on the x axis. Under two days of history every tick is the same
