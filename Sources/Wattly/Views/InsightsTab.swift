@@ -11,6 +11,11 @@ struct InsightsTab: View {
     @State private var avgDailyLoss: Double?
     @State private var selectedRange: DateRange = .threeMonths
     @State private var sessions: [ChargeSession] = []
+    @State private var habits: BatteryInsights.ChargeHabits?
+    @State private var exposure: BatteryInsights.ChargeExposure?
+    @State private var heat: BatteryInsights.HeatExposure?
+    @State private var hourly: [Int: Double] = [:]
+    @State private var reaches80: Date?
 
     var body: some View {
         ScrollView {
@@ -32,6 +37,8 @@ struct InsightsTab: View {
                         VStack(spacing: 16) {
                             cardRow(healthTrendCard, cycleCountCard)
                             cardRow(capacityCard, summaryCard)
+                            cardRow(habitsCard, exposureCard)
+                            cardRow(powerByHourCard, heatCard)
                         }
                         .frame(minWidth: 760)
 
@@ -40,6 +47,10 @@ struct InsightsTab: View {
                             cycleCountCard
                             capacityCard
                             summaryCard
+                            habitsCard
+                            exposureCard
+                            powerByHourCard
+                            heatCard
                         }
                     }
                     if !sessions.isEmpty {
@@ -288,6 +299,11 @@ struct InsightsTab: View {
                     Divider()
                     summaryRow(label: "Est. monthly loss", value: String(format: "%.2f%%", monthlyLoss), color: .secondary)
                     summaryRow(label: "Est. yearly loss", value: String(format: "%.1f%%", yearlyLoss), color: .secondary)
+                    if let reaches80 {
+                        summaryRow(label: "Health reaches 80% around",
+                                   value: reaches80.formatted(.dateTime.year().month(.wide)),
+                                   color: .secondary)
+                    }
                     Text("Based on observed data. Actual degradation varies.")
                         .scaledFont(.caption)
                         .foregroundStyle(.tertiary)
@@ -306,6 +322,128 @@ struct InsightsTab: View {
                 .scaledFont(.caption, monospacedDigit: true)
                 .foregroundStyle(color)
         }
+    }
+
+    // MARK: - Charging Habits
+
+    private var habitsCard: some View {
+        chartCard(title: "Charging Habits", icon: Image(systemName: "bolt.badge.clock"), iconColor: .secondary) {
+            if let h = habits {
+                VStack(alignment: .leading, spacing: 8) {
+                    summaryRow(label: "Charges per week", value: String(format: "%.1f", h.perWeek), color: .primary)
+                    summaryRow(label: "Typical charge", value: "\(h.typicalStart)% → \(h.typicalEnd)%", color: .primary)
+                    summaryRow(label: "Charges that reach 100%", value: h.fullChargeShare.formatted(.percent.precision(.fractionLength(0))),
+                               color: h.fullChargeShare > 0.5 ? .orange : .primary)
+                    if h.averageWatts > 0 {
+                        summaryRow(label: "Average charging power", value: String(format: "%.0f W", h.averageWatts), color: .primary)
+                    }
+                    footnote(h.fullChargeShare > 0.5
+                             ? String(localized: "Most charges go to 100%. A charge limit slows battery wear.")
+                             : String(localized: "Last 30 days, from recorded charges."))
+                }
+            } else {
+                footnote(String(localized: "No charges recorded in the last 30 days."))
+            }
+        }
+    }
+
+    // MARK: - Time at High Charge
+
+    private var exposureCard: some View {
+        chartCard(title: "Time at High Charge", icon: Image(systemName: "battery.100percent"), iconColor: .secondary) {
+            if let e = exposure {
+                VStack(alignment: .leading, spacing: 10) {
+                    shareBar(label: "At 80% or more", share: e.atOrAbove80, color: e.atOrAbove80 > 0.5 ? .orange : Brand.greenBright)
+                    shareBar(label: "At 95% or more", share: e.atOrAbove95, color: e.atOrAbove95 > 0.3 ? .orange : Brand.greenBright)
+                    summaryRow(label: "Average charge", value: String(format: "%.0f%%", e.averagePercent), color: .primary)
+                    footnote(String(localized: "Last \(Int(e.coveredHours.rounded())) hours. Batteries wear faster when kept full."))
+                }
+            } else {
+                footnote(String(localized: "Needs a few hours of data. Keep Wattly running."))
+            }
+        }
+    }
+
+    private func shareBar(label: String, share: Double, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            summaryRow(label: label, value: share.formatted(.percent.precision(.fractionLength(0))), color: color)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.primary.opacity(0.08))
+                    Capsule().fill(color).frame(width: max(4, geo.size.width * share))
+                }
+            }
+            .frame(height: 6)
+        }
+    }
+
+    // MARK: - Temperature
+
+    private var heatCard: some View {
+        chartCard(title: "Temperature", icon: Image(systemName: "thermometer.medium"), iconColor: .secondary) {
+            if let t = heat {
+                VStack(alignment: .leading, spacing: 8) {
+                    summaryRow(label: "Average", value: String(format: "%.1f°C", t.average), color: .primary)
+                    summaryRow(label: "Highest", value: String(format: "%.1f°C", t.maximum), color: t.maximum >= 35 ? .orange : .primary)
+                    summaryRow(label: "Time at 35°C or above", value: minutesText(t.minutesAtOrAbove35),
+                               color: t.minutesAtOrAbove35 > 30 ? .orange : .primary)
+                    footnote(t.minutesAtOrAbove35 > 30
+                             ? String(localized: "Heat speeds up battery wear. Heat protection pauses charging when it's hot.")
+                             : String(localized: "Last \(Int(t.coveredHours.rounded())) hours. The battery stayed cool."))
+                }
+            } else {
+                footnote(String(localized: "Needs a few hours of data. Keep Wattly running."))
+            }
+        }
+    }
+
+    private func minutesText(_ minutes: Double) -> String {
+        let m = Int(minutes.rounded())
+        return m >= 60 ? String(localized: "\(m / 60) h \(m % 60) min") : String(localized: "\(m) min")
+    }
+
+    // MARK: - Power by Hour
+
+    private var powerByHourCard: some View {
+        chartCard(title: "Power Use by Hour", icon: Image(systemName: "clock"), iconColor: .secondary,
+                  enoughData: hourly.count >= 3) {
+            VStack(alignment: .leading, spacing: 8) {
+                Chart(hourly.sorted { $0.key < $1.key }, id: \.key) { hour, watts in
+                    BarMark(x: .value("Hour", hour), y: .value("Watts", watts), width: .ratio(0.7))
+                        .foregroundStyle(hour == peakHour ? Color.orange : Brand.greenBright.opacity(0.75))
+                        .cornerRadius(2)
+                }
+                .chartXScale(domain: -0.5...23.5)
+                .chartXAxis {
+                    AxisMarks(values: [0, 6, 12, 18]) { value in
+                        AxisValueLabel {
+                            if let h = value.as(Int.self) { Text(String(format: "%02d:00", h)) }
+                        }
+                    }
+                }
+                .chartYAxis {
+                    AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
+                        AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
+                        AxisValueLabel(horizontalSpacing: 10) {
+                            if let v = value.as(Double.self) { Text("\(Int(v)) W") }
+                        }
+                    }
+                }
+                .frame(height: 120)
+                if let peak = peakHour, let w = hourly[peak] {
+                    footnote(String(localized: "Highest around \(String(format: "%02d:00", peak)), \(String(format: "%.0f W", w)) on average. Last 48 hours."))
+                }
+            }
+        }
+    }
+
+    private var peakHour: Int? { hourly.max { $0.value < $1.value }?.key }
+
+    private func footnote(_ text: String) -> some View {
+        Text(text)
+            .scaledFont(.caption)
+            .foregroundStyle(.tertiary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: - Charge Sessions
@@ -455,5 +593,13 @@ struct InsightsTab: View {
         cyclesDelta30 = history.cyclesDelta(days: 30)
         avgDailyLoss = history.averageDailyHealthLoss()
         sessions = ChargeSessionLog.shared.recentSessions(count: 10)
+        habits = BatteryInsights.chargeHabits(ChargeSessionLog.shared.allSessions)
+        let live = LiveHistory.shared.samples()
+        exposure = BatteryInsights.chargeExposure(live)
+        heat = BatteryInsights.heatExposure(live)
+        hourly = BatteryInsights.hourlyProfile(PowerHistory.shared.allSamples)
+        if let health = samples.last?.healthPercent, let loss = avgDailyLoss {
+            reaches80 = BatteryInsights.projectedDate(health: health, dailyLoss: loss)
+        }
     }
 }
