@@ -66,11 +66,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    func showMainWindow() {
+    /// Bring the main window forward. SwiftUI names it "main-AppWindow-N",
+    /// not "main", so match the prefix. Returns false when it was closed
+    /// (SwiftUI then has to open a new one).
+    @discardableResult
+    func showMainWindow() -> Bool {
+        popover.performClose(nil)
         NSApp.activate(ignoringOtherApps: true)
-        if let window = NSApp.windows.first(where: { $0.identifier?.rawValue == "main" }) {
-            window.makeKeyAndOrderFront(nil)
-        }
+        guard let window = NSApp.windows.first(where: {
+            ($0.identifier?.rawValue ?? "").hasPrefix("main") && $0.canBecomeMain
+        }) else { return false }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        return true
     }
 
     // MARK: - Status Item

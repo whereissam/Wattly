@@ -8511,6 +8511,16 @@
         }
       }
     },
+    "of ~1000": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議約 1000 次"
+          }
+        }
+      }
+    },
     "of ~1000 recommended": {
       "localizations": {
         "zh-Hant": {
