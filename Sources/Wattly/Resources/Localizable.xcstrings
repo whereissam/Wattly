@@ -1061,6 +1061,16 @@
         }
       }
     },
+    "Battery health: how much charge it holds compared with new": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池健康度：目前能存的電量和全新時相比"
+          }
+        }
+      }
+    },
     "Battery hot": {
       "localizations": {
         "zh-Hant": {
