@@ -391,6 +391,16 @@
         }
       }
     },
+    "Add dot": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增圓點"
+          }
+        }
+      }
+    },
     "Add point": {
       "localizations": {
         "zh-Hant": {
@@ -501,6 +511,16 @@
         }
       }
     },
+    "Apply": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套用"
+          }
+        }
+      }
+    },
     "Apply curve": {
       "localizations": {
         "zh-Hant": {
@@ -607,6 +627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "返回"
+          }
+        }
+      }
+    },
+    "Balanced": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平衡"
           }
         }
       }
@@ -1057,6 +1087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "早上前"
+          }
+        }
+      }
+    },
+    "By temperature": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依溫度"
           }
         }
       }
@@ -2091,6 +2131,16 @@
         }
       }
     },
+    "Cool": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "涼爽"
+          }
+        }
+      }
+    },
     "Cooldown": {
       "localizations": {
         "zh-Hant": {
@@ -2691,12 +2741,42 @@
         }
       }
     },
+    "Fan curve": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "風扇曲線"
+          }
+        }
+      }
+    },
     "Fan mode": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "風扇模式"
+          }
+        }
+      }
+    },
+    "Fan speed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "風扇轉速"
+          }
+        }
+      }
+    },
+    "Fan speed follows temperature": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "風扇轉速跟著溫度走"
           }
         }
       }
@@ -2737,6 +2817,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "低於時觸發"
+          }
+        }
+      }
+    },
+    "Fixed %lld rpm": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "固定 %lld rpm"
+          }
+        }
+      }
+    },
+    "Fixed speed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "固定轉速"
           }
         }
       }
@@ -3377,6 +3477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "最高溫的感測器"
+          }
+        }
+      }
+    },
+    "Hottest sensor right now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前最熱的感測器"
           }
         }
       }
@@ -4181,6 +4291,16 @@
         }
       }
     },
+    "Not applied yet": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未套用"
+          }
+        }
+      }
+    },
     "Not enough data yet": {
       "localizations": {
         "zh-Hant": {
@@ -4307,6 +4427,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "現在"
+          }
+        }
+      }
+    },
+    "Now %lld°": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在 %lld°"
+          }
+        }
+      }
+    },
+    "Now %lld°C → fans about %lld rpm (%lld%%)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在 %lld°C → 風扇約 %lld rpm（%lld%%）"
           }
         }
       }
@@ -4667,6 +4807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "第 3 階段：重新充電至 100%。"
+          }
+        }
+      }
+    },
+    "Pick a preset, or drag the dots: each dot sets how fast the fans run at that temperature.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選一個預設，或拖曳圓點：每個點代表到了那個溫度時風扇要轉多快。"
           }
         }
       }
@@ -5167,6 +5317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "剩餘"
+          }
+        }
+      }
+    },
+    "Remove dot": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除圓點"
           }
         }
       }
@@ -6056,7 +6216,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "系統"
+            "value": "系統控制"
           }
         }
       }
@@ -6157,6 +6317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "溫度"
+          }
+        }
+      }
+    },
+    "Temperature (°C)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫度（°C）"
           }
         }
       }
