@@ -10,7 +10,9 @@ final class Watchdog: @unchecked Sendable {
     private let timeout: TimeInterval = 30.0
 
     private var timer: DispatchSourceTimer?
-    private var lastHeartbeat: Date = Date()
+    /// Uptime-clock heartbeat check: time asleep doesn't count as silence.
+    /// On the wall clock the first dark wake reset charging overnight.
+    private var monitor = HeartbeatMonitor(uptime: Watchdog.uptime(), wall: Date().timeIntervalSince1970)
     private let queue = DispatchQueue(label: "\(BundleIDs.helper).watchdog")
     private var hasActiveClient = false
 
@@ -32,7 +34,7 @@ final class Watchdog: @unchecked Sendable {
     /// Record a heartbeat from the app.
     func receivedHeartbeat() {
         queue.async { [self] in
-            lastHeartbeat = Date()
+            monitor.heartbeat(uptime: Self.uptime())
             if !hasActiveClient {
                 hasActiveClient = true
                 AuditLog.shared.log(action: "watchdog_client_connected")
@@ -44,14 +46,18 @@ final class Watchdog: @unchecked Sendable {
     private func check() {
         guard hasActiveClient else { return }
 
-        let elapsed = Date().timeIntervalSince(lastHeartbeat)
-        if elapsed > timeout {
+        if monitor.shouldReset(uptime: Self.uptime(), wall: Date().timeIntervalSince1970) {
             AuditLog.shared.log(action: "watchdog_triggered",
-                                key: "elapsed=\(Int(elapsed))s",
+                                key: "timeout=\(Int(timeout))s awake",
                                 result: "resetting to default")
             resetToSafeState()
             hasActiveClient = false
         }
+    }
+
+    /// Seconds since boot, not counting time asleep.
+    static func uptime() -> TimeInterval {
+        TimeInterval(DispatchTime.now().uptimeNanoseconds) / 1_000_000_000
     }
 
     /// Reset all charging controls to default. Called when:

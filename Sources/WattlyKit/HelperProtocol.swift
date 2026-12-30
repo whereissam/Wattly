@@ -10,7 +10,8 @@ public let kWattlyHelperMachServiceName = BundleIDs.helper
 /// v9: fan loop no longer rewrites F0Md on Apple Silicon, repeated errors
 ///     logged once; bumped so installed v8 helpers are offered an update.
 /// v10: scheduleChargeResume, so a top-up can start while the Mac sleeps.
-public let kWattlyHelperProtocolVersion: Int = 10
+/// v11: the watchdog ignores time asleep, so charging no longer resumes overnight.
+public let kWattlyHelperProtocolVersion: Int = 11
 
 /// XPC protocol exposed by the privileged helper daemon.
 /// Both the app (client) and helper (server) must see this definition.
