@@ -409,7 +409,7 @@ struct InsightsTab: View {
                   enoughData: hourly.count >= 3) {
             VStack(alignment: .leading, spacing: 8) {
                 Chart(hourly.sorted { $0.key < $1.key }, id: \.key) { hour, watts in
-                    BarMark(x: .value("Hour", hour), y: .value("Watts", watts), width: .ratio(0.7))
+                    BarMark(x: .value("Hour", hour), y: .value("Watts", watts), width: .fixed(9))
                         .foregroundStyle(hour == peakHour ? Color.orange : Brand.greenBright.opacity(0.75))
                         .cornerRadius(2)
                 }
