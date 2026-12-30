@@ -53,4 +53,21 @@ public enum SharedContainer {
             try? FileManager.default.copyItem(at: oldFile, to: newFile)
         }
     }
+
+    /// One serial queue for every write into the container, so writes keep
+    /// their order and never run on the caller's thread. Opening a file here
+    /// can block until the user answers macOS's "access data from other
+    /// apps" prompt; on the main thread that froze the whole app.
+    private static let writeQueue = DispatchQueue(label: "tw.wattly.shared-container.write", qos: .utility)
+
+    public static func write(_ data: Data, to url: URL) {
+        writeQueue.async {
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    /// Blocks until queued writes are on disk (call on quit).
+    public static func flushWrites() {
+        writeQueue.sync {}
+    }
 }

@@ -53,7 +53,7 @@ public final class BenchmarkLog: @unchecked Sendable {
 
     private func save() {
         if let data = try? JSONEncoder().encode(results) {
-            try? data.write(to: Self.fileURL, options: .atomic)
+            SharedContainer.write(data, to: Self.fileURL)
         }
     }
 }
