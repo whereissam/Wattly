@@ -209,8 +209,7 @@ struct InsightsTab: View {
                     RuleMark(y: .value("Design", designCap))
                         .foregroundStyle(.orange.opacity(0.6))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [6, 3]))
-                        .annotation(position: .bottom, alignment: .trailing, spacing: 3,
-                                    overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
+                        .annotation(position: .bottom, alignment: .leading, spacing: 3) {
                             Text("Design: \(designCap) mAh")
                                 .scaledFont(.caption2, weight: .medium, monospacedDigit: true)
                                 .foregroundStyle(.orange)
