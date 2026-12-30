@@ -474,6 +474,7 @@ final class AppViewModel: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 logger.debug("controlState updated — isActive=\(state.isActive), isDischarging=\(state.isDischarging)")
+                self.syncSystemChargeLimit(limit: state.limitPercent)
 
                 // Populate reasons via ReasonEngine
                 var enrichedState = state
@@ -529,6 +530,7 @@ final class AppViewModel: ObservableObject {
 
     func stopChargeControl() {
         chargeControlEnabled = false
+        syncSystemChargeLimit(limit: nil)
         controller?.stop()
         controller = nil
         controlState = nil
@@ -1631,6 +1633,23 @@ final class AppViewModel: ObservableObject {
             controller?.stop()
             controller = nil
             Task { try? await helperClient.resetToDefault() }
+            SystemChargeLimit.shared.sync(target: nil)
+        }
+    }
+
+    // MARK: - System charge limit
+
+    /// Last target sent to macOS's own charge limit (outer nil: none yet).
+    private var systemLimitTarget: Int??
+
+    /// Mirror the effective limit into macOS's own charge limit where macOS
+    /// supports one. It keeps holding without the helper or the app.
+    private func syncSystemChargeLimit(limit: Int?) {
+        let target = limit.flatMap { SystemChargeLimit.target(forLimit: $0, controlEnabled: true) }
+        if let last = systemLimitTarget, last == target { return }
+        systemLimitTarget = .some(target)
+        Task.detached(priority: .utility) {
+            SystemChargeLimit.shared.sync(target: target)
         }
     }
 }
