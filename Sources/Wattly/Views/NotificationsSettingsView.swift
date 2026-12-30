@@ -21,9 +21,10 @@ struct NotificationsSettingsView: View {
                              tooltip: "Get notified when charge limits are reached, heat protection activates, and calibration progresses.",
                              isOn: $viewModel.notificationsEnabled)
 
-            if viewModel.notificationsEnabled {
-                StatusPill(text: "Notifications enabled.", color: .secondary)
-            }
+            StatusPill(text: viewModel.notificationsEnabled
+                       ? "When the limit is reached, heat protection kicks in, or calibration moves on."
+                       : "Notifications are off.",
+                       color: .secondary)
         }
     }
 
@@ -35,9 +36,10 @@ struct NotificationsSettingsView: View {
                              tooltip: "Occasional alerts for high cycle count, low health, or elevated temperature.",
                              isOn: $viewModel.smartAlertsEnabled)
 
-            if viewModel.smartAlertsEnabled {
-                StatusPill(text: "Smart battery alerts active.", color: .secondary)
-            }
+            StatusPill(text: viewModel.smartAlertsEnabled
+                       ? "Now and then, when cycles run high, health drops, or the battery runs hot."
+                       : "Smart Alerts are off.",
+                       color: .secondary)
         }
     }
 
@@ -50,13 +52,19 @@ struct NotificationsSettingsView: View {
                              isOn: $viewModel.healthReportEnabled)
 
             if viewModel.healthReportEnabled {
-                SectionRow(Image(systemName: "clock"), "Frequency") {
+                HStack(spacing: 10) {
+                    Text("Send a summary")
+                        .scaledFont(.callout, weight: .medium)
                     PillSegmentedPicker(
                         selection: $viewModel.healthReportInterval,
                         options: ["weekly", "monthly"],
                         label: { $0 == "weekly" ? "Weekly" : "Monthly" }
                     )
                 }
+                .settingsPanel()
+            } else {
+                StatusPill(text: "A weekly or monthly summary of health, cycles and charging. Off.",
+                           color: .secondary)
             }
         }
     }
