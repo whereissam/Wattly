@@ -85,16 +85,31 @@ struct DashboardView: View {
         }
     }
 
+    /// Same header + box as the charts beside it, so both rows line up.
     private var powerFlowColumn: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Power Flow")
-                .scaledFont(.caption, weight: .medium)
-                .foregroundStyle(.secondary)
-            if let flow = viewModel.powerFlow {
-                PowerSankeyView(data: flow)
+        let flow = viewModel.powerFlow
+        let watts = flow.map { $0.systemWattsKnown ? $0.systemWatts : max($0.batteryWatts, $0.adapterWatts) }
+        return chartCard(title: "Power Flow",
+                         value: watts.map { String(format: "%.1f W", $0) } ?? "—",
+                         detail: flow.map(flowState),
+                         icon: "bolt.horizontal") {
+            if let flow {
+                PowerSankeyView(data: flow, compact: true)
+            } else {
+                collectingPlaceholder
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A few words for the header; the diagram says the rest.
+    private func flowState(_ flow: PowerFlowData) -> String {
+        switch flow.direction {
+        case .charging: return String(localized: "Charging")
+        case .supplementing: return String(localized: "Adapter + battery")
+        case .discharging:
+            return flow.adapterRatedWatts != nil ? String(localized: "Draining to limit") : String(localized: "On battery")
+        case .idle: return String(localized: "On adapter")
+        }
     }
 
     // MARK: - Spec sheets
@@ -285,14 +300,19 @@ struct DashboardView: View {
                             .lineStyle(StrokeStyle(lineWidth: 2))
                             .interpolationMethod(.monotone)
                     }
+                    // On top of the line, with a solid label, so it stays readable.
                     RuleMark(y: .value("Average", avg))
-                        .foregroundStyle(Color.orange.opacity(0.8))
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                        .annotation(position: .top, alignment: .trailing) {
+                        .foregroundStyle(Color.orange)
+                        .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                        .zIndex(10)
+                        .annotation(position: .top, alignment: .leading, spacing: 3) {
                             Text(String(format: String(localized: "avg %.1f W"), avg))
-                                .scaledFont(.caption2, monospacedDigit: true)
+                                .scaledFont(.caption2, weight: .semibold, monospacedDigit: true)
                                 .foregroundStyle(.orange)
                                 .fixedSize()
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(Color(nsColor: .windowBackgroundColor).opacity(0.92)))
                         }
                 }
                 .chartYAxis {
