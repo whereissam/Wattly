@@ -4931,6 +4931,16 @@
         }
       }
     },
+    "Raw battery gauge reading; macOS shows a smoothed value": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池電量計的原始讀數；macOS 顯示的是平滑後的數值"
+          }
+        }
+      }
+    },
     "Read directly from the SMC. Adapter and input rails read ~0 on battery — they measure charger delivery, not consumption.": {
       "localizations": {
         "zh-Hant": {
@@ -5947,6 +5957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用預設值開始"
+          }
+        }
+      }
+    },
+    "Stats": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "統計"
           }
         }
       }
@@ -7477,6 +7497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "剩餘約 %lld 分鐘"
+          }
+        }
+      }
+    },
+    "· HW %lld%%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· 硬體 %lld%%"
           }
         }
       }

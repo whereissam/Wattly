@@ -104,19 +104,9 @@ struct CompactPopover: View {
     private var headerSection: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
-                        .scaledFont(size: 40, weight: .semibold, design: .rounded, monospacedDigit: true)
-                        .contentTransition(.numericText())
-
-                    if viewModel.showHardwarePercent,
-                       let raw = viewModel.batteryStatus?.rawPercent,
-                       raw != viewModel.batteryStatus?.currentPercent {
-                        Text("HW \(raw)%")
-                            .scaledFont(size: 13, weight: .medium, design: .rounded, monospacedDigit: true)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
+                    .scaledFont(size: 40, weight: .semibold, design: .rounded, monospacedDigit: true)
+                    .contentTransition(.numericText())
 
                 HStack(spacing: 6) {
                     Image(systemName: viewModel.batteryStatus?.isACConnected == true ? "powerplug.fill" : "battery.75percent")
@@ -125,6 +115,15 @@ struct CompactPopover: View {
                     Text(localized: statusHeadline)
                         .scaledFont(.caption, weight: .medium)
                         .foregroundStyle(.secondary)
+                    // The raw gauge reading, as a quiet aside rather than a second big number.
+                    if viewModel.showHardwarePercent,
+                       let raw = viewModel.batteryStatus?.rawPercent,
+                       raw != viewModel.batteryStatus?.currentPercent {
+                        Text("· HW \(raw)%")
+                            .scaledFont(.caption, monospacedDigit: true)
+                            .foregroundStyle(.tertiary)
+                            .help("Raw battery gauge reading; macOS shows a smoothed value")
+                    }
                     if viewModel.controlState?.confidence == .degraded {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .scaledFont(.caption2)
@@ -227,12 +226,14 @@ struct CompactPopover: View {
                     ForEach(actions, id: \.label) { item in
                         Button(action: item.action) {
                             Label { Text(localized: item.label) } icon: { Image(systemName: item.icon) }
+                                .labelStyle(TightLabelStyle())
                                 .lineLimit(1)
-                                .frame(maxWidth: .infinity)
+                                .fixedSize()
                         }
                         .buttonStyle(.capsuleSmall)
                     }
                 }
+                .frame(maxWidth: .infinity)
             }
         }
         .padding(12)
@@ -562,7 +563,7 @@ struct CompactPopover: View {
                 HStack(spacing: 4) {
                     Image(systemName: showStats ? "slider.horizontal.3" : "chart.bar.xaxis")
                         .scaledFont(.caption)
-                    Text(showStats ? "Controls" : "Details")
+                    Text(showStats ? "Controls" : "Stats")
                         .scaledFont(.caption)
                 }
             }
@@ -628,5 +629,16 @@ struct CompactPopover: View {
 
     private func formatMinutes(_ minutes: Int) -> String {
         BatteryFormat.minutes(minutes)
+    }
+}
+
+
+/// Icon and title with a small gap, so three one-tap actions fit in one row.
+private struct TightLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) {
+            configuration.icon.imageScale(.small)
+            configuration.title
+        }
     }
 }
