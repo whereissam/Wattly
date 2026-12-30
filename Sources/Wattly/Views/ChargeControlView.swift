@@ -1,278 +1,341 @@
 import SwiftUI
 import WattlyKit
 
-/// Charge control settings — custom control surface aligned with the app design system.
+/// Charge control: one row per feature (icon, title, ⓘ, control), each
+/// followed by a grey panel that says what it is doing right now.
 struct ChargeControlView: View {
     @ObservedObject var viewModel: AppViewModel
+    @State private var limitText = ""
+    @FocusState private var limitFocused: Bool
 
     var body: some View {
         ZStack {
-            chargeControlBackground
+            PageBackground(primary: .green, secondary: .orange)
                 .ignoresSafeArea()
 
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 18) {
-                    overviewCard
-                    chargeLimitSection
-                    behaviourSection
-                    overrideSection
+                VStack(alignment: .leading, spacing: 10) {
+                    chargeLimitBlock
+                    if viewModel.supportsDischarge { dischargeRow }
+                    sailingBlock
+                    heatBlock
+                    topUpBlock
+                    calibrationBlock
                 }
-                .padding(20)
+                .padding(.horizontal, 22)
+                .padding(.vertical, 18)
+                .frame(maxWidth: 720, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .navigationTitle("Charge Control")
     }
 
-    // MARK: - Overview
+    // MARK: - Charge limit
 
-    private var overviewCard: some View {
-        controlCard(tint: .green) {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .top, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Charge strategy")
-                            .scaledFont(.caption, weight: .semibold)
-                            .foregroundStyle(.secondary)
-                            .textCase(.uppercase)
-
-                        Text(activeStrategyTitle)
-                            .scaledFont(size: 26, weight: .semibold, design: .rounded)
-
-                        Text(activeStrategySubtitle)
-                            .scaledFont(.callout, weight: .medium)
-                            .foregroundStyle(.primary.opacity(0.72))
-                    }
-
-                    Spacer(minLength: 0)
-                }
-
-                HStack(spacing: 10) {
-                    strategyStat(
-                        title: "Current limit",
-                        value: "\(viewModel.chargeLimitPercent)%",
-                        tint: .secondary
-                    )
-                    strategyStat(
-                        title: "Floor",
-                        value: "\(viewModel.hardFloor)%",
-                        tint: .secondary
-                    )
-                    strategyStat(
-                        title: "Override",
-                        value: viewModel.chargeOverride == nil ? "Off" : "Active",
-                        tint: viewModel.chargeOverride == nil ? .secondary : .orange
-                    )
+    private var chargeLimitBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            row(icon: "battery.75percent", title: "Charge Limit",
+                tip: "Charging stops at this level and the Mac runs on the adapter. Keeping the battery below 100% slows wear.") {
+                HStack(spacing: 6) {
+                    limitField
+                    Text("%")
+                        .scaledFont(.body, weight: .medium)
+                        .foregroundStyle(.secondary)
                 }
             }
-        }
-    }
-
-    // MARK: - Charge Limit
-
-    private var chargeLimitSection: some View {
-        controlCard(tint: .green) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 16) {
-                    controlCardHeader(
-                        icon: Image(systemName: "battery.100percent"),
-                        title: "Charge Limit",
-                        subtitle: "The maximum charge level Wattly should hold."
-                    )
-
-                    Spacer()
-
-                    VStack(alignment: .trailing, spacing: 4) {
-                        Text("\(viewModel.chargeLimitPercent)%")
-                            .scaledFont(size: 28, weight: .semibold, design: .rounded, monospacedDigit: true)
-                        Text(viewModel.experimentalEnabled ? "Adjustable now" : "Charge control disabled")
-                            .scaledFont(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                StyledSlider(
-                    value: Binding(
-                        get: { Double(viewModel.chargeLimitPercent) },
-                        set: { viewModel.updateChargeLimit(Int($0)) }
-                    ),
-                    range: 20...100,
-                    step: 5,
-                    tint: Brand.accent,
-                    disabled: !viewModel.experimentalEnabled,
-                    suffix: "%"
-                )
-
-                if !viewModel.chargeControlEnabled {
-                    statusPanel(
-                        text: viewModel.experimentalEnabled
-                            ? "Helper not connected. Install it in General settings to enforce limits."
-                            : "Enable charge control first to make the slider active.",
-                        tint: .secondary
-                    )
-                } else if let state = viewModel.controlState, state.confidence == .degraded {
-                    // The strategy card above already shows the status; repeat it only as a warning.
-                    statusPanel(text: state.statusDescription, tint: .yellow)
-                }
-
-                if viewModel.managedPolicy.isManaged {
-                    HStack(spacing: 6) {
-                        LockBadge()
-                        Text(policyDescription)
-                            .scaledFont(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-        }
-    }
-
-    // MARK: - Discharge & Sailing
-
-    /// Automatic Discharge and Sailing Mode as two full-width rows in one card.
-    /// They were two half-width cards: subtitles truncated, heights didn't
-    /// match, and each card repeated its subtitle in the body.
-    private var behaviourSection: some View {
-        controlCard(tint: Brand.accent) {
-            VStack(alignment: .leading, spacing: 14) {
-                toggleHeader(
-                    icon: Image(systemName: "arrow.down.circle"),
-                    title: "Automatic Discharge",
-                    subtitle: "Actively drain back to the limit while plugged in.",
-                    isOn: Binding(
-                        get: { viewModel.dischargeEnabled },
-                        set: { viewModel.updateDischargeEnabled($0) }
-                    ),
-                    disabled: viewModel.isDischargeDisabledByPolicy,
-                    tint: Brand.accent
-                )
-                if viewModel.isDischargeDisabledByPolicy {
-                    statusPanel(text: "Disabled by your organization", tint: .secondary)
-                } else if viewModel.controlState?.isDischarging == true {
-                    statusPanel(text: "Discharging to \(viewModel.chargeLimitPercent)% right now.", tint: .secondary)
-                }
-
-                Divider().opacity(0.6)
-
-                toggleHeader(
-                    icon: Image(systemName: "sailboat"),
-                    title: "Sailing Mode",
-                    subtitle: "Float inside a range instead of pinning a single hard stop.",
-                    isOn: Binding(
-                        get: { viewModel.sailingModeEnabled },
-                        set: { viewModel.updateSailingMode($0) }
-                    ),
-                    tint: Brand.accent
-                )
-                if viewModel.sailingModeEnabled {
-                    HStack(spacing: 12) {
-                        Text("Battery floats between \(max(viewModel.chargeLimitPercent - viewModel.sailingSpread, viewModel.hardFloor))% and \(viewModel.chargeLimitPercent)%.")
-                            .scaledFont(.caption)
-                            .foregroundStyle(.secondary)
-                        Spacer(minLength: 12)
-                        Text("Spread")
-                            .scaledFont(.caption, weight: .semibold)
-                            .foregroundStyle(.secondary)
-                        ValueStepper(
-                            value: Binding(
-                                get: { viewModel.sailingSpread },
-                                set: { viewModel.updateSailingSpread($0) }
-                            ),
-                            range: 2...15,
-                            label: { "\($0)%" }
-                        )
-                    }
-                    .padding(.leading, 36)
-                }
-            }
-        }
-    }
-
-    // MARK: - Override
-
-    private var overrideSection: some View {
-        controlCard(tint: .orange) {
-            VStack(alignment: .leading, spacing: 14) {
-                controlCardHeader(
-                    icon: Image(systemName: "bolt.badge.clock"),
-                    title: "Temporary Override",
-                    subtitle: "Charge to 100%, then automatically return to your preferred limit."
-                )
-
-            if let override = viewModel.chargeOverride {
-                    HStack(spacing: 10) {
-                        inlineInfoPill(
-                            icon: "bolt.fill",
-                            text: override.mode == .untilUnplug ? "Top Up Active" : "Override Active",
-                            tint: .orange
-                        )
-                        Spacer()
-
-                    Button("Cancel") {
-                        viewModel.cancelChargeOverride()
-                    }
-                    .buttonStyle(.destructiveCapsuleSmall)
-                    }
-
-                    statusPanel(
-                        text: override.mode == .untilUnplug
-                            ? "Charging to 100% now. It returns to \(override.previousLimit)% after unplug."
-                            : "Charging to 100% now. \(override.remainingDescription)",
-                        tint: .orange
-                    )
-            } else {
-                    HStack(spacing: 10) {
-                    Button {
-                        viewModel.startTopUp()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "bolt.fill")
-                                .scaledFont(.caption2)
-                            Text("Top Up")
+            panel {
+                VStack(spacing: 8) {
+                    StyledSlider(
+                        value: Binding(get: { Double(viewModel.chargeLimitPercent) },
+                                       set: { viewModel.updateChargeLimit(Int($0)) }),
+                        range: 20...100, step: 5, tint: Brand.accent,
+                        disabled: !viewModel.experimentalEnabled, suffix: "%", showsValue: false)
+                    Text(limitStatus)
+                        .scaledFont(.caption, weight: .medium)
+                        .foregroundStyle(limitStatusIsWarning ? AnyShapeStyle(.yellow) : AnyShapeStyle(.secondary))
+                        .multilineTextAlignment(.center)
+                    if viewModel.managedPolicy.isManaged {
+                        HStack(spacing: 6) {
+                            LockBadge()
+                            Text(policyDescription).scaledFont(.caption2).foregroundStyle(.secondary)
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Small editable number, like AlDente's "80 %".
+    private var limitField: some View {
+        TextField("", text: $limitText)
+            .textFieldStyle(.plain)
+            .multilineTextAlignment(.center)
+            .scaledFont(.body, weight: .semibold, monospacedDigit: true)
+            .frame(width: 44)
+            .padding(.vertical, 4)
+            .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .focused($limitFocused)
+            .disabled(!viewModel.experimentalEnabled)
+            .onAppear { limitText = "\(viewModel.chargeLimitPercent)" }
+            .onChange(of: viewModel.chargeLimitPercent) { _, v in if !limitFocused { limitText = "\(v)" } }
+            .onSubmit(commitLimit)
+            .onChange(of: limitFocused) { _, focused in if !focused { commitLimit() } }
+    }
+
+    private func commitLimit() {
+        guard let v = Int(limitText.trimmingCharacters(in: .whitespaces)) else {
+            limitText = "\(viewModel.chargeLimitPercent)"; return
+        }
+        let stepped = min(100, max(20, (v + 2) / 5 * 5))
+        viewModel.updateChargeLimit(stepped)
+        limitText = "\(stepped)"
+    }
+
+    private var limitStatusIsWarning: Bool {
+        !viewModel.chargeControlEnabled || viewModel.controlState?.confidence == .degraded
+    }
+
+    private var limitStatus: String {
+        if !viewModel.experimentalEnabled { return String(localized: "Enable charge control first to make the slider active.") }
+        if !viewModel.chargeControlEnabled { return String(localized: "Helper not connected. Install it in General settings to enforce limits.") }
+        if let state = viewModel.controlState, state.confidence == .degraded { return state.statusDescription }
+        if viewModel.chargeLimitPercent >= 100 { return String(localized: "No limit: charges to 100%.") }
+        return String(localized: "Charging stops at \(viewModel.chargeLimitPercent)%.")
+    }
+
+    // MARK: - Discharge
+
+    private var dischargeRow: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            row(icon: "arrow.down.circle", title: "Automatic Discharge",
+                tip: "When the battery is above the limit, run the Mac from the battery even though it is plugged in, until it drops to the limit.") {
+                ControlSwitch(isOn: Binding(get: { viewModel.dischargeEnabled },
+                                            set: { viewModel.updateDischargeEnabled($0) }),
+                              disabled: viewModel.isDischargeDisabledByPolicy, tint: Brand.accent)
+            }
+            if viewModel.isDischargeDisabledByPolicy {
+                panel { panelText(String(localized: "Disabled by your organization")) }
+            } else if viewModel.controlState?.isDischarging == true {
+                panel { panelText(String(localized: "Discharging to \(viewModel.chargeLimitPercent)% right now.")) }
+            }
+        }
+    }
+
+    // MARK: - Sailing
+
+    private var sailingBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            row(icon: "sailboat", title: "Sailing Mode",
+                tip: "Instead of topping up at every small drop, let the battery float a few percent below the limit before charging again. Fewer tiny charge cycles.") {
+                ControlSwitch(isOn: Binding(get: { viewModel.sailingModeEnabled },
+                                            set: { viewModel.updateSailingMode($0) }), tint: Brand.accent)
+            }
+            panel {
+                if viewModel.sailingModeEnabled {
+                    HStack(spacing: 10) {
+                        Text("Difference:").scaledFont(.callout, weight: .medium)
+                        ValueStepper(value: Binding(get: { viewModel.sailingSpread },
+                                                    set: { viewModel.updateSailingSpread($0) }),
+                                     range: 2...15, label: { "\($0)%" })
+                        Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                        Text("Will sail to \(max(viewModel.chargeLimitPercent - viewModel.sailingSpread, viewModel.hardFloor))%.")
+                            .scaledFont(.callout, weight: .medium)
+                    }
+                    .frame(maxWidth: .infinity)
+                } else {
+                    panelText(String(localized: "Sailing Mode is off."))
+                }
+            }
+        }
+    }
+
+    // MARK: - Heat
+
+    private var heatBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            row(icon: "thermometer.sun", title: "Heat Protection",
+                tip: "Pause charging while the battery is hot. Heat is what wears a battery fastest.") {
+                ControlSwitch(isOn: Binding(get: { viewModel.heatProtectionEnabled },
+                                            set: { viewModel.updateHeatProtection($0) }), tint: Brand.accent)
+            }
+            panel {
+                if viewModel.heatProtectionEnabled {
+                    HStack(spacing: 10) {
+                        Text("Pause charging above").scaledFont(.callout, weight: .medium)
+                        ValueStepper(value: Binding(get: { Int(viewModel.heatThresholdCelsius) },
+                                                    set: { viewModel.updateHeatThreshold(Double($0)) }),
+                                     range: 30...45, label: { "\($0)°C" })
+                        Text(currentTemperature)
+                            .scaledFont(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                } else {
+                    panelText(String(localized: "Heat Protection is off.") + " " + currentTemperature)
+                }
+            }
+        }
+    }
+
+    private var currentTemperature: String {
+        guard let t = viewModel.batteryStatus?.temperature, t > 0 else { return "" }
+        return String(format: String(localized: "Current: %.1f°C"), t)
+    }
+
+    // MARK: - Top Up
+
+    private var topUpBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            row(icon: "bolt.badge.clock", title: "Top Up",
+                tip: "Charge to 100% once (before a trip), then return to your limit after you unplug, or after the time you pick.") {
+                if viewModel.chargeOverride != nil {
+                    Button("Cancel") { viewModel.cancelChargeOverride() }
+                        .buttonStyle(.destructiveCapsuleSmall)
+                } else {
+                    HStack(spacing: 6) {
+                        ForEach([2, 4, 8], id: \.self) { h in
+                            Button("\(h)h") { viewModel.startChargeOverride(hours: h) }
+                                .buttonStyle(.capsuleSmall)
+                        }
+                        Button {
+                            viewModel.startTopUp()
+                        } label: {
+                            Label("Top Up", systemImage: "bolt.fill")
+                        }
+                        .buttonStyle(.capsuleProminentSmall)
+                    }
+                    .disabled(viewModel.batteryStatus?.isACConnected != true && !viewModel.isAdapterPluggedIn)
+                }
+            }
+            panel {
+                if let override = viewModel.chargeOverride {
+                    panelText(override.mode == .untilUnplug
+                              ? String(localized: "Charging to 100% now. It returns to \(override.previousLimit)% after unplug.")
+                              : String(localized: "Charging to 100% now. \(override.remainingDescription)"),
+                              tint: .orange)
+                } else if viewModel.isAdapterPluggedIn {
+                    panelText(String(localized: "Not active. Top Up returns to \(viewModel.chargeLimitPercent)% when you unplug."))
+                } else {
+                    panelText(String(localized: "Connect AC power first to start an override."))
+                }
+            }
+        }
+    }
+
+    // MARK: - Calibration
+
+    private var calibrationBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            row(icon: "slider.horizontal.3", title: "Calibration Mode",
+                tip: "Runs a full charge-discharge-recharge cycle to recalibrate the battery gauge. Keep your Mac plugged in throughout.") {
+                if viewModel.isCalibrating {
+                    Button("Cancel Calibration", role: .destructive) { viewModel.cancelCalibration() }
+                        .buttonStyle(.destructiveCapsuleSmall)
+                } else {
+                    Button {
+                        viewModel.startCalibration()
+                    } label: {
+                        Label("Start Calibration", systemImage: "play.fill")
                     }
                     .buttonStyle(.capsuleSmall)
-                    .disabled(viewModel.batteryStatus?.isACConnected != true)
-
-                        Spacer()
-
-                        HStack(spacing: 8) {
-                            Text("Timed")
-                                .scaledFont(.caption, weight: .semibold)
-                                .foregroundStyle(.secondary)
-                            Button("2h") { viewModel.startChargeOverride(hours: 2) }
-                                .buttonStyle(.capsuleSmall)
-                            Button("4h") { viewModel.startChargeOverride(hours: 4) }
-                                .buttonStyle(.capsuleSmall)
-                            Button("8h") { viewModel.startChargeOverride(hours: 8) }
-                                .buttonStyle(.capsuleSmall)
-                        }
-                    }
-
-                    statusPanel(
-                        text: viewModel.batteryStatus?.isACConnected == true
-                            ? "Use Top Up for an immediate full charge, or pick a timed window."
-                            : "Connect AC power first to start an override.",
-                        tint: viewModel.batteryStatus?.isACConnected == true ? .secondary : .yellow
-                    )
+                    .disabled(!viewModel.canStartCalibration || viewModel.isCalibrationDisabledByPolicy)
                 }
+            }
+            panel {
+                HStack(spacing: 6) {
+                    calibrationStep("battery.100percent.bolt", "Charge to 100%", phase: 1)
+                    stepArrow
+                    calibrationStep("battery.25percent", "Discharge to 10%", phase: 2)
+                    stepArrow
+                    calibrationStep("battery.100percent.bolt", "Charge to 100%", phase: 3)
+                    stepArrow
+                    calibrationStep("battery.75percent", "Back to \(viewModel.chargeLimitPercent)%", phase: 4)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            HStack {
+                Spacer()
+                Text(lastCalibrationText)
+                    .scaledFont(.caption, weight: .medium)
+                    .foregroundStyle(.secondary)
             }
         }
     }
 
-    // MARK: - Helpers
-
-    private var activeStrategyTitle: String {
-        if viewModel.chargeOverride != nil { return "Temporary full charge" }
-        if viewModel.controlState?.isDischarging == true { return "Returning to your limit" }
-        if viewModel.sailingModeEnabled { return "Battery is sailing" }
-        return "Battery protection is active"
+    private var lastCalibrationText: String {
+        if let d = viewModel.lastCalibrationDate {
+            return String(localized: "Last calibration: \(d.formatted(date: .abbreviated, time: .omitted))")
+        }
+        return String(localized: "Last calibration: never")
     }
 
-    private var activeStrategySubtitle: String {
-        if let state = viewModel.controlState {
-            return state.statusDescription
+    private var currentCalibrationPhase: Int? {
+        guard viewModel.isCalibrating, let state = viewModel.calibrationState else { return nil }
+        let p = state.phaseDescription
+        if p.contains("1") { return 1 }
+        if p.contains("2") { return 2 }
+        if p.contains("3") { return 3 }
+        return nil
+    }
+
+    private func calibrationStep(_ icon: String, _ title: String, phase: Int) -> some View {
+        let active = currentCalibrationPhase == phase
+        return VStack(spacing: 5) {
+            Image(systemName: icon)
+                .scaledFont(.title3)
+                .foregroundStyle(active ? Brand.greenBright : .secondary)
+            Text(title)
+                .scaledFont(.caption2, weight: active ? .semibold : .medium)
+                .foregroundStyle(active ? .primary : .secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        return "Wattly manages charging around your configured battery care rules."
+        .frame(maxWidth: .infinity)
+    }
+
+    private var stepArrow: some View {
+        Image(systemName: "chevron.right")
+            .scaledFont(.caption, weight: .semibold)
+            .foregroundStyle(.tertiary)
+    }
+
+    // MARK: - Building blocks
+
+    /// Icon, title, ⓘ, then the control on the right — no subtitle.
+    private func row<Trailing: View>(icon: String, title: String, tip: String,
+                                     @ViewBuilder trailing: () -> Trailing) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .scaledFont(.callout, weight: .medium)
+                .foregroundStyle(.secondary)
+                .frame(width: 22)
+            Text(title)
+                .scaledFont(.body, weight: .semibold)
+            TooltipButton(tip)
+            Spacer(minLength: 12)
+            trailing()
+        }
+        .padding(.top, 10)
+    }
+
+    /// The grey rounded panel under a feature.
+    private func panel<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
+    }
+
+    private func panelText(_ text: String, tint: Color = .secondary) -> some View {
+        Text(text)
+            .scaledFont(.callout, weight: .medium)
+            .foregroundStyle(tint == .secondary ? AnyShapeStyle(.primary.opacity(0.75)) : AnyShapeStyle(tint))
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
     }
 
     private var policyDescription: String {
@@ -280,84 +343,9 @@ struct ChargeControlView: View {
            let max = viewModel.managedPolicy.maxChargeLimit {
             return "Policy range: \(min)%–\(max)%"
         }
-        if let max = viewModel.managedPolicy.maxChargeLimit {
-            return "Policy max: \(max)%"
-        }
-        if let min = viewModel.managedPolicy.minChargeLimit {
-            return "Policy min: \(min)%"
-        }
+        if let max = viewModel.managedPolicy.maxChargeLimit { return "Policy max: \(max)%" }
+        if let min = viewModel.managedPolicy.minChargeLimit { return "Policy min: \(min)%" }
         return "Managed configuration is active"
-    }
-
-    private var chargeControlBackground: some View {
-        PageBackground(primary: .green, secondary: .orange)
-    }
-
-    private func controlCard<Content: View>(tint: Color, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            content()
-        }
-        .glassCard(.standard, tint: tint)
-    }
-
-    private func controlCardHeader(icon: Image, title: String, subtitle: String) -> some View {
-        CardHeader(icon: icon, title: title, subtitle: subtitle)
-    }
-
-    private func toggleHeader(icon: Image, title: String, subtitle: String, isOn: Binding<Bool>, disabled: Bool = false, tint: Color) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            controlCardHeader(icon: icon, title: title, subtitle: subtitle)
-            Spacer()
-            ControlSwitch(isOn: isOn, disabled: disabled, tint: tint)
-        }
-    }
-
-    private func strategyStat(title: String, value: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .scaledFont(.caption2, weight: .semibold)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .scaledFont(.callout, weight: .semibold, monospacedDigit: true)
-                .foregroundStyle(tint == .secondary ? .primary : tint)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color.primary.opacity(0.05))
-        )
-    }
-
-    private func statusPanel(text: String, tint: Color) -> some View {
-        HStack(spacing: 8) {
-            Text(text)
-                .scaledFont(.caption, weight: .medium)
-                .foregroundStyle(tint == .secondary ? .secondary : tint)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(tint.opacity(0.08))
-        )
-    }
-
-    private func inlineInfoPill(icon: String, text: String, tint: Color) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon)
-                .scaledFont(.caption2, weight: .semibold)
-            Text(text)
-                .scaledFont(.caption, weight: .medium)
-        }
-        .foregroundStyle(tint)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(
-            Capsule()
-                .fill(tint.opacity(0.1))
-        )
     }
 }
 
