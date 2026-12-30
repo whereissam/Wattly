@@ -321,6 +321,16 @@
         }
       }
     },
+    "Activity": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "活動"
+          }
+        }
+      }
+    },
     "Adapter": {
       "localizations": {
         "zh-Hant": {
@@ -827,6 +837,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS 電池充電上限工具"
+          }
+        }
+      }
+    },
+    "Battery details": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池詳細資訊"
           }
         }
       }
@@ -2061,6 +2081,16 @@
         }
       }
     },
+    "Controls": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制"
+          }
+        }
+      }
+    },
     "Cooldown": {
       "localizations": {
         "zh-Hant": {
@@ -2271,6 +2301,16 @@
         }
       }
     },
+    "Details": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳細資訊"
+          }
+        }
+      }
+    },
     "Deterministic — does exactly what you set": {
       "localizations": {
         "zh-Hant": {
@@ -2417,6 +2457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "顯示"
+          }
+        }
+      }
+    },
+    "Drain back to the limit while plugged in": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接上電源時主動放電回到上限"
           }
         }
       }

@@ -1,8 +1,9 @@
 import SwiftUI
 import WattlyKit
 
-/// Menu bar popover — clean, AlDente-inspired layout.
-/// Uses native NSPopover background (no custom background needed).
+/// Menu bar popover. A calm layout: the number, one status line, one card for the
+/// limit, one for mode and one-tap actions, and a footer. Graphite page
+/// background so it matches the main window, not the wallpaper.
 struct CompactPopover: View {
     @ObservedObject var viewModel: AppViewModel
     @State private var showStats = false
@@ -10,44 +11,26 @@ struct CompactPopover: View {
     @State private var showWarnings = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Contextual banners (only when something needs attention)
+        VStack(spacing: 12) {
             bannerStack
-
-            // Hero: battery percentage + health ring
             headerSection
 
-            // Mode selector + quick actions
-            if viewModel.experimentalEnabled {
-                modeSelector
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 6)
-
-                quickActions
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 8)
-            }
-
-            Divider()
-                .padding(.horizontal, 12)
-
-            // Main: slider + status or stats
             if showStats {
                 statsContent
-                    .padding(16)
+                    .padding(14)
+                    .glassCard(.subtle)
             } else {
-                controlContent
-                    .padding(16)
+                limitCard
+                if viewModel.experimentalEnabled {
+                    modeCard
+                }
             }
 
-            Divider()
-                .padding(.horizontal, 12)
-
-            // Footer
             footerSection
         }
-        .padding(.vertical, 8)
+        .padding(14)
         .frame(width: 340)
+        .background(PageBackground().ignoresSafeArea())
     }
 
     // MARK: - Banners
@@ -61,20 +44,18 @@ struct CompactPopover: View {
         if viewModel.hasSessionConflict {
             HStack(spacing: 6) {
                 Image(systemName: "person.2.fill")
-                    .foregroundStyle(.purple)
+                    .foregroundStyle(.secondary)
                 Text("Another session is controlling charging")
                     .scaledFont(.caption)
-                    .foregroundStyle(.purple)
-                Spacer()
+                Spacer(minLength: 6)
                 Button("Take Control") {
                     viewModel.takeSessionControl()
                 }
-                .buttonStyle(.capsuleSmall)
-                .foregroundStyle(.purple)
+                .buttonStyle(.capsuleProminentSmall)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(.purple.opacity(0.08))
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
 
         if viewModel.controlState?.isHeatProtectionActive == true {
@@ -82,20 +63,25 @@ struct CompactPopover: View {
         }
 
         if viewModel.isCalibrating, let calState = viewModel.calibrationState {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Image(systemName: "arrow.triangle.2.circlepath")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Brand.greenBright)
                     Text(localized: calState.phaseDescription)
                         .scaledFont(.caption, weight: .medium)
-                        .foregroundStyle(.orange)
                 }
-                ProgressView(value: calState.progress)
-                    .tint(.orange)
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.primary.opacity(0.08))
+                        Capsule().fill(Brand.accentFill)
+                            .frame(width: max(6, proxy.size.width * min(max(calState.progress, 0), 1)))
+                    }
+                }
+                .frame(height: 5)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .background(.orange.opacity(0.08))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
     }
 
@@ -107,235 +93,95 @@ struct CompactPopover: View {
                 .scaledFont(.caption)
                 .foregroundStyle(tint)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tint.opacity(0.08))
+        .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     // MARK: - Header
 
     private var headerSection: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                // Big battery percentage
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
-                        .scaledFont(size: 42, weight: .medium, design: .rounded, monospacedDigit: true)
+                        .scaledFont(size: 40, weight: .semibold, design: .rounded, monospacedDigit: true)
                         .contentTransition(.numericText())
 
                     if viewModel.showHardwarePercent,
                        let raw = viewModel.batteryStatus?.rawPercent,
                        raw != viewModel.batteryStatus?.currentPercent {
                         Text("HW \(raw)%")
-                            .scaledFont(size: 14, weight: .medium, design: .rounded, monospacedDigit: true)
+                            .scaledFont(size: 13, weight: .medium, design: .rounded, monospacedDigit: true)
                             .foregroundStyle(.secondary)
                     }
                 }
 
-                // Status line
-                Text(localized: statusHeadline)
-                    .scaledFont(.caption)
-                    .foregroundStyle(.secondary)
-
-                // Source + status badges
                 HStack(spacing: 6) {
-                    badge(
-                        icon: viewModel.batteryStatus?.isACConnected == true ? "powerplug.fill" : "battery.100percent",
-                        text: viewModel.batteryStatus?.powerSourceDescription ?? "Unknown"
-                    )
-
-                    trustBadge
+                    Image(systemName: viewModel.batteryStatus?.isACConnected == true ? "powerplug.fill" : "battery.75percent")
+                        .scaledFont(.caption2, weight: .semibold)
+                        .foregroundStyle(viewModel.batteryStatus?.isCharging == true ? AnyShapeStyle(Brand.greenBright) : AnyShapeStyle(.secondary))
+                    Text(localized: statusHeadline)
+                        .scaledFont(.caption, weight: .medium)
+                        .foregroundStyle(.secondary)
+                    if viewModel.controlState?.confidence == .degraded {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .scaledFont(.caption2)
+                            .foregroundStyle(.yellow)
+                            .help("macOS may be overriding charge control")
+                    }
                 }
             }
 
-            Spacer()
+            Spacer(minLength: 0)
 
-            // Health ring
             if let status = viewModel.batteryStatus {
-                VStack(spacing: 2) {
-                    ZStack {
-                        Circle()
-                            .stroke(Color.primary.opacity(0.1), lineWidth: 4)
-                        Circle()
-                            .trim(from: 0, to: status.healthPercent / 100.0)
-                            .stroke(healthColor(status.healthPercent), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                        VStack(spacing: 0) {
-                            Text("\(Int(status.healthPercent))%")
-                                .scaledFont(size: 12, weight: .semibold, monospacedDigit: true)
-                            Text("Health")
-                                .scaledFont(size: 8, weight: .medium)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(width: 52, height: 52)
-
-                    if let delta = BatteryHistory.shared.healthDelta(days: 30) {
-                        Text(String(format: "%+.1f%%/30d", delta))
-                            .scaledFont(size: 9)
-                            .foregroundStyle(delta < 0 ? .red : .green)
+                ZStack {
+                    Circle()
+                        .stroke(Color.primary.opacity(0.08), lineWidth: 4)
+                    Circle()
+                        .trim(from: 0, to: status.healthPercent / 100.0)
+                        .stroke(status.healthPercent >= 80 ? Brand.accent : healthColor(status.healthPercent),
+                                style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    VStack(spacing: 0) {
+                        Text("\(Int(status.healthPercent))%")
+                            .scaledFont(size: 12, weight: .semibold, monospacedDigit: true)
+                        Text("Health")
+                            .scaledFont(size: 8, weight: .medium)
+                            .foregroundStyle(.secondary)
                     }
                 }
+                .frame(width: 50, height: 50)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 4)
     }
 
-    // MARK: - Mode Selector
+    // MARK: - Limit card
 
-    private var modeSelector: some View {
-        HStack(spacing: 4) {
-            ForEach(WattlyMode.selectableModes, id: \.rawValue) { mode in
-                Button {
-                    withAnimation(.snappy(duration: 0.22)) {
-                        viewModel.setMode(mode)
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: mode.iconName)
-                            .scaledFont(.caption2, weight: .semibold)
-                        Text(localized: mode.displayName)
-                            .scaledFont(.caption, weight: .medium)
-                            .lineLimit(1)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(viewModel.currentMode == mode
-                                  ? .white.opacity(0.1)
-                                  : .white.opacity(0.04))
-                    )
-                    .foregroundStyle(viewModel.currentMode == mode ? .primary : .secondary)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    // MARK: - Quick Actions
-
-    @ViewBuilder
-    private var quickActions: some View {
-        let hasAny = viewModel.canChargeByMorning || viewModel.canPauseTonight || viewModel.canChargeToFullNow
-        if hasAny {
-            HStack(spacing: 4) {
-                if viewModel.canChargeToFullNow {
-                    quickActionButton(icon: "bolt.fill", label: "Full now") {
-                        viewModel.chargeToFullNow()
-                    }
-                }
-                if viewModel.canChargeByMorning {
-                    quickActionButton(icon: "sunrise.fill", label: "By morning") {
-                        viewModel.chargeByTomorrowMorning()
-                    }
-                }
-                if viewModel.canPauseTonight {
-                    quickActionButton(icon: "moon.fill", label: "Pause tonight") {
-                        viewModel.pauseChargingTonight()
-                    }
-                }
-            }
-        }
-    }
-
-    private func quickActionButton(icon: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .scaledFont(.caption2)
-                Text(localized: label)
-                    .scaledFont(.caption, weight: .medium)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(.white.opacity(0.04))
-            )
-            .foregroundStyle(.secondary)
-        }
-        .buttonStyle(.plain)
-    }
-
-    // MARK: - Controls
-
-    private var controlContent: some View {
+    private var limitCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Toolbar: Limit badge + Discharge + Top Up + stats
-            HStack(spacing: 6) {
-                // Limit badge
-                Text("Limit: \(viewModel.chargeLimitPercent)%")
-                    .scaledFont(.caption, weight: .medium)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(.white.opacity(0.06), in: Capsule())
-
+            HStack(alignment: .firstTextBaseline) {
+                Text("Charge Limit")
+                    .scaledFont(.callout, weight: .semibold)
                 Spacer()
-
-                // Discharge button
-                if viewModel.supportsDischarge && viewModel.chargeControlEnabled
+                if viewModel.chargeControlEnabled && viewModel.supportsDischarge
                     && viewModel.controlState?.isDischarging != true {
                     Button {
                         viewModel.updateDischargeEnabled(true)
                     } label: {
-                        HStack(spacing: 4) {
-                            Text("Discharge")
-                            Image(systemName: "minus.circle")
-                        }
-                        .scaledFont(.caption, weight: .medium)
+                        Label("Discharge", systemImage: "arrow.down")
+                            .lineLimit(1)
+                            .fixedSize()
                     }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(.white.opacity(0.06), in: Capsule())
-                    .foregroundStyle(.secondary)
+                    .buttonStyle(.capsuleSmall)
                     .disabled(!viewModel.canStartDischarge)
-                    .opacity(viewModel.canStartDischarge ? 1.0 : 0.5)
+                    .help("Drain back to the limit while plugged in")
                 }
-
-                // Top Up button
-                if viewModel.chargeControlEnabled
-                    && viewModel.chargeLimitPercent < 100
-                    && viewModel.batteryStatus?.isACConnected == true
-                    && viewModel.chargeOverride == nil {
-                    Button {
-                        viewModel.startTopUp()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text("Top Up")
-                            Image(systemName: "plus.circle")
-                        }
-                        .scaledFont(.caption, weight: .medium)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(.white.opacity(0.06), in: Capsule())
-                    .foregroundStyle(.secondary)
-                }
-
-                // Stats button
-                Button {
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        showStats.toggle()
-                    }
-                } label: {
-                    Image(systemName: "square.grid.2x2")
-                        .scaledFont(.caption)
-                }
-                .buttonStyle(.plain)
-                .padding(7)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
-                .foregroundStyle(.secondary)
             }
 
-            // Charge limit slider
             StyledSlider(
                 value: Binding(
                     get: { Double(viewModel.chargeLimitPercent) },
@@ -348,66 +194,73 @@ struct CompactPopover: View {
                 suffix: "%"
             )
 
-            // Condensed status
             condensedStatus
 
-            // Warning details (expandable)
             if shouldOfferWarningDetails {
                 warningToggleRow
             }
-
             if showWarnings {
                 reasonDisplay
             }
+        }
+        .padding(14)
+        .glassCard(.subtle)
+    }
 
-            // Timeline
-            if showTimeline {
-                CompactTimelineView(events: viewModel.recentTimelineEvents)
-                    .padding(.top, 2)
+    // MARK: - Mode card
+
+    private var modeCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PillSegmentedPicker(
+                selection: Binding(
+                    get: { viewModel.currentMode },
+                    set: { mode in withAnimation(.snappy(duration: 0.22)) { viewModel.setMode(mode) } }
+                ),
+                options: WattlyMode.selectableModes,
+                label: { $0.displayName }
+            )
+            .frame(maxWidth: .infinity)
+
+            let actions = quickActionItems
+            if !actions.isEmpty {
+                HStack(spacing: 6) {
+                    ForEach(actions, id: \.label) { item in
+                        Button(action: item.action) {
+                            Label { Text(localized: item.label) } icon: { Image(systemName: item.icon) }
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.capsuleSmall)
+                    }
+                }
             }
         }
+        .padding(12)
+        .glassCard(.subtle)
     }
 
-    // MARK: - Status Badges
-
-    private func badge(icon: String, text: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon)
-                .scaledFont(.caption2, weight: .semibold)
-            Text(localized: text)
-                .scaledFont(.caption, weight: .medium)
-        }
-        .foregroundStyle(.primary)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(.white.opacity(0.06), in: Capsule())
+    private struct QuickAction {
+        let icon: String
+        let label: String
+        let action: () -> Void
     }
 
-    private var trustBadge: some View {
-        Group {
-            if !viewModel.chargeControlEnabled {
-                trustPill(icon: "circle", color: .secondary, text: "Read-only")
-            } else if viewModel.controlState?.confidence == .degraded {
-                trustPill(icon: "exclamationmark.triangle.fill", color: .yellow, text: "Override")
-            } else if viewModel.controlState?.confidence == .full {
-                trustPill(icon: "checkmark.circle.fill", color: .green, text: "Controlled")
-            } else {
-                trustPill(icon: "circle", color: .secondary, text: "Read-only")
-            }
+    /// One-tap actions that apply right now (each hides when it doesn't).
+    private var quickActionItems: [QuickAction] {
+        var items: [QuickAction] = []
+        if viewModel.chargeControlEnabled, viewModel.chargeLimitPercent < 100,
+           viewModel.batteryStatus?.isACConnected == true, viewModel.chargeOverride == nil {
+            items.append(QuickAction(icon: "bolt.fill", label: "Top Up") { viewModel.startTopUp() })
+        } else if viewModel.canChargeToFullNow {
+            items.append(QuickAction(icon: "bolt.fill", label: "Full now") { viewModel.chargeToFullNow() })
         }
-    }
-
-    private func trustPill(icon: String, color: Color, text: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon)
-                .scaledFont(.caption2, weight: .semibold)
-            Text(localized: text)
-                .scaledFont(.caption, weight: .medium)
+        if viewModel.canChargeByMorning {
+            items.append(QuickAction(icon: "sunrise.fill", label: "By morning") { viewModel.chargeByTomorrowMorning() })
         }
-        .foregroundStyle(color)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(color.opacity(0.1), in: Capsule())
+        if viewModel.canPauseTonight {
+            items.append(QuickAction(icon: "moon.fill", label: "Pause tonight") { viewModel.pauseChargingTonight() })
+        }
+        return items
     }
 
     // MARK: - Condensed Status
@@ -538,7 +391,8 @@ struct CompactPopover: View {
             }
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: showWarnings ? "chevron.down.circle.fill" : "exclamationmark.triangle.fill")
+                Image(systemName: showWarnings ? "chevron.down.circle"
+                      : (viewModel.controlState?.confidence == .degraded ? "exclamationmark.triangle.fill" : "info.circle"))
                     .scaledFont(.caption)
                     .foregroundStyle(viewModel.controlState?.confidence == .degraded ? .yellow : .secondary)
                 Text(showWarnings ? "Hide details" : "Show details")
@@ -600,20 +454,9 @@ struct CompactPopover: View {
 
             // Back to controls
             HStack {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        showStats = false
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "chevron.left")
-                            .scaledFont(.caption)
-                        Text("Back")
-                            .scaledFont(.caption)
-                    }
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                Text("Activity")
+                    .scaledFont(.caption, weight: .medium)
+                    .foregroundStyle(.secondary)
                 Spacer()
 
                 Button {
@@ -714,6 +557,21 @@ struct CompactPopover: View {
             Spacer()
 
             Button {
+                withAnimation(.easeInOut(duration: 0.15)) { showStats.toggle() }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: showStats ? "slider.horizontal.3" : "chart.bar.xaxis")
+                        .scaledFont(.caption)
+                    Text(showStats ? "Controls" : "Details")
+                        .scaledFont(.caption)
+                }
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(showStats ? AnyShapeStyle(Brand.greenBright) : AnyShapeStyle(.secondary))
+
+            Spacer()
+
+            Button {
                 viewModel.onQuit()
                 NSApp.terminate(nil)
             } label: {
@@ -727,8 +585,7 @@ struct CompactPopover: View {
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 6)
     }
 
     // MARK: - Helpers
