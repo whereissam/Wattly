@@ -40,6 +40,49 @@ struct CompactPopover: View {
         if viewModel.managedPolicy.isManaged {
             banner(icon: "lock.fill", text: "Managed by your organization", tint: .secondary)
         }
+
+        if viewModel.hasSessionConflict {
+            HStack(spacing: 6) {
+                Image(systemName: "person.2.fill")
+                    .foregroundStyle(.secondary)
+                Text("Another session is controlling charging")
+                    .scaledFont(.caption)
+                Spacer(minLength: 6)
+                Button("Take Control") {
+                    viewModel.takeSessionControl()
+                }
+                .buttonStyle(.capsuleProminentSmall)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+
+        if viewModel.controlState?.isHeatProtectionActive == true {
+            banner(icon: "thermometer.sun.fill", text: "Heat protection active — charging paused", tint: .red)
+        }
+
+        if viewModel.isCalibrating, let calState = viewModel.calibrationState {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .foregroundStyle(Brand.greenBright)
+                    Text(calState.phaseDescription)
+                        .scaledFont(.caption, weight: .medium)
+                }
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.primary.opacity(0.08))
+                        Capsule().fill(Brand.accentFill)
+                            .frame(width: max(6, proxy.size.width * min(max(calState.progress, 0), 1)))
+                    }
+                }
+                .frame(height: 5)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
     }
 
     private func banner(icon: String, text: String, tint: Color) -> some View {
