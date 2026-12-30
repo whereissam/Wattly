@@ -20,6 +20,7 @@ struct ChargeControlView: View {
                     sailingBlock
                     heatBlock
                     topUpBlock
+                    learnedTopUpBlock
                     calibrationBlock
                 }
                 .padding(.horizontal, 22)
@@ -208,7 +209,10 @@ struct ChargeControlView: View {
                 }
             }
             panel {
-                if let override = viewModel.chargeOverride {
+                if let override = viewModel.chargeOverride, let readyBy = override.readyBy {
+                    panelText(String(localized: "Learned top-up: full by \(readyBy.formatted(date: .omitted, time: .shortened)). Back to \(override.previousLimit)% when you unplug."),
+                              tint: .orange)
+                } else if let override = viewModel.chargeOverride {
                     panelText(override.mode == .untilUnplug
                               ? String(localized: "Charging to 100% now. It returns to \(override.previousLimit)% after unplug.")
                               : String(localized: "Charging to 100% now. \(override.remainingDescription)"),
@@ -220,6 +224,46 @@ struct ChargeControlView: View {
                 }
             }
         }
+    }
+
+    // MARK: - Learned Top Up
+
+    private var learnedTopUpBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            row(icon: "sunrise", title: "Learned Top Up",
+                tip: "Wattly learns when you usually unplug in the morning (weekdays and weekends apart) and charges to 100% just before, so the battery isn't kept full all night. Back to your limit when you unplug.") {
+                ControlSwitch(isOn: Binding(get: { viewModel.learnedTopUpEnabled },
+                                            set: { viewModel.setLearnedTopUpEnabled($0) }),
+                              disabled: !viewModel.experimentalEnabled, tint: Brand.accent)
+            }
+            panel {
+                VStack(spacing: 6) {
+                    panelText(learnedStatus)
+                    if viewModel.learnedTopUpEnabled, viewModel.helperInstalled, viewModel.helperVersionMismatch {
+                        panelText(String(localized: "Reinstall the helper (General) so this also works while the Mac sleeps."),
+                                  tint: .orange)
+                    }
+                }
+            }
+        }
+    }
+
+    private var learnedStatus: String {
+        let time: (Date) -> String = { $0.formatted(date: .omitted, time: .shortened) }
+        if let override = viewModel.chargeOverride, let readyBy = override.readyBy {
+            return String(localized: "Charging to 100% for \(time(readyBy)), when you usually unplug.")
+        }
+        guard let unplug = viewModel.nextLearnedUnplug else {
+            let n = viewModel.learnedMorningsRecorded
+            return String(localized: "Learning when you unplug: \(n) of \(UnplugPattern.requiredMornings) mornings so far.")
+        }
+        let day = Calendar.current.isDateInToday(unplug) ? String(localized: "today") : String(localized: "tomorrow")
+        guard viewModel.learnedTopUpEnabled else {
+            return String(localized: "You usually unplug around \(time(unplug)). Turn this on to be full by then.")
+        }
+        let percent = min(viewModel.batteryStatus?.currentPercent ?? viewModel.chargeLimitPercent, viewModel.chargeLimitPercent)
+        let start = unplug.addingTimeInterval(-UnplugPattern.leadTime(fromPercent: percent))
+        return String(localized: "Next: full by \(time(unplug)) \(day). Charging starts around \(time(start)).")
     }
 
     // MARK: - Calibration

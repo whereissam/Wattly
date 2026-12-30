@@ -13,6 +13,13 @@ public struct WidgetSharedState: Codable, Sendable {
     public var confidenceDegraded: Bool
     public var batteryAge: String?
     public var updatedAt: Date
+    // Optional so state files written by older versions still decode.
+    /// A top-up (to 100%) is active.
+    public var topUpActive: Bool?
+    /// Automatic Discharge is turned on.
+    public var dischargeEnabled: Bool?
+    /// This Mac can discharge while plugged in.
+    public var supportsDischarge: Bool?
 
     public init(
         chargeLimitPercent: Int = 80,

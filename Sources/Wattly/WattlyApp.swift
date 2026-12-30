@@ -31,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         setupStatusItem()
         startUpdateLoop()
+        applyHotKeys()
         print("[Wattly] setupStatusItem done, statusItem=\(statusItem != nil), button=\(statusItem?.button != nil)")
         print("[Wattly] statusItem.isVisible=\(statusItem.isVisible)")
         print("[Wattly] button.window=\(statusItem.button?.window?.frame ?? .zero)")
@@ -104,6 +105,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Delay the first update to ensure the button is established in the menu bar
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
             self?.updateStatusItemButton()
+        }
+    }
+
+    // MARK: - Keyboard Shortcuts
+
+    /// Register or remove the global shortcuts to match the setting.
+    func applyHotKeys() {
+        GlobalHotKeys.shared.setEnabled(viewModel.globalShortcutsEnabled) { [weak self] action in
+            self?.performHotKey(action)
+        }
+    }
+
+    private func performHotKey(_ action: GlobalHotKeys.Action) {
+        switch action {
+        case .togglePopover:
+            NSApp.activate(ignoringOtherApps: true)
+            togglePopover(nil)
+        case .toggleChargeControl:
+            viewModel.setExperimentalEnabled(!viewModel.experimentalEnabled)
+            updateStatusItemButton()
+        case .toggleTopUp:
+            viewModel.handleWidgetCommand(.toggleTopUp)
+            updateStatusItemButton()
         }
     }
 

@@ -100,6 +100,38 @@ public final class ScheduleController: @unchecked Sendable {
         cleanUpOneTimeEntries()
     }
 
+    /// The next time, within 24 h, that a schedule raises the limit (a charge
+    /// window opening, or a ready-by charge starting), so charging can be
+    /// allowed then even if the Mac is asleep.
+    public func nextChargeStart(after now: Date = Date(), calendar: Calendar = .current) -> Date? {
+        lock.lock()
+        let entries = self.entries.filter(\.enabled)
+        lock.unlock()
+        let currentPercent = batteryStatusProvider?().percent ?? 100
+        let today = calendar.startOfDay(for: now)
+        var best: Date?
+        for offset in 0...1 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  let weekday = Weekday(rawValue: calendar.component(.weekday, from: day)) else { continue }
+            for entry in entries where entry.days.contains(weekday) && entry.targetPercent > entry.outsidePercent {
+                let startMinute: Int
+                switch entry.mode {
+                case .window:
+                    startMinute = minutesFrom(entry.startTime)
+                case .readyBy:
+                    let needed = max(0, entry.targetPercent - currentPercent)
+                    guard needed > 0 else { continue }
+                    startMinute = minutesFrom(entry.endTime)
+                        - estimateChargeMinutes(percentNeeded: needed, currentPercent: currentPercent, minutesToFull: nil)
+                }
+                guard let start = calendar.date(byAdding: .minute, value: startMinute, to: day),
+                      start > now, start.timeIntervalSince(now) <= 24 * 3600 else { continue }
+                if best.map({ start < $0 }) ?? true { best = start }
+            }
+        }
+        return best
+    }
+
     private func resolveLimit(entry: ScheduleEntry, currentMinutes: Int) -> Int? {
         switch entry.mode {
         case .window:
