@@ -7,6 +7,7 @@ import BatteryKit
 struct DashboardView: View {
     @ObservedObject var viewModel: AppViewModel
     @State private var isPresented = false
+    @AppStorage("dashboardHistoryRange") private var range: HistoryRange = .sixHours
 
     var body: some View {
         GeometryReader { proxy in
@@ -17,33 +18,43 @@ struct DashboardView: View {
                     .ignoresSafeArea()
 
                 ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 16) {
                         dashboardHero
                             .modifier(DashboardRevealModifier(index: 0, isPresented: isPresented))
 
-                        // Full width: the diagram needs horizontal room for its labels.
-                        if let status = viewModel.batteryStatus {
-                            dashboardCard(index: 1) { powerFlowCard(status) }
-                        }
-
-                        MasonryLayout(columns: columns, spacing: 18) {
+                        // Facts as label/value rows, the way a spec sheet reads.
+                        MasonryLayout(columns: columns, spacing: 16) {
                             dashboardCard(index: 1) { batterySpecsCard }
                             dashboardCard(index: 2) { healthCard }
                             dashboardCard(index: 3) { powerAdapterCard }
+                        }
 
-                            dashboardCard(index: 5) { timeRemainingCard }
-                            dashboardCard(index: 6) { cyclesCard }
+                        HStack {
+                            SectionHeader(Image(systemName: "chart.xyaxis.line"), "History")
+                            Spacer()
+                            PillSegmentedPicker(selection: $range, options: HistoryRange.allCases,
+                                                label: { $0.label })
+                        }
+                        .padding(.top, 4)
 
-                            dashboardCard(index: 8) { temperatureCard }
-                            // Hidden when the draw can't be measured (on the adapter
-                            // without SMC power keys); the Power Flow card explains why.
-                            if let status = viewModel.batteryStatus, PowerFlowData.from(status).systemWattsKnown {
-                                dashboardCard(index: 9) { powerConsumptionCard }
+                        // Value on top, chart underneath.
+                        MasonryLayout(columns: min(columns, 2), spacing: 16) {
+                            dashboardCard(index: 4) { levelChartCard }
+                            dashboardCard(index: 5) { temperatureChartCard }
+                            dashboardCard(index: 6) { powerChartCard }
+                            dashboardCard(index: 7) { capacityChartCard }
+                        }
+
+                        if let flow = viewModel.powerFlow {
+                            dashboardCard(index: 8) {
+                                MetricCard(title: "Power Flow", icon: Image(systemName: "arrow.left.arrow.right"), iconColor: .teal) {
+                                    PowerFlowView(data: flow)
+                                }
                             }
+                        }
 
-                            dashboardCard(index: 10) { lastCalibrationCard }
-                            dashboardCard(index: 11) { maximumCapacityCard }
-                            dashboardCard(index: 12) { chargeStatusCard }
+                        MasonryLayout(columns: columns, spacing: 16) {
+                            dashboardCard(index: 9) { lastCalibrationCard }
                         }
                     }
                     .padding(.horizontal, 20)
@@ -61,232 +72,303 @@ struct DashboardView: View {
         }
     }
 
-    // MARK: - Row 1
+    // MARK: - Spec sheets
 
     private var batterySpecsCard: some View {
-        MetricCard(title: "Battery Specs", icon: Image(systemName: "cpu"), iconColor: .purple) {
-            VStack(alignment: .leading, spacing: 6) {
-                specRow("Model", viewModel.hardwareInfo?.modelIdentifier ?? "Unknown")
-                specRow("Chip", viewModel.hardwareInfo?.chipName ?? "Unknown")
-                if let mfg = viewModel.batteryStatus?.manufactureDate {
-                    specRow("Manufactured", mfg.formatted(date: .abbreviated, time: .omitted))
-                }
-                if let age = viewModel.batteryAge {
-                    specRow("Battery Age", age)
+        MetricCard(title: "Battery Specs", icon: Image(systemName: "bolt.fill"), iconColor: .secondary) {
+            VStack(alignment: .leading, spacing: 7) {
+                if let status = viewModel.batteryStatus {
+                    specRow("Current", String(format: "%.2f A", status.amperage / 1000))
+                    specRow("Voltage", String(format: "%.2f V", status.voltage))
+                    specRow("Power", String(format: "%.2f W", status.voltage * status.amperage / 1000))
+                    if let flow = viewModel.powerFlow, flow.systemWattsKnown {
+                        specRow("System load", String(format: "%.1f W", flow.systemWatts))
+                    }
+                    specRow("Battery charge", "\(status.maxCapacity * status.currentPercent / 100) mAh")
+                    specRow(timeLabel, timeValue)
+                    specRow("Low Power Mode",
+                            ProcessInfo.processInfo.isLowPowerModeEnabled ? "On" : "Off")
+                } else {
+                    Text("Reading battery…").scaledFont(.caption).foregroundStyle(.secondary)
                 }
             }
         }
     }
 
     private var healthCard: some View {
-        MetricCard(title: "Battery Health", icon: Image(lucide: Lucide.heartPulse), iconColor: healthColor) {
-            VStack(alignment: .leading, spacing: 4) {
-                primaryValue(
-                    viewModel.batteryStatus.map { String(format: "%.1f%%", $0.healthPercent) } ?? "--"
-                )
-
+        MetricCard(title: "Battery Health", icon: Image(lucide: Lucide.heartPulse), iconColor: .secondary) {
+            VStack(alignment: .leading, spacing: 7) {
                 if let status = viewModel.batteryStatus {
-                    dashboardProgress(value: min(status.healthPercent, 100), total: 100,
-                                      tint: status.healthPercent >= 80 ? Brand.accent : healthColor)
-                        .padding(.vertical, 4)
-
-                    Text("\(status.maxCapacity) / \(status.designCapacity) mAh")
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
+                    specRow("Design capacity", "\(status.designCapacity) mAh")
+                    specRow("Maximum capacity", "\(status.maxCapacity) mAh")
+                    specRow("Health", String(format: "%.1f%%", status.healthPercent))
+                    specRow("Cycle count", "\(status.cycleCount)")
+                    if let mfg = status.manufactureDate {
+                        specRow("Manufactured", mfg.formatted(date: .abbreviated, time: .omitted))
+                    }
+                    if let age = viewModel.batteryAge {
+                        specRow("Battery Age", age)
+                    }
                 }
-
-
+                specRow("Model", viewModel.hardwareInfo?.modelIdentifier ?? "Unknown")
+                specRow("Chip", viewModel.hardwareInfo?.chipName ?? "Unknown")
             }
         }
     }
-
 
     private var powerAdapterCard: some View {
-        MetricCard(title: "Power Adapter", icon: Image(systemName: "powerplug.fill"), iconColor: .green) {
-            VStack(alignment: .leading, spacing: 6) {
-                if viewModel.batteryStatus?.isACConnected == true {
-                    if let name = viewModel.batteryStatus?.adapterName, !name.isEmpty {
-                        Text(verbatim: name)
-                            .scaledFont(.callout, weight: .medium)
+        MetricCard(title: "Power Adapter", icon: Image(systemName: "powerplug.fill"), iconColor: .secondary) {
+            VStack(alignment: .leading, spacing: 7) {
+                if viewModel.isAdapterPluggedIn, let status = viewModel.batteryStatus {
+                    specRow("State", viewModel.controlState?.isDischarging == true
+                            ? "Plugged in, paused" : "Supplying power")
+                    if let name = status.adapterName?.trimmingCharacters(in: .whitespaces), !name.isEmpty {
+                        specRow("Name", name)
                     }
-                    if let watts = viewModel.batteryStatus?.adapterWatts {
-                        primaryValue(String(format: "%.0fW", watts))
+                    if let watts = status.adapterWatts {
+                        specRow("Rated", String(format: "%.0f W", watts))
                     }
-                    if let v = viewModel.batteryStatus?.adapterVoltage,
-                       let a = viewModel.batteryStatus?.adapterAmperage {
-                        Text(String(format: "%.1fV / %.1fA", v, a))
-                            .scaledFont(.caption)
-                            .foregroundStyle(.secondary)
+                    if let v = status.adapterVoltage {
+                        specRow("Voltage", String(format: "%.1f V", v))
+                    }
+                    if let a = status.adapterAmperage {
+                        specRow("Current", String(format: "%.2f A", a))
                     }
                 } else {
-                    Text("Not Connected")
-                        .scaledFont(size: 20, weight: .medium, design: .rounded)
-                        .foregroundStyle(.secondary)
+                    specRow("State", "Not connected")
                 }
             }
         }
     }
 
-    // MARK: - Row 2
+    private var timeLabel: String {
+        if let ttf = viewModel.batteryStatus?.timeToFull, ttf > 0 { return "Time to full" }
+        return "Time remaining"
+    }
 
-    private var batteryLevelCard: some View {
-        MetricCard(title: "Battery Level", icon: Image(systemName: "battery.100percent"), iconColor: .green) {
-            VStack(alignment: .leading, spacing: 4) {
-                primaryValue("\(viewModel.batteryStatus?.currentPercent ?? 0)%")
+    private var timeValue: String {
+        guard let status = viewModel.batteryStatus else { return "—" }
+        if let ttf = status.timeToFull, ttf > 0 { return formatMinutes(ttf) }
+        if let tte = status.timeToEmpty, tte > 0 { return formatMinutes(tte) }
+        if viewModel.controlState?.isDischarging == true { return String(localized: "Draining to limit") }
+        if status.isACConnected { return status.isCharging ? String(localized: "Calculating…") : String(localized: "Not charging") }
+        return String(localized: "Calculating…")
+    }
 
-                HStack(spacing: 4) {
-                    Image(systemName: viewModel.batteryStatus?.isACConnected == true
-                          ? "powerplug.fill" : "battery.100percent")
-                        .scaledFont(.caption2)
-                        .foregroundStyle(.secondary)
-                    Text(viewModel.batteryStatus?.powerSourceDescription ?? "Unknown")
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
-                }
+    // MARK: - History charts
 
-                if viewModel.chargeControlEnabled {
-                    Text("Limit: \(viewModel.chargeLimitPercent)%")
-                        .scaledFont(.caption)
-                        .foregroundStyle(Brand.accent)
-                }
+    enum HistoryRange: String, CaseIterable, Identifiable {
+        case hour, sixHours, day
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .hour: return "1 h"
+            case .sixHours: return "6 h"
+            case .day: return "24 h"
+            }
+        }
+        var seconds: TimeInterval {
+            switch self {
+            case .hour: return 3600
+            case .sixHours: return 6 * 3600
+            case .day: return 24 * 3600
             }
         }
     }
 
-    private var timeRemainingCard: some View {
-        MetricCard(title: "Time Remaining", icon: Image(lucide: Lucide.clock), iconColor: .indigo) {
-            VStack(alignment: .leading, spacing: 4) {
-                if let ttf = viewModel.batteryStatus?.timeToFull, ttf > 0 {
-                    primaryValue(formatMinutes(ttf))
-                    Text("until full")
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
-                } else if let tte = viewModel.batteryStatus?.timeToEmpty, tte > 0 {
-                    primaryValue(formatMinutes(tte))
-                    Text("until empty")
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    primaryValue("--")
-                    Text(localized: timeRemainingCaption)
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
+    private var rangedSamples: [LiveSample] {
+        let cutoff = Date().addingTimeInterval(-range.seconds)
+        return viewModel.liveSamples.filter { $0.date >= cutoff }
     }
 
-    /// Caption under "--" when macOS gives no time estimate.
-    private var timeRemainingCaption: String {
-        guard let status = viewModel.batteryStatus else { return "Calculating..." }
-        guard status.isACConnected else { return "Calculating..." }
-        if status.currentPercent >= 100 { return "Fully charged" }
-        return status.isCharging ? "Calculating..." : "On power adapter, not charging"
-    }
-
-    private var cyclesCard: some View {
-        MetricCard(title: "Battery Cycles", icon: Image(lucide: Lucide.rotateCcw), iconColor: .blue) {
-            VStack(alignment: .leading, spacing: 4) {
-                primaryValue("\(viewModel.batteryStatus?.cycleCount ?? 0)")
-
-                Text("of ~1000 recommended")
-                    .scaledFont(.caption)
-                    .foregroundStyle(.secondary)
-
-                if let delta = BatteryHistory.shared.cyclesDelta(days: 30) {
-                    Text("+\(delta) in 30 days")
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-            }
-        }
-    }
-
-
-    // MARK: - Row 3
-
-    private func powerFlowCard(_ status: BatteryStatus) -> some View {
-        MetricCard(title: "Power Flow", icon: Image(systemName: "arrow.left.arrow.right"), iconColor: .teal) {
-            PowerFlowView(data: PowerFlowData.from(status))
-        }
-    }
-
-    private var temperatureCard: some View {
-        MetricCard(title: "Battery Temperature", icon: Image(systemName: "thermometer.medium"), iconColor: tempColor) {
-            VStack(alignment: .leading, spacing: 4) {
-                if let temp = viewModel.batteryStatus?.temperature, temp > 0 {
-                    primaryValue(String(format: "%.1f\u{00B0}C", temp))
-
-                    Text(localized: temperatureLabel(temp))
-                        .scaledFont(.caption)
-                        .foregroundStyle(tempColor)
-                } else {
-                    primaryValue("--")
-                }
-            }
-        }
-    }
-
-    private var powerConsumptionCard: some View {
-        MetricCard(title: "Power Consumption", icon: Image(lucide: Lucide.gauge), iconColor: .secondary) {
-            VStack(alignment: .leading, spacing: 4) {
-                if let status = viewModel.batteryStatus {
-                    let flow = PowerFlowData.from(status)
-                    if flow.systemWattsKnown {
-                        primaryValue(String(format: "%.1f W", flow.systemWatts))
-                        Text("System draw")
-                            .scaledFont(.caption)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        primaryValue("—")
-                        Text("Not measurable while on the power adapter")
-                            .scaledFont(.caption)
-                            .foregroundStyle(.secondary)
+    private var levelChartCard: some View {
+        chartCard(title: "Battery Level", value: "\(viewModel.batteryStatus?.currentPercent ?? 0)%",
+                  detail: viewModel.chargeControlEnabled ? String(localized: "Limit \(viewModel.chargeLimitPercent)%") : nil) {
+            let samples = rangedSamples
+            if samples.count >= 2 {
+                Chart {
+                    ForEach(samples, id: \.date) { s in
+                        AreaMark(x: .value("Time", s.date), y: .value("Level", s.percent))
+                            .foregroundStyle(areaFill)
+                            .interpolationMethod(.monotone)
+                        LineMark(x: .value("Time", s.date), y: .value("Level", s.percent))
+                            .foregroundStyle(Brand.greenBright)
+                            .lineStyle(StrokeStyle(lineWidth: 2))
+                            .interpolationMethod(.monotone)
                     }
-
-                    Text(String(format: "%.2fV / %.0f mA", status.voltage, status.amperage))
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    primaryValue("-- W")
+                    if viewModel.chargeControlEnabled {
+                        RuleMark(y: .value("Limit", viewModel.chargeLimitPercent))
+                            .foregroundStyle(Color.orange.opacity(0.8))
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    }
                 }
-
-                powerHistorySparkline
+                .chartYScale(domain: 0...100)
+                .chartYAxis { percentAxis([0, 50, 100]) }
+                .chartXAxis { timeAxis }
+            } else {
+                collectingPlaceholder
             }
         }
     }
 
-    @ViewBuilder
-    private var powerHistorySparkline: some View {
-        let samples = PowerHistory.shared.recentHours(24)
-        if samples.count >= 2 {
-            VStack(alignment: .leading, spacing: 2) {
-                Chart(samples, id: \.hourStart) { sample in
-                    AreaMark(
-                        x: .value("Hour", sample.hourStart),
-                        y: .value("Watts", sample.averageWatts)
-                    )
-                    .foregroundStyle(LinearGradient(colors: [Brand.accent.opacity(0.28), Brand.accent.opacity(0.02)],
-                                                    startPoint: .top, endPoint: .bottom))
-                    LineMark(
-                        x: .value("Hour", sample.hourStart),
-                        y: .value("Watts", sample.averageWatts)
-                    )
-                    .foregroundStyle(Brand.accent)
-                    .lineStyle(StrokeStyle(lineWidth: 1.5))
+    private var temperatureChartCard: some View {
+        chartCard(title: "Battery Temperature", value: heroTemperatureValue,
+                  detail: viewModel.batteryStatus.map { temperatureLabel($0.temperature) }) {
+            let samples = rangedSamples.filter { $0.temperature > 0 }
+            if samples.count >= 2 {
+                let temps = samples.map(\.temperature)
+                let lo = floor((temps.min() ?? 20) - 2), hi = ceil((temps.max() ?? 40) + 2)
+                Chart(samples, id: \.date) { s in
+                    LineMark(x: .value("Time", s.date), y: .value("°C", s.temperature))
+                        .foregroundStyle(Brand.greenBright)
+                        .lineStyle(StrokeStyle(lineWidth: 2))
+                        .interpolationMethod(.monotone)
                 }
-                .chartXAxis(.hidden)
-                .chartYAxis(.hidden)
-                .frame(height: 40)
-
-                if let avg = PowerHistory.shared.averageWatts(overLast: 24) {
-                    Text(String(format: String(localized: "Last 24h avg: %.1f W"), avg))
-                        .scaledFont(.caption2)
-                        .foregroundStyle(.secondary)
+                .chartYScale(domain: lo...hi)
+                .chartYAxis {
+                    AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { v in
+                        AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
+                        AxisValueLabel { if let d = v.as(Double.self) { Text("\(Int(d))°") } }
+                    }
                 }
+                .chartXAxis { timeAxis }
+            } else {
+                collectingPlaceholder
             }
         }
+    }
+
+    private var powerChartCard: some View {
+        let flow = viewModel.powerFlow
+        let value = (flow?.systemWattsKnown == true) ? String(format: "%.1f W", flow!.systemWatts) : "—"
+        return chartCard(title: "Power Consumption", value: value,
+                         detail: flow?.systemWattsKnown == true ? nil : String(localized: "Not measurable on the adapter")) {
+            let samples = rangedSamples.compactMap { s in s.watts.map { (s.date, $0) } }
+            if samples.count >= 2 {
+                let avg = samples.map(\.1).reduce(0, +) / Double(samples.count)
+                Chart {
+                    ForEach(samples, id: \.0) { s in
+                        AreaMark(x: .value("Time", s.0), y: .value("W", s.1))
+                            .foregroundStyle(areaFill)
+                            .interpolationMethod(.monotone)
+                        LineMark(x: .value("Time", s.0), y: .value("W", s.1))
+                            .foregroundStyle(Brand.greenBright)
+                            .lineStyle(StrokeStyle(lineWidth: 2))
+                            .interpolationMethod(.monotone)
+                    }
+                    RuleMark(y: .value("Average", avg))
+                        .foregroundStyle(Color.orange.opacity(0.8))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .annotation(position: .top, alignment: .trailing) {
+                            Text(String(format: String(localized: "avg %.1f W"), avg))
+                                .scaledFont(.caption2, monospacedDigit: true)
+                                .foregroundStyle(.orange)
+                        }
+                }
+                .chartYAxis {
+                    AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { v in
+                        AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
+                        AxisValueLabel { if let d = v.as(Double.self) { Text("\(Int(d)) W") } }
+                    }
+                }
+                .chartXAxis { timeAxis }
+            } else {
+                collectingPlaceholder
+            }
+        }
+    }
+
+    private var capacityChartCard: some View {
+        chartCard(title: "Maximum Capacity",
+                  value: viewModel.batteryStatus.map { String(format: "%.1f%%", $0.healthPercent) } ?? "--",
+                  detail: viewModel.batteryStatus.map { "\($0.maxCapacity) / \($0.designCapacity) mAh" }) {
+            let samples = BatteryHistory.shared.allSamples.suffix(90)
+            if samples.count >= 2 {
+                let values = samples.map(\.healthPercent)
+                let lo = floor((values.min() ?? 80) - 1), hi = min(100, ceil((values.max() ?? 100) + 1))
+                Chart(Array(samples), id: \.date) { s in
+                    LineMark(x: .value("Day", s.date), y: .value("Health", s.healthPercent))
+                        .foregroundStyle(Brand.greenBright)
+                        .lineStyle(StrokeStyle(lineWidth: 2))
+                    PointMark(x: .value("Day", s.date), y: .value("Health", s.healthPercent))
+                        .foregroundStyle(Brand.greenBright)
+                        .symbolSize(14)
+                }
+                .chartYScale(domain: lo...hi)
+                .chartYAxis {
+                    AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { v in
+                        AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
+                        AxisValueLabel { if let d = v.as(Double.self) { Text("\(Int(d))%") } }
+                    }
+                }
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: 3)) { _ in
+                        AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                    }
+                }
+            } else {
+                collectingPlaceholder
+            }
+        }
+    }
+
+    /// Label + big value + optional detail, with the chart beneath.
+    private func chartCard<ChartContent: View>(title: LocalizedStringKey, value: String, detail: String?,
+                                               @ViewBuilder chart: () -> ChartContent) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .scaledFont(.caption, weight: .medium)
+                        .foregroundStyle(.secondary)
+                    Text(value)
+                        .scaledFont(size: 24, weight: .semibold, design: .rounded, monospacedDigit: true)
+                        .contentTransition(.numericText())
+                        .lineLimit(1)
+                }
+                Spacer()
+                if let detail {
+                    Text(localized: detail)
+                        .scaledFont(.caption, monospacedDigit: true)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            chart()
+                .frame(height: 130)
+        }
+        .glassCard(.standard)
+    }
+
+    private var areaFill: LinearGradient {
+        LinearGradient(colors: [Brand.accent.opacity(0.32), Brand.accent.opacity(0.02)],
+                       startPoint: .top, endPoint: .bottom)
+    }
+
+    private func percentAxis(_ values: [Int]) -> some AxisContent {
+        AxisMarks(position: .leading, values: values) { v in
+            AxisGridLine().foregroundStyle(Color.primary.opacity(0.07))
+            AxisValueLabel { if let d = v.as(Int.self) { Text("\(d)%") } }
+        }
+    }
+
+    private var timeAxis: some AxisContent {
+        AxisMarks(values: .automatic(desiredCount: 3)) { _ in
+            AxisValueLabel(format: .dateTime.hour().minute())
+        }
+    }
+
+    private var collectingPlaceholder: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "chart.line.uptrend.xyaxis")
+                .scaledFont(.title3)
+                .foregroundStyle(.tertiary)
+            Text("Collecting data — a reading every minute")
+                .scaledFont(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     // MARK: - Row 4
@@ -320,67 +402,6 @@ struct DashboardView: View {
                     Text("No calibration recorded")
                         .scaledFont(.caption)
                         .foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-
-    private var maximumCapacityCard: some View {
-        MetricCard(title: "Maximum Capacity", icon: Image(systemName: "battery.100percent.bolt"), iconColor: .mint) {
-            VStack(alignment: .leading, spacing: 4) {
-                if let status = viewModel.batteryStatus {
-                    primaryValue("\(status.maxCapacity) mAh")
-
-                    Text("Design: \(status.designCapacity) mAh")
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
-
-                    let wear = max(0, 100.0 - status.healthPercent)
-                    Text(String(format: String(localized: "%.1f%% wear"), wear))
-                        .scaledFont(.caption)
-                        .foregroundStyle(wear > 20 ? .orange : .secondary)
-                } else {
-                    Text("-- mAh")
-                        .scaledFont(size: 32, weight: .medium, design: .rounded)
-                }
-
-            }
-        }
-    }
-
-
-    private var chargeStatusCard: some View {
-        MetricCard(title: "Charge Status", icon: Image(systemName: "bolt.batteryblock"), iconColor: statusColor) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(localized: chargeStatusLabel)
-                    .scaledFont(size: 20, weight: .medium, design: .rounded)
-
-                if let state = viewModel.controlState {
-                    Text(localized: state.statusDescription)
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
-
-                    if state.confidence == .degraded {
-                        HStack(spacing: 4) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .scaledFont(.caption2)
-                                .foregroundStyle(.yellow)
-                            Text("Confidence degraded")
-                                .scaledFont(.caption2)
-                                .foregroundStyle(.yellow)
-                        }
-                    }
-                }
-
-                if viewModel.controlState?.isHeatProtectionActive == true {
-                    HStack(spacing: 4) {
-                        Image(systemName: "thermometer.sun.fill")
-                            .scaledFont(.caption2)
-                            .foregroundStyle(.red)
-                        Text("Heat protection active")
-                            .scaledFont(.caption2)
-                            .foregroundStyle(.red)
-                    }
                 }
             }
         }
@@ -457,7 +478,7 @@ struct DashboardView: View {
             }
 
             if let adapterWatts = viewModel.batteryStatus?.adapterWatts,
-               viewModel.batteryStatus?.isACConnected == true {
+               viewModel.isAdapterPluggedIn {
                 DashboardStatusPill(title: String(localized: "\(Int(adapterWatts.rounded())) W adapter"), tint: nil)
             }
         }
@@ -524,6 +545,9 @@ struct DashboardView: View {
         if viewModel.controlState?.isHeatProtectionActive == true {
             return "Charging is paused while battery temperature stays elevated."
         }
+        if viewModel.controlState?.isDischarging == true {
+            return "Plugged in, but running on battery until it drops to your limit."
+        }
         if viewModel.controlState?.isInhibiting == true {
             return "Charge limit is holding steady to reduce unnecessary wear."
         }
@@ -560,7 +584,7 @@ struct DashboardView: View {
                 .scaledFont(.caption)
                 .foregroundStyle(.secondary)
             Spacer()
-            Text(value)
+            Text(localized: value)
                 .scaledFont(.caption, weight: .medium)
         }
     }
@@ -594,6 +618,9 @@ struct DashboardView: View {
     private var chargeStatusLabel: String {
         if viewModel.controlState?.isHeatProtectionActive == true {
             return "Paused (Heat)"
+        }
+        if viewModel.controlState?.isDischarging == true {
+            return "Draining to limit"
         }
         if viewModel.controlState?.isInhibiting == true {
             return "Limit Reached"

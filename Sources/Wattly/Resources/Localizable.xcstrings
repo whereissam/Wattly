@@ -131,6 +131,26 @@
         }
       }
     },
+    "1 h": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 小時"
+          }
+        }
+      }
+    },
+    "24 h": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 小時"
+          }
+        }
+      }
+    },
     "6 AM": {
       "localizations": {
         "zh-Hant": {
@@ -147,6 +167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "下午 6 點"
+          }
+        }
+      }
+    },
+    "6 h": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 小時"
           }
         }
       }
@@ -756,7 +786,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "電量"
+            "value": "電池電量"
           }
         }
       }
@@ -857,6 +887,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "已開始電池校正，需要數小時。"
+          }
+        }
+      }
+    },
+    "Battery charge": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池電量"
           }
         }
       }
@@ -1202,6 +1242,16 @@
       }
     },
     "Calculating...": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計算中…"
+          }
+        }
+      }
+    },
+    "Calculating…": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -1971,6 +2021,16 @@
         }
       }
     },
+    "Collecting data — a reading every minute": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收集資料中，每分鐘記錄一次"
+          }
+        }
+      }
+    },
     "Collecting data…": {
       "localizations": {
         "zh-Hant": {
@@ -2241,6 +2301,16 @@
         }
       }
     },
+    "Cycle count": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "循環次數"
+          }
+        }
+      }
+    },
     "Cycles": {
       "localizations": {
         "zh-Hant": {
@@ -2332,6 +2402,16 @@
       }
     },
     "Design": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設計容量"
+          }
+        }
+      }
+    },
+    "Design capacity": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -2517,6 +2597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "接上電源時主動放電回到上限"
+          }
+        }
+      }
+    },
+    "Draining to limit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放電至上限"
           }
         }
       }
@@ -3441,6 +3531,16 @@
         }
       }
     },
+    "History": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歷史"
+          }
+        }
+      }
+    },
     "Hold for\n2 hours": {
       "localizations": {
         "zh-Hant": {
@@ -3861,6 +3961,16 @@
         }
       }
     },
+    "Low Power Mode": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低耗電模式"
+          }
+        }
+      }
+    },
     "MagSafe LED": {
       "localizations": {
         "zh-Hant": {
@@ -3967,6 +4077,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "最長電池壽命"
+          }
+        }
+      }
+    },
+    "Maximum capacity": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大容量"
           }
         }
       }
@@ -4311,12 +4431,42 @@
         }
       }
     },
+    "Not charging": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未充電"
+          }
+        }
+      }
+    },
+    "Not connected": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未連線"
+          }
+        }
+      }
+    },
     "Not enough data yet": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "資料還不夠"
+          }
+        }
+      }
+    },
+    "Not measurable on the adapter": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接上電源時無法量測"
           }
         }
       }
@@ -4487,6 +4637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "關閉"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟"
           }
         }
       }
@@ -4741,6 +4901,16 @@
         }
       }
     },
+    "Paused": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停供電"
+          }
+        }
+      }
+    },
     "Paused (Heat)": {
       "localizations": {
         "zh-Hant": {
@@ -4851,6 +5021,36 @@
         }
       }
     },
+    "Plugged in, but running on battery until it drops to your limit.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已接上電源，但會先用電池，直到降到上限。"
+          }
+        }
+      }
+    },
+    "Plugged in, but running on battery: Wattly is draining it to your charge limit.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已接上電源，但目前用電池供電：Wattly 正把電量放到你設定的上限。"
+          }
+        }
+      }
+    },
+    "Plugged in, paused": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已接上，暫停供電"
+          }
+        }
+      }
+    },
     "Port %lld": {
       "localizations": {
         "zh-Hant": {
@@ -4886,7 +5086,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "電力"
+            "value": "功率"
           }
         }
       }
@@ -4916,7 +5116,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "耗電量"
+            "value": "耗電"
           }
         }
       }
@@ -5091,6 +5291,16 @@
         }
       }
     },
+    "Rated": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "額定功率"
+          }
+        }
+      }
+    },
     "Raw battery gauge reading; macOS shows a smoothed value": {
       "localizations": {
         "zh-Hant": {
@@ -5147,6 +5357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "唯讀：僅監測電池"
+          }
+        }
+      }
+    },
+    "Reading battery…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取電池中…"
           }
         }
       }
@@ -6131,6 +6351,16 @@
         }
       }
     },
+    "State": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態"
+          }
+        }
+      }
+    },
     "Stats": {
       "localizations": {
         "zh-Hant": {
@@ -6191,6 +6421,16 @@
         }
       }
     },
+    "Supplying power": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "供電中"
+          }
+        }
+      }
+    },
     "Support": {
       "localizations": {
         "zh-Hant": {
@@ -6247,6 +6487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "系統耗電"
+          }
+        }
+      }
+    },
+    "System load": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統負載"
           }
         }
       }
@@ -6671,12 +6921,32 @@
         }
       }
     },
+    "Time remaining": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩餘時間"
+          }
+        }
+      }
+    },
     "Time to Full": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "充滿所需時間"
+          }
+        }
+      }
+    },
+    "Time to full": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充滿時間"
           }
         }
       }
@@ -7407,6 +7677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "平均 %.0fW"
+          }
+        }
+      }
+    },
+    "avg %.1f W": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均 %.1f W"
           }
         }
       }

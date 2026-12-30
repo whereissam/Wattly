@@ -120,6 +120,42 @@ final class AppViewModel: ObservableObject {
     /// In-memory ring buffer of recent battery percentages for the menu bar
     /// sparkline. Ephemeral by design — fills as samples arrive, resets on relaunch.
     @Published private(set) var recentBatteryLevels: [Int] = []
+    /// Last 24 h of level / temperature / power for the Overview charts.
+    @Published private(set) var liveSamples: [LiveSample] = LiveHistory.shared.samples()
+    private var liveSampleTask: Task<Void, Never>?
+
+    /// Power flow for the current reading. During a forced discharge macOS
+    /// reports the adapter as gone; we know better, so say it is plugged in.
+    var powerFlow: PowerFlowData? {
+        guard let status = batteryStatus else { return nil }
+        return PowerFlowData.from(status, forcedDischarge: controlState?.isDischarging == true)
+    }
+
+    /// The charger is plugged in, even while Wattly is draining the battery.
+    var isAdapterPluggedIn: Bool {
+        batteryStatus?.isACConnected == true || controlState?.isDischarging == true
+    }
+
+    private func recordLiveSample() {
+        guard let status = batteryStatus, let flow = powerFlow else { return }
+        if LiveHistory.shared.record(status: status, watts: flow.systemWattsKnown ? flow.systemWatts : nil) {
+            liveSamples = LiveHistory.shared.samples()
+        }
+    }
+
+    /// A reading a minute, so the charts fill in even when nothing changes.
+    private func startLiveSampling() {
+        liveSampleTask?.cancel()
+        liveSampleTask = Task { [weak self] in
+            while !Task.isCancelled {
+                await MainActor.run {
+                    self?.refreshBattery()
+                    self?.recordLiveSample()
+                }
+                try? await Task.sleep(nanoseconds: 60_000_000_000)
+            }
+        }
+    }
     private static let maxSparklineSamples = 40
 
     /// Append a battery level for the sparkline trend (drops the oldest past the cap).
@@ -265,6 +301,7 @@ final class AppViewModel: ObservableObject {
         refreshBattery()
         logger.info("AppViewModel.init — batteryStatus=\(self.batteryStatus != nil ? "loaded" : "nil", privacy: .public)")
         startMonitoring()
+        startLiveSampling()
         AlertsController.shared.start()
         if !hasCompletedOnboarding || onboardingVersion < currentOnboardingVersion {
             showSetupWizard = true
@@ -357,6 +394,7 @@ final class AppViewModel: ObservableObject {
                     PowerHistory.shared.recordSample(systemWatts: flow.systemWatts)
                 }
                 ChargeSessionLog.shared.recordSample(status: status)
+                self.recordLiveSample()
                 HealthReport.shared.evaluate()
                 self.todayStressScore = StressScoreEngine.shared.todayScore()
                 self.writeWidgetState()
@@ -1384,6 +1422,8 @@ final class AppViewModel: ObservableObject {
     // MARK: - Quit
 
     func onQuit() {
+        liveSampleTask?.cancel()
+        LiveHistory.shared.flush()
         scheduleController?.stop()
         if isCalibrating {
             calibrationController?.cancel()

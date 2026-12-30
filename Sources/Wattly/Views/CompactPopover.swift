@@ -465,7 +465,7 @@ struct CompactPopover: View {
             }
 
             if viewModel.showPowerFlow, let status = viewModel.batteryStatus {
-                PowerFlowView(data: PowerFlowData.from(status))
+                PowerFlowView(data: viewModel.powerFlow ?? PowerFlowData.from(status))
                     .padding(.top, 4)
             }
 

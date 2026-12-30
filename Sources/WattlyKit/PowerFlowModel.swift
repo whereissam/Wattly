@@ -46,19 +46,24 @@ public struct PowerFlowData: Sendable {
     ///
     /// - Parameter measuredSystemWatts: live system power from the SMC (`PSTR`),
     ///   when available. Without it, system draw on AC is reported as unknown.
-    public static func from(_ status: BatteryStatus, measuredSystemWatts: Double? = nil) -> PowerFlowData {
+    /// - Parameter forcedDischarge: Wattly is draining the battery while the
+    ///   charger is plugged in. macOS then reports no adapter; we keep its
+    ///   rating so the UI shows it as plugged in but not supplying power.
+    public static func from(_ status: BatteryStatus, measuredSystemWatts: Double? = nil,
+                            forcedDischarge: Bool = false) -> PowerFlowData {
         let batteryPower = status.voltage * abs(status.amperage) / 1000.0
         let measured = measuredSystemWatts.flatMap { $0 > 0 ? $0 : nil }
-        let rated = status.isACConnected ? status.adapterWatts : nil
+        let rated = (status.isACConnected || forcedDischarge) ? status.adapterWatts : nil
 
         if !status.isACConnected {
-            // On battery: the battery's output *is* the system's draw.
+            // On battery (or forced discharge): the battery's output *is* the system's draw.
             return PowerFlowData(
                 adapterWatts: 0,
                 systemWatts: measured ?? batteryPower,
                 batteryWatts: batteryPower,
-                direction: batteryPower > 0.1 ? .discharging : .idle,
-                systemWattsKnown: measured != nil || batteryPower > 0.1
+                direction: batteryPower > 0.1 || forcedDischarge ? .discharging : .idle,
+                systemWattsKnown: measured != nil || batteryPower > 0.1,
+                adapterRatedWatts: forcedDischarge ? rated : nil
             )
         }
 

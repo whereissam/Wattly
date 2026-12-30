@@ -213,6 +213,8 @@ struct PowerFlowView: View {
             let value: String
             if data.adapterWatts > 0.05 {
                 value = watts(data.adapterWatts)
+            } else if data.direction == .discharging, data.adapterRatedWatts != nil {
+                value = "Paused"
             } else if let rated = data.adapterRatedWatts {
                 value = String(localized: "\(Int(rated.rounded())) W max")
             } else {
@@ -237,7 +239,8 @@ struct PowerFlowView: View {
                             active: data.direction != .idle)
         case .mac:
             return NodeInfo(icon: "laptopcomputer", title: "Mac",
-                            value: data.systemWattsKnown ? watts(data.systemWatts) : "On adapter",
+                            value: data.systemWattsKnown ? watts(data.systemWatts)
+                                : (data.direction == .discharging || !connected ? "On battery" : "On adapter"),
                             color: .primary, active: true)
         }
     }
@@ -254,6 +257,9 @@ struct PowerFlowView: View {
             if data.adapterRatedWatts == nil { return "Nothing is drawing power right now." }
             return "The adapter is powering your Mac. The battery is resting — not charging or draining."
         case .discharging:
+            if data.adapterRatedWatts != nil {
+                return "Plugged in, but running on battery: Wattly is draining it to your charge limit."
+            }
             return String(localized: "Running on battery, using \(watts(data.batteryWatts)).")
         case .charging:
             return String(localized: "The adapter is powering your Mac and charging the battery at \(watts(data.batteryWatts)).")
