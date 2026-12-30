@@ -71,6 +71,16 @@
         }
       }
     },
+    "%lld h %lld min": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 小時 %2$lld 分鐘"
+          }
+        }
+      }
+    },
     "%lld min": {
       "localizations": {
         "zh-Hant": {
@@ -621,6 +631,26 @@
         }
       }
     },
+    "At 80% or more": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "80% 以上"
+          }
+        }
+      }
+    },
+    "At 95% or more": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "95% 以上"
+          }
+        }
+      }
+    },
     "Audit Log": {
       "localizations": {
         "zh-Hant": {
@@ -687,6 +717,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "可用核心"
+          }
+        }
+      }
+    },
+    "Average": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均"
+          }
+        }
+      }
+    },
+    "Average charge": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均電量"
+          }
+        }
+      }
+    },
+    "Average charging power": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均充電功率"
           }
         }
       }
@@ -1871,6 +1931,26 @@
         }
       }
     },
+    "Charges per week": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每週充電次數"
+          }
+        }
+      }
+    },
+    "Charges that reach 100%": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充到 100% 的比例"
+          }
+        }
+      }
+    },
     "Charging": {
       "localizations": {
         "zh-Hant": {
@@ -1887,6 +1967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "充電中 %1$lld%% → %2$lld%%"
+          }
+        }
+      }
+    },
+    "Charging Habits": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電習慣"
           }
         }
       }
@@ -3571,6 +3661,16 @@
         }
       }
     },
+    "Health reaches 80% around": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "健康度預計降到 80%"
+          }
+        }
+      }
+    },
     "Heat Protection": {
       "localizations": {
         "zh-Hant": {
@@ -3701,6 +3801,16 @@
         }
       }
     },
+    "Heat speeds up battery wear. Heat protection pauses charging when it's hot.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高溫會加速電池老化。過熱時，高溫保護會暫停充電。"
+          }
+        }
+      }
+    },
     "Helper": {
       "localizations": {
         "zh-Hant": {
@@ -3817,6 +3927,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "循環次數偏高"
+          }
+        }
+      }
+    },
+    "Highest": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最高"
+          }
+        }
+      }
+    },
+    "Highest around %@, %@ on average. Last 48 hours.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近 48 小時，%1$@ 前後最高，平均 %2$@。"
           }
         }
       }
@@ -4151,12 +4281,42 @@
         }
       }
     },
+    "Last %lld hours. Batteries wear faster when kept full.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近 %lld 小時。電池長時間滿電會老化得更快。"
+          }
+        }
+      }
+    },
+    "Last %lld hours. The battery stayed cool.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近 %lld 小時，電池溫度正常。"
+          }
+        }
+      }
+    },
     "Last 24h avg: %.1f W": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "近 24 小時平均：%.1f W"
+          }
+        }
+      }
+    },
+    "Last 30 days, from recorded charges.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近 30 天的充電紀錄。"
           }
         }
       }
@@ -4611,6 +4771,16 @@
         }
       }
     },
+    "Most charges go to 100%. A charge limit slows battery wear.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大多數充電都充到 100%。設定充電上限可減緩電池老化。"
+          }
+        }
+      }
+    },
     "Multiple charge cycles today — consider keeping your Mac plugged in": {
       "localizations": {
         "zh-Hant": {
@@ -4647,6 +4817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要幾天的歷史資料。Wattly 每天記錄一個點。"
+          }
+        }
+      }
+    },
+    "Needs a few hours of data. Keep Wattly running.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要幾小時的資料，請讓 Wattly 保持執行。"
           }
         }
       }
@@ -4797,6 +4977,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "未設定充電上限"
+          }
+        }
+      }
+    },
+    "No charges recorded in the last 30 days.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近 30 天沒有充電紀錄。"
           }
         }
       }
@@ -5707,6 +5897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "電力流向圖"
+          }
+        }
+      }
+    },
+    "Power Use by Hour": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各時段耗電"
           }
         }
       }
@@ -7651,6 +7851,26 @@
         }
       }
     },
+    "Time at 35°C or above": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "35°C 以上的時間"
+          }
+        }
+      }
+    },
+    "Time at High Charge": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高電量時間"
+          }
+        }
+      }
+    },
     "Time remaining": {
       "localizations": {
         "zh-Hant": {
@@ -7887,6 +8107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "請先在彈出視窗中開啟「暫停充電」。"
+          }
+        }
+      }
+    },
+    "Typical charge": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常見充電區間"
           }
         }
       }
