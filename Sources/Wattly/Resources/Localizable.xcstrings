@@ -281,6 +281,16 @@
         }
       }
     },
+    "A weekly or monthly summary of health, cycles and charging. Off.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每週或每月一份健康度、循環與充電摘要。目前關閉。"
+          }
+        }
+      }
+    },
     "AC adapter must be connected": {
       "localizations": {
         "zh-Hant": {
@@ -4751,6 +4761,16 @@
         }
       }
     },
+    "Notifications are off.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知已關閉。"
+          }
+        }
+      }
+    },
     "Notifications enabled": {
       "localizations": {
         "zh-Hant": {
@@ -4817,6 +4837,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "現在 %lld°C → 風扇約 %lld rpm（%lld%%）"
+          }
+        }
+      }
+    },
+    "Now and then, when cycles run high, health drops, or the battery runs hot.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "循環次數偏高、健康度下降或電池過熱時，偶爾提醒你。"
           }
         }
       }
@@ -6271,6 +6301,16 @@
         }
       }
     },
+    "Send a summary": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寄送摘要"
+          }
+        }
+      }
+    },
     "Serious": {
       "localizations": {
         "zh-Hant": {
@@ -6507,6 +6547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "智慧警示"
+          }
+        }
+      }
+    },
+    "Smart Alerts are off.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智慧警示已關閉。"
           }
         }
       }
@@ -7857,6 +7907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "電量高於上限時，即使接著電源也改用電池供電，直到降回上限。"
+          }
+        }
+      }
+    },
+    "When the limit is reached, heat protection kicks in, or calibration moves on.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充到上限、高溫保護啟動、校正進入下一步時通知你。"
           }
         }
       }
