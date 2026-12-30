@@ -8,18 +8,21 @@ struct CompactPopover: View {
     @ObservedObject var viewModel: AppViewModel
     @State private var showStats = false
     @State private var showTimeline = false
-    @State private var showWarnings = false
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             bannerStack
             headerSection
 
-            hairline
             if showStats {
+                hairline
                 statsContent
             } else {
-                limitCard
+                actionPills
+                if let explanation {
+                    explanationCard(explanation)
+                }
+                limitSlider
                 if viewModel.experimentalEnabled {
                     hairline
                     modeCard
@@ -56,10 +59,6 @@ struct CompactPopover: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        }
-
-        if viewModel.controlState?.isHeatProtectionActive == true {
-            banner(icon: "thermometer.sun.fill", text: "Heat protection active — charging paused", tint: .red)
         }
 
         if viewModel.isCalibrating, let calState = viewModel.calibrationState {
@@ -164,21 +163,179 @@ struct CompactPopover: View {
         }
     }
 
-    // MARK: - Limit card
+    // MARK: - Action pills
 
-    private var limitCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Charge Limit")
-                    .scaledFont(.callout, weight: .medium)
+    /// Limit, Discharge, Top Up and Open, as one row of pills (AlDente-style):
+    /// the things you reach for, each showing whether it is on.
+    private var actionPills: some View {
+        HStack(spacing: 6) {
+            HStack(spacing: 3) {
+                Text("Limit")
                     .foregroundStyle(.secondary)
-                Spacer()
                 Text("\(viewModel.chargeLimitPercent)%")
-                    .scaledFont(size: 22, weight: .semibold, design: .rounded, monospacedDigit: true)
-                    .foregroundStyle(viewModel.experimentalEnabled ? AnyShapeStyle(Brand.greenBright) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(viewModel.chargeControlEnabled ? AnyShapeStyle(Brand.greenBright) : AnyShapeStyle(.secondary))
+                    .monospacedDigit()
                     .contentTransition(.numericText())
             }
+            .scaledFont(.caption, weight: .semibold)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 10)
+            .frame(height: 28)
+            .background(Color.primary.opacity(0.07), in: Capsule())
 
+            Spacer(minLength: 0)
+
+            if viewModel.supportsDischarge {
+                Button {
+                    viewModel.updateDischargeEnabled(!viewModel.dischargeEnabled)
+                } label: {
+                    pillLabel("Discharge", icon: "minus.circle")
+                }
+                .buttonStyle(PopoverPillStyle(isOn: viewModel.dischargeEnabled, tint: .orange))
+                .disabled(!viewModel.chargeControlEnabled || viewModel.isDischargeDisabledByPolicy
+                          || (!viewModel.dischargeEnabled && !viewModel.canStartDischarge))
+                .help("Drain to the limit while plugged in")
+            }
+
+            Button {
+                if viewModel.chargeOverride != nil {
+                    viewModel.cancelChargeOverride()
+                } else {
+                    viewModel.startTopUp()
+                }
+            } label: {
+                pillLabel("Top Up", icon: "plus.circle")
+            }
+            .buttonStyle(PopoverPillStyle(isOn: viewModel.chargeOverride != nil, tint: Brand.greenBright))
+            .disabled(viewModel.chargeOverride == nil
+                      && (!viewModel.chargeControlEnabled || viewModel.chargeLimitPercent >= 100
+                          || !viewModel.isAdapterPluggedIn))
+            .help("Charge to 100% once, back to your limit after unplugging")
+
+            Button {
+                (NSApp.delegate as? AppDelegate)?.showMainWindow()
+            } label: {
+                Image(systemName: "square.grid.2x2")
+                    .scaledFont(.caption, weight: .semibold)
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(PopoverPillStyle(isOn: false, tint: .primary, square: true))
+            .help("Open Wattly")
+            .accessibilityLabel("Open Wattly")
+        }
+    }
+
+    private func pillLabel(_ title: LocalizedStringKey, icon: String) -> some View {
+        HStack(spacing: 4) {
+            Text(title)
+            Image(systemName: icon)
+        }
+        .scaledFont(.caption, weight: .semibold)
+        .lineLimit(1)
+        .fixedSize()
+    }
+
+    // MARK: - Explanation card
+
+    private struct Explanation {
+        let icon: String
+        let title: String
+        let body: String
+        let tint: Color
+        var actionTitle: LocalizedStringKey? = nil
+        var action: (() -> Void)? = nil
+    }
+
+    /// The one thing worth explaining right now, if anything: why the battery
+    /// is where it is and what Wattly is doing about it.
+    private var explanation: Explanation? {
+        let pct = viewModel.batteryStatus?.currentPercent ?? 0
+        let limit = viewModel.chargeLimitPercent
+
+        if viewModel.controlState?.isHeatProtectionActive == true {
+            let temp = viewModel.batteryStatus?.temperature ?? 0
+            return Explanation(
+                icon: "thermometer.sun.fill",
+                title: String(localized: "Paused: the battery is warm"),
+                body: String(format: String(localized: "The battery is at %.0f°C, above your %lld°C heat limit. Charging resumes once it cools down."),
+                             temp, Int(viewModel.heatThresholdCelsius)),
+                tint: .orange)
+        }
+        if let override = viewModel.chargeOverride {
+            return Explanation(
+                icon: "bolt.fill",
+                title: String(localized: "Topping up to 100%"),
+                body: override.mode == .untilUnplug
+                    ? String(localized: "Charging to 100% once. It goes back to \(override.previousLimit)% after you unplug.")
+                    : String(localized: "Charging to 100% once. \(override.remainingDescription)"),
+                tint: Brand.greenBright)
+        }
+        if viewModel.controlState?.isDischarging == true {
+            return Explanation(
+                icon: "arrow.down.circle.fill",
+                title: String(localized: "Draining back to \(limit)%"),
+                body: String(localized: "The battery is at \(pct)%, above your \(limit)% limit. It stays plugged in, but the Mac runs on the battery until it reaches \(limit)%; then the adapter takes over again."),
+                tint: .orange)
+        }
+        if viewModel.chargeControlEnabled, limit < 100, pct > limit {
+            let why = String(localized: "The battery is at \(pct)%, above your \(limit)% limit. This happens when it charged while Wattly wasn't running, for example while the Mac was off. Charging stays paused, so it comes down as you use the Mac.")
+            let hint = viewModel.supportsDischarge
+                ? " " + String(localized: "Tap Discharge to bring it down now.")
+                : ""
+            return Explanation(icon: "info.circle.fill",
+                               title: String(localized: "Above your limit"),
+                               body: why + hint,
+                               tint: .secondary)
+        }
+        if let state = viewModel.controlState, state.confidence == .degraded {
+            let reason = state.reasons.first
+            let text = [reason?.localizedDescription, reason?.suggestion].compactMap { $0 }.joined(separator: " ")
+            return Explanation(
+                icon: "exclamationmark.triangle.fill",
+                title: String(localized: "macOS may be overriding charge control"),
+                body: text.isEmpty ? state.statusDescription : text,
+                tint: .yellow,
+                actionTitle: "Check",
+                action: { viewModel.runOverrideDetection() })
+        }
+        return nil
+    }
+
+    private func explanationCard(_ e: Explanation) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: e.icon)
+                .scaledFont(.title3)
+                .foregroundStyle(e.tint == .secondary ? AnyShapeStyle(.secondary) : AnyShapeStyle(e.tint))
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(e.title)
+                        .scaledFont(.callout, weight: .semibold)
+                    Spacer(minLength: 4)
+                    if let title = e.actionTitle, let action = e.action {
+                        Button(title, action: action)
+                            .buttonStyle(.capsuleSmall)
+                    }
+                }
+                Text(e.body)
+                    .scaledFont(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
+        .transition(.opacity)
+    }
+
+    // MARK: - Limit slider
+
+    private var limitSlider: some View {
+        VStack(alignment: .leading, spacing: 6) {
             StyledSlider(
                 value: Binding(
                     get: { Double(viewModel.chargeLimitPercent) },
@@ -191,33 +348,27 @@ struct CompactPopover: View {
                 suffix: "%",
                 showsValue: false
             )
-
-            HStack(spacing: 8) {
-                condensedStatus
-                if viewModel.chargeControlEnabled && viewModel.supportsDischarge
-                    && viewModel.controlState?.isDischarging != true
-                    && viewModel.chargeOverride == nil {
-                    Button {
-                        viewModel.updateDischargeEnabled(true)
-                    } label: {
-                        Label("Discharge", systemImage: "arrow.down")
-                            .labelStyle(TightLabelStyle())
-                            .lineLimit(1)
-                            .fixedSize()
-                    }
-                    .buttonStyle(.capsuleSmall)
-                    .disabled(!viewModel.canStartDischarge)
-                    .help("Drain back to the limit while plugged in")
-                }
-            }
-
-            if shouldOfferWarningDetails {
-                warningToggleRow
-            }
-            if showWarnings {
-                reasonDisplay
+            if explanation == nil, let line = quietStatus {
+                Text(line.text)
+                    .scaledFont(.caption)
+                    .foregroundStyle(line.tint == .secondary ? AnyShapeStyle(.secondary) : AnyShapeStyle(line.tint))
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+    }
+
+    /// One quiet line under the slider when nothing needs a card.
+    private var quietStatus: (text: String, tint: Color)? {
+        if !viewModel.experimentalEnabled {
+            return (String(localized: "Enable charge control in Settings."), .secondary)
+        }
+        if !viewModel.chargeControlEnabled {
+            return (String(localized: "Helper not connected — install in Settings."), .red)
+        }
+        if let schedule = viewModel.activeSchedule {
+            return (schedule.name, Brand.accent)
+        }
+        return viewModel.controlState.map { ($0.statusDescription, .secondary) }
     }
 
     // MARK: - Mode card
@@ -269,10 +420,8 @@ struct CompactPopover: View {
     /// One-tap actions that apply right now (each hides when it doesn't).
     private var quickActionItems: [QuickAction] {
         var items: [QuickAction] = []
-        if viewModel.chargeControlEnabled, viewModel.chargeLimitPercent < 100,
-           viewModel.batteryStatus?.isACConnected == true, viewModel.chargeOverride == nil {
-            items.append(QuickAction(icon: "bolt.fill", label: "Top Up") { viewModel.startTopUp() })
-        } else if viewModel.canChargeToFullNow {
+        // Top Up is a pill above; offer "Full now" only when that pill can't.
+        if !viewModel.chargeControlEnabled, viewModel.canChargeToFullNow {
             items.append(QuickAction(icon: "bolt.fill", label: "Full now") { viewModel.chargeToFullNow() })
         }
         if viewModel.canChargeByMorning {
@@ -282,147 +431,6 @@ struct CompactPopover: View {
             items.append(QuickAction(icon: "moon.fill", label: "Pause tonight") { viewModel.pauseChargingTonight() })
         }
         return items
-    }
-
-    // MARK: - Condensed Status
-
-    @ViewBuilder
-    private var condensedStatus: some View {
-        if let override = viewModel.chargeOverride {
-            HStack {
-                Text(override.mode == .untilUnplug
-                     ? "Charging to 100% — reverts on unplug"
-                     : "Charging to 100%")
-                    .scaledFont(.caption)
-                    .foregroundStyle(Brand.accent)
-                Spacer()
-                Button("Cancel") {
-                    viewModel.cancelChargeOverride()
-                }
-                .buttonStyle(.capsuleSmall)
-                .foregroundStyle(Brand.accent)
-            }
-        } else if let state = viewModel.controlState, state.isDischarging {
-            HStack {
-                Text("\(viewModel.batteryStatus?.currentPercent ?? 0)% → \(state.limitPercent)%")
-                    .scaledFont(.caption, monospacedDigit: true)
-                    .foregroundStyle(.orange)
-                Spacer()
-                Button("Cancel") {
-                    viewModel.updateDischargeEnabled(false)
-                }
-                .buttonStyle(.capsuleSmall)
-                .foregroundStyle(.orange)
-            }
-        } else if let schedule = viewModel.activeSchedule {
-            HStack(spacing: 4) {
-                Image(systemName: "calendar.badge.clock")
-                    .scaledFont(.caption)
-                    .foregroundStyle(Brand.accent)
-                Text(schedule.name)
-                    .scaledFont(.caption)
-                    .foregroundStyle(Brand.accent)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } else if viewModel.controlState?.confidence == .degraded {
-            HStack(spacing: 6) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .scaledFont(.caption)
-                    .foregroundStyle(.yellow)
-                Text("macOS may be overriding charge control")
-                    .scaledFont(.caption)
-                    .foregroundStyle(.yellow)
-                Spacer()
-                Button("Check") {
-                    viewModel.runOverrideDetection()
-                    withAnimation(.easeInOut(duration: 0.18)) {
-                        showWarnings = true
-                    }
-                }
-                .buttonStyle(.capsuleSmall)
-                .foregroundStyle(.yellow)
-            }
-        } else if viewModel.chargeControlEnabled, let state = viewModel.controlState {
-            HStack(spacing: 4) {
-                Text(state.statusDescription)
-                    .scaledFont(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } else if !viewModel.experimentalEnabled {
-            HStack(spacing: 4) {
-                Image(systemName: "info.circle")
-                    .scaledFont(.caption)
-                    .foregroundStyle(.secondary)
-                Text("Enable charge control in Settings.")
-                    .scaledFont(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            HStack(spacing: 4) {
-                Image(systemName: "exclamationmark.circle")
-                    .scaledFont(.caption)
-                    .foregroundStyle(.red)
-                Text("Helper not connected — install in Settings.")
-                    .scaledFont(.caption)
-                    .foregroundStyle(.red)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    // MARK: - Warning Details
-
-    @ViewBuilder
-    private var reasonDisplay: some View {
-        if let reasons = viewModel.controlState?.reasons, !reasons.isEmpty {
-            VStack(alignment: .leading, spacing: 3) {
-                ForEach(Array(reasons.prefix(3).enumerated()), id: \.offset) { _, reason in
-                    HStack(spacing: 4) {
-                        Text("•")
-                            .scaledFont(.caption)
-                            .foregroundStyle(.tertiary)
-                        Text(reason.localizedDescription)
-                            .scaledFont(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-                if let suggestion = reasons.first(where: { $0.suggestion != nil })?.suggestion {
-                    HStack(spacing: 4) {
-                        Image(systemName: "lightbulb.fill")
-                            .scaledFont(.caption)
-                            .foregroundStyle(.yellow)
-                        Text(suggestion)
-                            .scaledFont(.caption)
-                            .foregroundStyle(.yellow)
-                    }
-                    .padding(.top, 1)
-                }
-            }
-            .padding(.vertical, 4)
-        }
-    }
-
-    private var warningToggleRow: some View {
-        Button {
-            withAnimation(.easeInOut(duration: 0.18)) {
-                showWarnings.toggle()
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: showWarnings ? "chevron.down.circle"
-                      : (viewModel.controlState?.confidence == .degraded ? "exclamationmark.triangle.fill" : "info.circle"))
-                    .scaledFont(.caption)
-                    .foregroundStyle(viewModel.controlState?.confidence == .degraded ? .yellow : .secondary)
-                Text(showWarnings ? "Hide details" : "Show details")
-                    .scaledFont(.caption, weight: .medium)
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Stats
@@ -563,21 +571,6 @@ struct CompactPopover: View {
     private var footerSection: some View {
         HStack {
             Button {
-                (NSApp.delegate as? AppDelegate)?.showMainWindow()
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "macwindow")
-                        .scaledFont(.caption)
-                    Text("Open Wattly")
-                        .scaledFont(.caption)
-                }
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-
-            Spacer()
-
-            Button {
                 withAnimation(.easeInOut(duration: 0.15)) { showStats.toggle() }
             } label: {
                 HStack(spacing: 4) {
@@ -611,30 +604,14 @@ struct CompactPopover: View {
 
     // MARK: - Helpers
 
+    /// A few words; the card below carries the explanation.
     private var statusHeadline: String {
-        if viewModel.controlState?.isHeatProtectionActive == true {
-            return "Charging paused for temperature protection"
-        }
-        if viewModel.controlState?.isDischarging == true {
-            return "Battery is draining back to your limit"
-        }
-        if viewModel.chargeOverride != nil {
-            return "Temporary override is active"
-        }
-        if viewModel.batteryStatus?.isCharging == true {
-            return "Charging is active"
-        }
-        if viewModel.batteryStatus?.isACConnected == true {
-            return "Adapter power is covering current load"
-        }
-        return "Running on battery power"
-    }
-
-    private var shouldOfferWarningDetails: Bool {
-        // Only when something needs explaining; the status line covers the normal case.
-        guard viewModel.controlState?.confidence == .degraded,
-              let reasons = viewModel.controlState?.reasons else { return false }
-        return !reasons.isEmpty
+        if viewModel.controlState?.isHeatProtectionActive == true { return "Paused: too warm" }
+        if viewModel.controlState?.isDischarging == true { return "Draining to limit" }
+        if viewModel.chargeOverride != nil { return "Topping up" }
+        if viewModel.batteryStatus?.isCharging == true { return "Charging" }
+        if viewModel.batteryStatus?.isACConnected == true { return "On adapter" }
+        return "On battery"
     }
 
     private func healthColor(_ percent: Double) -> Color {
@@ -662,5 +639,27 @@ private struct TightLabelStyle: LabelStyle {
             configuration.icon.imageScale(.small)
             configuration.title
         }
+    }
+}
+
+
+/// Capsule pill for the popover's action row: outlined when off, tinted when on.
+private struct PopoverPillStyle: ButtonStyle {
+    let isOn: Bool
+    let tint: Color
+    var square = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isOn ? AnyShapeStyle(tint) : AnyShapeStyle(.primary))
+            .padding(.horizontal, square ? 0 : 10)
+            .frame(height: 28)
+            .background(
+                Capsule().fill(isOn ? tint.opacity(0.18) : Color.primary.opacity(configuration.isPressed ? 0.14 : 0.07))
+            )
+            .overlay(Capsule().strokeBorder(isOn ? tint.opacity(0.45) : Color.primary.opacity(0.10), lineWidth: 1))
+            .opacity(isEnabled ? 1 : 0.4)
+            .contentShape(Capsule())
     }
 }
